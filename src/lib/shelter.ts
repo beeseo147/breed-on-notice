@@ -114,9 +114,10 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[], other: T): T
 /** 원본 한 건(scrubDog을 거친 것) → Dog. breed와 like는 부르는 쪽이 준다. */
 export function toDog(raw: Raw, state: Dog['state'], breed: string | null, like: Dog['like']): Dog {
   const photo = str(raw.popfile1).replace(/^http:\/\//, 'https://')
+  const age = parseAge(str(raw.age)), kg = parseKg(str(raw.weight))
   return {
     id: str(raw.desertionNo), kind: str(raw.kindNm), breed,
-    ...parseAge(str(raw.age)), kg: parseKg(str(raw.weight)),
+    ...age, kg: age.puppy && kg !== null && kg > 15 ? null : kg,   // 60일 미만인데 15kg을 넘으면 나이와 체중 가운데 하나가 잘못 적힌 것이다
     sex: oneOf(raw.sexCd, ['M', 'F', 'Q'], 'Q'), neuter: oneOf(raw.neuterYn, ['Y', 'N', 'U'], 'U'),
     color: str(raw.colorCd), mark: str(raw.specialMark), found: str(raw.happenPlace),
     start: day(raw.noticeSdt), end: day(raw.noticeEdt), state,

@@ -149,3 +149,12 @@ test('항목은 왔는데 전체 건수가 0이거나 없으면 실패로 본다
     await assert.rejects(fetchDogs(fake(pages).o, 'notice'), ShelterError)
   }
 })
+
+test('60일 미만인데 15kg을 넘는 체중은 모르는 것으로 둔다', () => {
+  const kg = (age: string, weight: string) => toDog(scrubDog({ ...RAW, age, weight }), 'notice', null, []).kg
+  assert.equal(kg('2026(60일미만)(년생)', '23(Kg)'), null)   // 실제로 이렇게 적힌 공고가 있다
+  assert.equal(kg('2026(60일미만)(년생)', '15(Kg)'), 15)
+  assert.equal(kg('2026(60일미만)(년생)', '1.8(Kg)'), 1.8)
+  assert.equal(kg('2026(년생)', '23(Kg)'), 23)
+  assert.equal(kg('2020(년생)', '23(Kg)'), 23)
+})

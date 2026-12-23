@@ -68,23 +68,45 @@ export function buildDogs(
   return { fetchedAt: src.fetchedAt, dogs: [...dogs.values()], shelters }
 }
 
+/** 닮음이 이 값 이상인 짝끼리는 like로 가릴 수 없다고 본다(2026-12-23: 481쌍이 이 띠에 들었다). */
+const TIE = 0.999
+
 /**
- * 견본: GenRank가 10편 이상 권한 품종으로 기록된 다 자란 개와, 그 개를 가장 닮은 믹스견. 닮음 점수가 가장 높은 짝을 고른다.
+ * 견본: GenRank가 10편 이상 권한 품종으로 기록된 다 자란 개와, 그 개를 가장 닮은 믹스견.
+ * 닮음(like끼리의 코사인, 반올림 전)이 가장 높은 짝을 고르되, TIE 이상인 짝이 여럿이면 그 가운데 사진의 그림 벡터가 가장 가까운 짝이다
+ * (like는 품종 점수의 모양만 견줘서, 모양이 같아도 털빛이 다른 두 마리가 닮음 1로 나온다). 싣는 점수는 like끼리의 닮음이다.
  * 견본의 머리가 그 품종의 말이므로, 사진의 첫째 품종이 기록된 품종과 같은 개만 본다.
  */
-export function pickSample(dogs: Dog[], talk: Record<string, BreedTalk>, year: number): SiteData['sample'] {
+export function pickSample(
+  dogs: Dog[], talk: Record<string, BreedTalk>, year: number, photoCos: (dog: Dog, twin: Dog) => number = () => 0,
+): SiteData['sample'] {
   const shown = (d: Dog) => d.photo !== null && d.like.length > 0
   const mixes = dogs.filter(d => d.breed === 'mix' && shown(d))
-  let best: SiteData['sample'] = null
+  let best: { dog: Dog; twin: Dog; score: number; photo: number } | null = null
   for (const dog of dogs) {
     if (!shown(dog) || !dog.breed || dog.breed === 'mix' || (talk[dog.breed]?.recAnswers ?? 0) < 10) continue
     if (dog.born === null || dog.born > year - 1 || dog.puppy || dog.like[0][0] !== dog.breed) continue
     for (const twin of mixes) {
-      const score = Math.round(likeness(dog.like, twin.like) * 1000) / 1000
-      if (!best || score > best.score) best = { dog, twin, score }
+      const score = likeness(dog.like, twin.like)
+      const photo = score >= TIE ? photoCos(dog, twin) : 0
+      if (!best || (score >= TIE && best.score >= TIE ? photo > best.photo : score > best.score)) best = { dog, twin, score, photo }
     }
   }
-  return best
+  return best && { dog: best.dog, twin: best.twin, score: Math.round(best.score * 1000) / 1000 }
+}
+
+/**
+ * 견본의 두 마리를 목록 맨 앞에 둔다. 그러면 그림 벡터가 없는 곳에서도 dogs.json만으로 pickSample이 같은 견본을 다시 고른다
+ * (동점 띠에서는 먼저 나온 짝이 남는다). 배포 폴더의 검사가 그렇게 첫 화면과 맞춰 본다.
+ */
+export function sampleFirst(dogs: Dog[], sample: SiteData['sample']): Dog[] {
+  return sample ? [sample.dog, sample.twin, ...dogs.filter(d => d !== sample.dog && d !== sample.twin)] : dogs
+}
+
+const cosine = (a: ArrayLike<number>, b: ArrayLike<number>) => {
+  let dot = 0, na = 0, nb = 0
+  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i] }
+  return na && nb ? dot / Math.sqrt(na * nb) : 0
 }
 
 if (import.meta.main) {
@@ -100,11 +122,14 @@ if (import.meta.main) {
     id => vec[id] ? likeFromVector(decodeVec(vec[id]), model!) : [])
 
   const talkOf = Object.fromEntries(talk)
+  const sample = pickSample(file.dogs, talkOf, new Date(Date.now() + 9 * 3600e3).getUTCFullYear(),   // 올해(KST)
+    (a, b) => vec[a.id] && vec[b.id] ? cosine(decodeVec(vec[a.id]), decodeVec(vec[b.id])) : 0)
+  file.dogs = sampleFirst(file.dogs, sample)
   const questions = new Map(answers.map(a => [a.q, { q: a.q, text: a.qText, url: a.qUrl }]))
   const count = (test: (d: Dog) => boolean) => file.dogs.filter(test).length
   const site: SiteData = {
     breeds, talk: talkOf, questions: [...questions.values()], fact: pickFact(answers, breeds),
-    sample: pickSample(file.dogs, talkOf, new Date(Date.now() + 9 * 3600e3).getUTCFullYear()),   // 올해(KST)
+    sample,
     stats: {
       notice: count(d => d.state === 'notice'), protect: count(d => d.state === 'protect'), mix: count(d => d.breed === 'mix'),
       fetchedAt: file.fetchedAt, fixture: shelter.fixture, likeMin: LIKE_MIN,

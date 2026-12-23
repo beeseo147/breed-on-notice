@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildDogs, decodeVec, encodeVec, pickCandidates, pickSample } from '../scripts/build-data.ts'
+import { buildDogs, decodeVec, encodeVec, pickCandidates, pickSample, sampleFirst } from '../scripts/build-data.ts'
 import type { Raw } from '../src/lib/shelter.ts'
 import type { Breed, BreedTalk, Dog } from '../src/lib/types.ts'
 
@@ -81,4 +81,27 @@ test('후보 품종: 영어 이름이 있고 공고에 10마리 이상이거나 
   const noticed = new Map([['많이 나옴', 10], ['아홉 마리', 9], ['이름 없음', 50], ['mix', 2976]])
   const talk = new Map(Object.entries({ 권함: { recAnswers: 3 }, '두 편': { recAnswers: 2 }, '이름 없음': { recAnswers: 9 }, mix: { recAnswers: 29 } })) as unknown as Map<string, BreedTalk>
   assert.deepEqual(pickCandidates(breeds, noticed, talk).map(b => b.key), ['많이 나옴', '권함'])
+})
+
+test('견본: 반올림하기 전의 닮음으로 견주고, 위쪽 동점은 사진의 그림 벡터가 가장 가까운 짝으로 가른다', () => {
+  const dog = (id: string, breed: string, like: Dog['like']) =>
+    ({ id, breed, like, born: 2022, puppy: false, photo: 'https://a/' + id }) as Dog
+  const talk = { q1: { recAnswers: 12 } } as unknown as Record<string, BreedTalk>
+  const pure = dog('품종견', 'q1', [['q1', 0.9], ['q2', 0.1]])
+  // 닮음 0.99821과 0.99839: 셋째 자리로 반올림하면 둘 다 0.998이다. 뒤에 나오는 쪽이 더 닮았다
+  const near = [dog('조금 덜', 'mix', [['q1', 0.9], ['q2', 0.155]]), dog('조금 더', 'mix', [['q1', 0.9], ['q2', 0.152]])]
+  assert.equal(pickSample([pure, ...near], talk, 2026)?.twin.id, '조금 더')
+
+  // 닮음이 0.999 이상인 짝이 여럿이면 like로는 가릴 수 없다. 사진끼리 가장 가까운 짝을 고른다
+  const same = ['가', '나', '다'].map(id => dog(id, 'mix', [['q1', 0.9], ['q2', 0.1]]))
+  const photo = (a: Dog, b: Dog) => ({ 가: 0.71, 나: 0.93, 다: 0.88 })[b.id] ?? 0
+  const sample = pickSample([pure, ...near, ...same], talk, 2026, photo)
+  assert.deepEqual([sample?.dog.id, sample?.twin.id, sample?.score], ['품종견', '나', 1])   // 실리는 점수는 like끼리의 닮음 그대로
+  assert.equal(pickSample([pure, ...same], talk, 2026)?.twin.id, '가')   // 그림 벡터가 없는 빌드는 목록의 첫 짝
+  // 견본을 맨 앞에 둔 목록이면 그림 벡터 없이도 같은 견본이 다시 골라진다(배포 폴더에는 벡터가 없다)
+  const again = pickSample(sampleFirst([pure, ...near, ...same], sample), talk, 2026)
+  assert.deepEqual([again?.dog.id, again?.twin.id, again?.score], ['품종견', '나', 1])
+  assert.deepEqual(sampleFirst([pure, ...same], null).map(d => d.id), ['품종견', '가', '나', '다'])
+  // 사진이 아무리 가까워도 like의 닮음이 동점 띠(0.999) 아래면 고르지 않는다
+  assert.equal(pickSample([pure, ...near, ...same], talk, 2026, (a, b) => b.id === '조금 더' ? 1 : 0.5)?.twin.id, '가')
 })
