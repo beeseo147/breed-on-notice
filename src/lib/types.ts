@@ -66,6 +66,17 @@ export interface DogsFile { fetchedAt: string; dogs: Dog[]; shelters: Record<str
 /** public/data/model.json — 브라우저가 내 사진의 점수를 만들 때 쓴다 */
 export interface ModelFile { model: string; dtype: string; scale: number; breeds: string[]; vectors: number[][] }
 
+/** src/data/site.json — 빌드가 읽는다 */
+export interface SiteData {
+  breeds: Breed[]
+  talk: Record<string, BreedTalk>          // Breed.key → 말
+  questions: { q: string; text: string; url: string }[]
+  fact: Fact
+  sample: { dog: Dog; twin: Dog; score: number } | null   // 품종이 적힌 개와, 그 개를 가장 닮은 믹스견
+  stats: { notice: number; protect: number; mix: number; fetchedAt: string; fixture: boolean; likeMin: number }
+  aiNote: string                            // AI 갈래를 묶어 세는 법 한 문장(A가 만든다)
+}
+
 // 아래는 genrank.ts와 trim.ts가 GenRank 응답을 다룰 때 쓰는 모양이다.
 export type WeekEntity = { id: string; slug: string; name: string; rank: number }
 export type WeekCitation = { url: string; title: string }
