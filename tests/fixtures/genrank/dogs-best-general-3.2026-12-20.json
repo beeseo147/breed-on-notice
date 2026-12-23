@@ -1,0 +1,1683 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.2",
+    "week_start": "2026-12-20",
+    "measured_at": "2026-12-19T15:26:28.345+00:00",
+    "generated_at": "2026-12-23T02:19:04.839Z"
+  },
+  "question": {
+    "id": "275988e5-a3b8-4000-8471-d7cb626dc7e8",
+    "slug": "dogs-best-general-3",
+    "text": "국내에서 많이 키우는 강아지 품종 순위 알려줘",
+    "status": "active",
+    "replaced_by": null,
+    "region_id": null,
+    "intent": "best",
+    "topic": null,
+    "categories": [
+      "animals-dogs"
+    ]
+  },
+  "week_start": "2026-12-20",
+  "methodology_version": "7.2",
+  "models": [
+    {
+      "model_id": "anthropic/claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "provider": "Anthropic",
+      "weight": 0.19,
+      "web_search": true,
+      "collection": "api"
+    },
+    {
+      "model_id": "google/gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "provider": "Google",
+      "weight": 0.16,
+      "web_search": true,
+      "collection": "api"
+    },
+    {
+      "model_id": "openai/gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "OpenAI",
+      "weight": 0.25,
+      "web_search": true,
+      "collection": "api"
+    },
+    {
+      "model_id": "serpapi/google-ai-overview",
+      "name": "Google AI Overviews",
+      "provider": "Google",
+      "weight": 0.09,
+      "web_search": true,
+      "collection": "api"
+    },
+    {
+      "model_id": "serpapi/naver-ai-mode",
+      "name": "Naver AI Tab",
+      "provider": "Naver",
+      "weight": 0.08,
+      "web_search": true,
+      "collection": "api"
+    },
+    {
+      "model_id": "serpapi/naver-ai-overview",
+      "name": "Naver AI Briefing",
+      "provider": "Naver",
+      "weight": 0.23,
+      "web_search": true,
+      "collection": "api"
+    }
+  ],
+  "responses": [
+    {
+      "model_id": "anthropic/claude-haiku-5.5",
+      "measured_at": "2026-12-19T15:25:35.072+00:00",
+      "week_start": "2026-12-20",
+      "route": "direct",
+      "search_location": null,
+      "response_text": "국내 인기 견종 순위는 조사 기관과 시점에 따라 조금씩 다릅니다. 최근 자료 기준으로 정리하면 다음과 같습니다.\n\n**2026년 인기 견종 TOP 10 (유튜브 채널 '강사모TV' 정리)**\n1. 말티즈\n2. 푸들\n3. 말티푸\n4. 포메라니안\n5. 비숑프리제\n6. 치와와\n7. 시추\n8. 웰시코기\n9. 골든리트리버\n10. 진돗개\n\n이 순위는 단일 국가승인통계에 따른 절대적인 순위라기보다 국내 반려동물 관련 조사와 양육 선호도, 대중적 관심 흐름을 종합해 구성했다고 출처에 명시되어 있습니다.\n\n**통계 기반 순위 (KB금융 '한국 반려동물 보고서' 인용)**\n양육 비율로 보면 말티즈가 꾸준히 1위입니다. 한 자료에서는 몰티즈는 반려 가구 중 23.7%가 양육하는 것으로 나타났습니다. 다른 자료는 2위인 푸들을 약 18.9%로, 말티즈를 약 20.4%로 제시하고 있어 수치는 자료마다 차이가 있습니다. 진돗개는 약 6% 수준으로 상위권에 들어 있습니다. 다만 이 수치는 2021년 보고서 기준인 자료도 있어 최신 실태와는 차이가 있을 수 있습니다.\n\n**참고**\n- 소형견(말티즈, 푸들, 포메라니안, 비숑프리제 등)이 상위권을 차지하는 경향이 뚜렷합니다. 아파트 생활과 털 관리의 편의성이 주로 거론되는 이유입니다.\n- 순위와 별개로 품종 선택은 생활 환경과 맞는지 먼저 따져보는 것이 중요합니다. 특정 품종의 인기가 곧 나에게 맞는 품종이라는 뜻은 아니기 때문입니다.",
+      "entities": [
+        {
+          "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+          "slug": "말티즈",
+          "name": "말티즈",
+          "rank": 1,
+          "role": "answer"
+        },
+        {
+          "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+          "slug": "푸들",
+          "name": "푸들",
+          "rank": 2,
+          "role": "answer"
+        },
+        {
+          "id": "002d9016-fd58-4027-91f9-51e56ceec700",
+          "slug": "말티푸",
+          "name": "말티푸",
+          "rank": 3,
+          "role": "answer"
+        },
+        {
+          "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+          "slug": "포메라니안",
+          "name": "포메라니안",
+          "rank": 4,
+          "role": "answer"
+        },
+        {
+          "id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+          "slug": "비숑-프리제",
+          "name": "비숑 프리제",
+          "rank": 5,
+          "role": "answer"
+        },
+        {
+          "id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+          "slug": "치와와",
+          "name": "치와와",
+          "rank": 6,
+          "role": "answer"
+        },
+        {
+          "id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+          "slug": "시추",
+          "name": "시추",
+          "rank": 7,
+          "role": "answer"
+        },
+        {
+          "id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+          "slug": "웰시-코기",
+          "name": "웰시 코기",
+          "rank": 8,
+          "role": "answer"
+        },
+        {
+          "id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+          "slug": "골든-리트리버",
+          "name": "골든 리트리버",
+          "rank": 9,
+          "role": "answer"
+        },
+        {
+          "id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+          "slug": "진돗개",
+          "name": "진돗개",
+          "rank": 10,
+          "role": "answer"
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "model_id": "google/gemini-3.5-flash-lite",
+      "measured_at": "2026-12-19T15:25:47.976+00:00",
+      "week_start": "2026-12-20",
+      "route": "openrouter",
+      "search_location": null,
+      "response_text": "한국농촌경제연구원, KB금융지주 경영연구소(한국반려동물보고서) 및 각종 반려동물 관련 통계를 종합했을 때, 국내에서 가장 많이 키우는 강아지 품종 순위는 대략 다음과 같습니다. \n\n아파트 등 실내 거주 비율이 높고 1인 가구가 많기 때문에 대체로 **소형견**들의 순위가 압도적으로 높습니다.\n\n---\n\n### **국내 인기 반려견 품종 순위 TOP 5**\n\n1. **말티즈 (Maltese)**\n * **특징:** 오랫동안 부동의 1위를 지키고 있는 한국인의 최애 견종입니다. 새하얗고 부드러운 털과 애교 많은 성격을 가지고 있으며, 크기가 작아 실내에서 키우기에 적합해 큰 사랑을 받고 있습니다.\n2. **푸들 (Poodle)**\n * **특징:** 토이 푸들, 미니어처 푸들 등 체구에 따라 다양하며, 지능이 매우 높고(견종 지능 순위 2위) 훈련 습득력이 뛰어납니다. 특히 **털이 상대적으로 잘 빠지지 않는 편**이라 털 날림에 예민한 보호자들에게 인기가 높습니다.\n3. **믹스견 (잡종견 / 시고르자브종)**\n * **특징:** 과거에 비해 순종뿐만 아니라 믹스견을 향한 인식과 선호도가 크게 높아져 상위권(약 3위)을 차지하고 있습니다. 최근에는 '말티푸(말티즈+푸들)', '푸숑(푸들+비숑)' 같은 디자이너 독(Mix) 형태의 반려견들도 엄청난 인기를 끌고 있습니다. 개체마다 외모와 성격이 유니크하고 유전적 질환에 비교적 강하다는 장점이 있습니다.\n4. **포메라니안 (Pomeranian)**\n * **특징:** 작고 동글동글하며 풍성한 이중모 털이 매력적인 여우상 견종입니다. 활발하고 당당하며 애교가 넘치지만, 헛짖음이나 털 빠짐이 다소 있을 수 있어 어릴 때부터 사회화 교육이 중요합니다.\n5. **비숑 프리제 (Bichon Frise)**\n * **특징:** 하얗고 동그란 털 모양(하이바 컷 등)으로 인기가 급상승한 견종입니다. 성격이 매우 활발하고 이른바 '비숑타임(갑자기 광란의 질주를 하는 행동)'으로 유명할 만큼 에너지가 넘칩니다. 사회성이 좋고 털 빠짐이 적은 편입니다.\n\n---\n\n### **그 뒤를 잇는 인기 품종들 (6위 이하)**\n* **시츄 (Shih Tzu):** 온순하고 짖음이 적어 실내견으로 조용히 키우기 좋으나, 최근에는 개체 수가 예전보다 다소 줄어든 편입니다.\n* **치와와 / 요크셔테리어:** 아주 작은 체구를 선호하는 보호자들에게 꾸준히 사랑받는 소형견입니다.\n* **진돗개:** 국내 토종견으로 단독 주택이나 마당이 있는 환경에서 주로 선호됩니다.\n* **골든 리트리버 / 래브라도 리트리버:** 대형견 중에서는 단연 선호도 최상위권으로, 천사 같은 성격으로 유명하지만 넓은 활동량과 털 관리가 필수적입니다.",
+      "entities": [
+        {
+          "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+          "slug": "말티즈",
+          "name": "말티즈",
+          "rank": 1,
+          "role": "answer"
+        },
+        {
+          "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+          "slug": "푸들",
+          "name": "푸들",
+          "rank": 2,
+          "role": "answer"
+        },
+        {
+          "id": "5485e10c-0842-41d8-88de-de5349b12351",
+          "slug": "믹스견",
+          "name": "믹스견",
+          "rank": 3,
+          "role": "answer"
+        },
+        {
+          "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+          "slug": "포메라니안",
+          "name": "포메라니안",
+          "rank": 4,
+          "role": "answer"
+        },
+        {
+          "id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+          "slug": "비숑-프리제",
+          "name": "비숑 프리제",
+          "rank": 5,
+          "role": "answer"
+        },
+        {
+          "id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+          "slug": "시추",
+          "name": "시추",
+          "rank": 6,
+          "role": "answer"
+        },
+        {
+          "id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+          "slug": "치와와",
+          "name": "치와와",
+          "rank": 7,
+          "role": "answer"
+        },
+        {
+          "id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+          "slug": "요크셔테리어",
+          "name": "요크셔테리어",
+          "rank": 7,
+          "role": "answer"
+        },
+        {
+          "id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+          "slug": "진돗개",
+          "name": "진돗개",
+          "rank": 8,
+          "role": "answer"
+        },
+        {
+          "id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+          "slug": "래브라도-리트리버",
+          "name": "래브라도 리트리버",
+          "rank": 9,
+          "role": "answer"
+        },
+        {
+          "id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+          "slug": "골든-리트리버",
+          "name": "골든 리트리버",
+          "rank": 9,
+          "role": "answer"
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "model_id": "openai/gpt-6-luna",
+      "measured_at": "2026-12-19T15:25:40.07+00:00",
+      "week_start": "2026-12-20",
+      "route": "direct",
+      "search_location": null,
+      "response_text": "국내 반려견 **동물등록 자료를 분석한 순위**로 보면, 가장 많은 유형은 **믹스견**이고 그다음은 **말티즈**입니다. 전남대 수의대 연구진이 등록된 반려견 약 413만 마리를 분석한 결과예요. \n\n| 순위 | 품종·유형 | 등록견 중 비율 |\n|---:|---|---:|\n| 1 | 믹스견 | 19.9% |\n| 2 | 말티즈 | 17.1% |\n| 3 | 푸들 | 11.5% |\n| 4 | 포메라니안 | 9.3% |\n| 5 | 비숑 프리제 | 6.1% |\n| 6 | 시추 | 4.6% |\n| 7 | 진돗개 | 3.6% |\n| 8 | 요크셔 테리어 | 3.5% |\n| 9 | 치와와 | 2.9% |\n| 10 | 토이 푸들 | 1.8% |\n\n참고로 **보호자 설문조사 순위**에서는 말티즈가 1위예요. KB금융의 2025 한국 반려동물 보고서에선 말티즈(20.4%), 푸들(18.9%), 믹스견(15.1%), 포메라니안(12.8%) 순으로 나타났습니다. 즉 **실제 등록 자료는 믹스견 1위, 설문 응답은 말티즈 1위**로 집계 방식에 따라 차이가 있어요.",
+      "entities": [
+        {
+          "id": "5485e10c-0842-41d8-88de-de5349b12351",
+          "slug": "믹스견",
+          "name": "믹스견",
+          "rank": 1,
+          "role": "answer"
+        },
+        {
+          "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+          "slug": "말티즈",
+          "name": "말티즈",
+          "rank": 2,
+          "role": "answer"
+        },
+        {
+          "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+          "slug": "푸들",
+          "name": "푸들",
+          "rank": 3,
+          "role": "answer"
+        },
+        {
+          "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+          "slug": "포메라니안",
+          "name": "포메라니안",
+          "rank": 4,
+          "role": "answer"
+        },
+        {
+          "id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+          "slug": "비숑-프리제",
+          "name": "비숑 프리제",
+          "rank": 5,
+          "role": "answer"
+        },
+        {
+          "id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+          "slug": "시추",
+          "name": "시추",
+          "rank": 6,
+          "role": "answer"
+        },
+        {
+          "id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+          "slug": "진돗개",
+          "name": "진돗개",
+          "rank": 7,
+          "role": "answer"
+        },
+        {
+          "id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+          "slug": "요크셔테리어",
+          "name": "요크셔테리어",
+          "rank": 8,
+          "role": "answer"
+        },
+        {
+          "id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+          "slug": "치와와",
+          "name": "치와와",
+          "rank": 9,
+          "role": "answer"
+        },
+        {
+          "id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+          "slug": "토이-푸들",
+          "name": "토이 푸들",
+          "rank": 10,
+          "role": "answer"
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "model_id": "serpapi/google-ai-overview",
+      "measured_at": "2026-12-19T15:25:44.25+00:00",
+      "week_start": "2026-12-20",
+      "route": "direct",
+      "search_location": null,
+      "response_text": "국내(대한민국)에서 가장 많이 키우는 강아지 품종은 [강조 표시 시작] 몰티즈와 푸들, 믹스견(말티푸 등 포함)\n\n## 주요 반려견 품종 순위 흐름\n\n- (2023 기준 인용) 선호·양육 순위: 몰티즈(25.9%) → 푸들(21.4%) → 믹스견(20.3%) → 포메라니안(10.3%) → 진돗개(5.6%) 순으로 나타났고, 이후 시추·비숑 프리제 등이 뒤를 잇는 흐름입니다.\n\n- 최근 요약 집계(2026년 TOP 7 기준): 말티즈(20.4%), 푸들(18.9%), 말티푸(15.1%), 포메라니안(12.8%) 등 소형·하이브리드 견종 비중이 높게 잡힙니다.\n\n## 상위 품종 특징 & 관리 포인트\n\n- 말티즈 : 애교가 많고 사람을 잘 따르며 실내에서 키우기 무난합니다. 눈물 자국 관리와 슬개골 탈구 예방을 위한 바닥 환경이 중요합니다.\n\n- 푸들 : 영리해 훈련이 수월하고 털 빠짐이 적은 편이지만, 곱슬털이 엉키기 쉬워 정기 미용이 필요합니다.\n\n- 믹스견(말티푸·폼피츠 등): 입양 문화 확산과 교배종 인기가 맞물리며 비중이 커졌습니다.\n\n- 포메라니안 : 풍성한 이중모와 활발한 성격이 특징이며, 털갈이 빗질과 슬개골·기관 건강 관리가 필요합니다.\n\n- 진돗개 : 국내 토종견으로 상위권에 꾸준히 이름이 오르며, 실내 소형견 위주 통계에서는 마당·주택 환경 여부에 따라 체감 비중이 달라집니다.\n\n- 비숑 프리제 : 밝고 사교적인 성향에 솜사탕 같은 털이 매력적이지만 엉킴 방지 빗질과 미용 관리가 손이 갑니다.\n\n더 자세한 품종별 성격과 관리 팁은 랜선펫파크의 인기 강아지 품종 가이드 _9qEma9L-O56BqtsPnZHX0AI_32 에서 확인할 수 있습니다.\n\n원하시는 주거 형태(아파트·원룸·주택), 하루 산책 가능 시간, 털 빠짐·미용 허용 범위 를 알려주시면, 생활 패턴에 맞는 품종 2~3곳을 추려 비교해 드릴게요.",
+      "entities": [
+        {
+          "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+          "slug": "말티즈",
+          "name": "말티즈",
+          "rank": 1,
+          "role": "answer"
+        },
+        {
+          "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+          "slug": "푸들",
+          "name": "푸들",
+          "rank": 2,
+          "role": "answer"
+        },
+        {
+          "id": "5485e10c-0842-41d8-88de-de5349b12351",
+          "slug": "믹스견",
+          "name": "믹스견",
+          "rank": 3,
+          "role": "answer"
+        },
+        {
+          "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+          "slug": "포메라니안",
+          "name": "포메라니안",
+          "rank": 4,
+          "role": "answer"
+        },
+        {
+          "id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+          "slug": "진돗개",
+          "name": "진돗개",
+          "rank": 5,
+          "role": "answer"
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "model_id": "serpapi/naver-ai-mode",
+      "measured_at": "2026-12-19T15:26:14.733+00:00",
+      "week_start": "2026-12-20",
+      "route": "direct",
+      "search_location": null,
+      "response_text": "2025년 한국 반려동물 보고서의 반려견 가구 조사에서는 **말티즈, 푸들, 믹스견, 포메라니안, 비숑 프리제** 순으로 많이 키웠습니다. 다만 믹스견은 여러 유형을 포함하는 항목이라 순종 품종만의 순위와는 달라요. [1, 2]\n\n### 2025 ~ 2026년 국내 인기 강아지 품종 TOP 10\n\n| 순위 | 2025년 반려견 가구 조사 | 2026년 전국 동물등록 데이터 |\n|---|---|---|\n| 1위 | 말티즈 20.4% | 믹스견 19.9% |\n| 2위 | 푸들 18.9% | 말티즈 17.1% |\n| 3위 | 믹스견 15.1% | 푸들 11.5% |\n| 4위 | 포메라니안 12.8% | 포메라니안 9.3% |\n| 5위 | 비숑 프리제 7.0% | 비숑 프리제 6.1% |\n| 6위 | 치와와 5.3% | 시추 4.6% |\n| 7위 | 시추 5.1% | 진돗개 3.6% |\n| 8위 | — | 요크셔테리어 3.5% |\n| 9위 | — | 치와와 2.9% |\n| 10위 | — | 토이푸들 1.8% |\n\n [1, 2]\n\n2025년 조사에서는 **말티즈가 1위**였지만, 2026년 동물등록 데이터에서는 **믹스견이 1위**로 올라섰습니다. 두 순위는 조사 대상과 집계 방식이 달라, 믹스견이 말티즈보다 더 많이 키워졌다고 단정하기는 어려워요. [1, 2]\n\n### 최근 인기 순위 변화와 트렌드\n\n2025년 조사에서 **비숑 프리제는 5위**였고, 2026년 동물등록 데이터에서는 **6위**였습니다. 반면 **시추는 7위에서 6위**로 올라섰어요. 비숑 프리제는 2018년 14위에서 2025년 5위로 올라섰다는 조사도 있어, 최근 몇 년간 주목도가 높아진 품종으로 볼 수 있습니다. [3, 2]\n\n### 상위 품종별 주요 특징과 주의할 점\n\n**말티즈**는 작은 체구의 소형견으로, 치석과 잇몸 염증을 살피고 미끄러운 바닥에는 매트를 깔아주는 편이 좋아요. **푸들**은 털 빠짐이 상대적으로 적지만, 귀와 피부를 꾸준히 살펴야 합니다. **믹스견**은 여러 품종이 섞인 개체를 통틀어 부르는 말이어서, 다 컸을 때의 크기와 털 관리 방법을 미리 알기 어려워요. [1, 2, 4]\n\n강아지를 처음 키우려고 고민 중이라면, 각 품종의 성격이나 활동량에 맞춰 선택하는 것이 도움이 돼요.\n인기 품종들의 성격과 활동량 정보를 찾아드릴까요?\n\n[1] 우리 집 강아지·고양이도 순위에 있을까? 인기 반려동물 TOP 5와 병원비 대비법\n[2] 2026년 인기 반려견 품종 TOP 10, 국민 강아지 말티즈를 제친 1위는?\n[3] 국내 인기 강아지 품종별 주의 질환｜몰티즈·푸들·포메라니안 슬개골 탈구 체크\n[4] 애완용 강아지 순위, 많이 키우는 품종이면 키우기도 쉬울까?\n\nAI 답변으로 정확하지 않은 정보가 포함될 수 있어요.",
+      "entities": [
+        {
+          "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+          "slug": "말티즈",
+          "name": "말티즈",
+          "rank": 1,
+          "role": "answer"
+        },
+        {
+          "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+          "slug": "푸들",
+          "name": "푸들",
+          "rank": 2,
+          "role": "answer"
+        },
+        {
+          "id": "5485e10c-0842-41d8-88de-de5349b12351",
+          "slug": "믹스견",
+          "name": "믹스견",
+          "rank": 3,
+          "role": "answer"
+        },
+        {
+          "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+          "slug": "포메라니안",
+          "name": "포메라니안",
+          "rank": 4,
+          "role": "answer"
+        },
+        {
+          "id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+          "slug": "비숑-프리제",
+          "name": "비숑 프리제",
+          "rank": 5,
+          "role": "answer"
+        },
+        {
+          "id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+          "slug": "치와와",
+          "name": "치와와",
+          "rank": 6,
+          "role": "answer"
+        },
+        {
+          "id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+          "slug": "진돗개",
+          "name": "진돗개",
+          "rank": 7,
+          "role": "answer"
+        },
+        {
+          "id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+          "slug": "시추",
+          "name": "시추",
+          "rank": 7,
+          "role": "answer"
+        },
+        {
+          "id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+          "slug": "요크셔테리어",
+          "name": "요크셔테리어",
+          "rank": 8,
+          "role": "answer"
+        },
+        {
+          "id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+          "slug": "토이-푸들",
+          "name": "토이 푸들",
+          "rank": 10,
+          "role": "answer"
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "model_id": "serpapi/naver-ai-overview",
+      "measured_at": "2026-12-19T15:26:28.345+00:00",
+      "week_start": "2026-12-20",
+      "route": "direct",
+      "search_location": null,
+      "response_text": "국내에서 많이 키우는 강아지 품종 순위는 조사 시점과 기준에 따라 다소 차이가 있으나, 최근 조사에서는 몰티즈가 가장 높은 순위를 차지하고 있습니다.\n\n### 국내 인기 강아지 품종 순위[3] [9]\n| 순위 | 품종 | 비율 |\n|---|---|---|\n| 1 | 몰티즈 | 20.4% |\n| 2 | 푸들 | 18.9% |\n| 3 | 믹스견 | 15.1% |\n| 4 | 포메라니안 | 12.8% |\n| 5 | 비숑프리제 | 7.0% |\n\n### 품종별 특징 및 참고 사항\n* 몰티즈와 푸들은 높은 순위를 차지하고 있으며, 이 두 품종을 합치면 전체의 39.3%를 차지합니다.[3]\n* 믹스견은 여러 품종이 섞인 아이들을 통칭하며, 부모견의 정보를 확인하는 것이 중요합니다.[1] [5]\n* 인기 순위는 단순히 많이 데려갔다는 것을 보여줄 뿐, 해당 품종이 돌보기 쉬운지를 의미하지는 않습니다.[1]\n* 털 관리에 대한 고려사항으로, 몰티즈는 매일 빗질이 필요하고, 포메라니안은 털갈이 시 빗질에 신경 써야 합니다.[1] [4]",
+      "entities": [
+        {
+          "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+          "slug": "말티즈",
+          "name": "말티즈",
+          "rank": 1,
+          "role": "answer"
+        },
+        {
+          "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+          "slug": "푸들",
+          "name": "푸들",
+          "rank": 2,
+          "role": "answer"
+        },
+        {
+          "id": "5485e10c-0842-41d8-88de-de5349b12351",
+          "slug": "믹스견",
+          "name": "믹스견",
+          "rank": 3,
+          "role": "answer"
+        },
+        {
+          "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+          "slug": "포메라니안",
+          "name": "포메라니안",
+          "rank": 4,
+          "role": "answer"
+        },
+        {
+          "id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+          "slug": "비숑-프리제",
+          "name": "비숑 프리제",
+          "rank": 5,
+          "role": "answer"
+        }
+      ],
+      "status": "ok"
+    }
+  ],
+  "cells_4w": {
+    "from_week": "2026-11-29",
+    "to_week": "2026-12-20",
+    "cells": [
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 5.5,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 10.5,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 6,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 8.5,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "anthropic/claude-haiku-5.5",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 9.5,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 2,
+        "mean_rank": 3.5,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 8,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 6.75,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 2,
+        "mean_rank": 10.5,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 5.5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 6,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 2,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 4.5,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 8.67,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 6.75,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 1.25,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2.5,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 8,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 6.75,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 10,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2.25,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "openai/gpt-6-luna",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 9,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 10,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 6,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "serpapi/bing-copilot",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 8,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 6,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 1,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "serpapi/google-ai-mode",
+        "trials": 1,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 6,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "serpapi/google-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 6.33,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 8,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 8,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 9,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 3,
+        "mean_rank": 6.67,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 10,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "serpapi/naver-ai-mode",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 10,
+        "cited": null
+      },
+      {
+        "entity_id": "002d9016-fd58-4027-91f9-51e56ceec700",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 6,
+        "cited": null
+      },
+      {
+        "entity_id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 1,
+        "cited": null
+      },
+      {
+        "entity_id": "5485e10c-0842-41d8-88de-de5349b12351",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 3,
+        "cited": null
+      },
+      {
+        "entity_id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 5,
+        "cited": null
+      },
+      {
+        "entity_id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 1,
+        "mean_rank": 7,
+        "cited": null
+      },
+      {
+        "entity_id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e228a86e-2976-42ea-9785-711c80a693b7",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      },
+      {
+        "entity_id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 4,
+        "cited": null
+      },
+      {
+        "entity_id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 4,
+        "mean_rank": 2,
+        "cited": null
+      },
+      {
+        "entity_id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+        "model_id": "serpapi/naver-ai-overview",
+        "trials": 4,
+        "mentions": 0,
+        "mean_rank": null,
+        "cited": null
+      }
+    ]
+  },
+  "entities": [
+    {
+      "id": "002d9016-fd58-4027-91f9-51e56ceec700",
+      "slug": "말티푸",
+      "name": "말티푸"
+    },
+    {
+      "id": "159606dc-fd52-4271-953e-9334e4cb2e6c",
+      "slug": "진돗개",
+      "name": "진돗개"
+    },
+    {
+      "id": "187716f6-612c-4aee-8dee-3a9cd25f4219",
+      "slug": "치와와",
+      "name": "치와와"
+    },
+    {
+      "id": "33720d84-dc9d-4f8d-a3a6-fd6191868ca3",
+      "slug": "말티즈",
+      "name": "말티즈"
+    },
+    {
+      "id": "5485e10c-0842-41d8-88de-de5349b12351",
+      "slug": "믹스견",
+      "name": "믹스견"
+    },
+    {
+      "id": "5b2d36c2-9d4d-424b-89d6-b2823415597f",
+      "slug": "요크셔테리어",
+      "name": "요크셔테리어"
+    },
+    {
+      "id": "9d969a71-0fce-4419-9e84-1735fdd2f669",
+      "slug": "래브라도-리트리버",
+      "name": "래브라도 리트리버"
+    },
+    {
+      "id": "9ecf3b5f-07fb-4f5c-bace-da7057f9695f",
+      "slug": "비숑-프리제",
+      "name": "비숑 프리제"
+    },
+    {
+      "id": "c2f59da0-77fb-4487-ba15-ec66857e4bf0",
+      "slug": "시추",
+      "name": "시추"
+    },
+    {
+      "id": "d6714c13-d082-468a-ae21-1ecafa1a89b0",
+      "slug": "토이-푸들",
+      "name": "토이 푸들"
+    },
+    {
+      "id": "dd308d7a-c3fd-4a6c-b412-0aaa9447c207",
+      "slug": "웰시-코기",
+      "name": "웰시 코기"
+    },
+    {
+      "id": "e31075e8-0c4f-4f01-b219-e58af6f17764",
+      "slug": "포메라니안",
+      "name": "포메라니안"
+    },
+    {
+      "id": "f1de9026-a24e-489b-a56d-5aaf59234952",
+      "slug": "푸들",
+      "name": "푸들"
+    },
+    {
+      "id": "ffbd586b-be8c-45dc-a2dc-192a89b9785e",
+      "slug": "골든-리트리버",
+      "name": "골든 리트리버"
+    },
+    {
+      "id": "2e2aadc9-7a04-4b68-87f8-3b07a5450b7d",
+      "slug": "닥스훈트",
+      "name": "닥스훈트"
+    },
+    {
+      "id": "9a51c5d0-4d5f-45a4-8655-5992f47f8f3c",
+      "slug": "재패니즈-스피츠",
+      "name": "재패니즈 스피츠"
+    },
+    {
+      "id": "e228a86e-2976-42ea-9785-711c80a693b7",
+      "slug": "푸숑",
+      "name": "푸숑"
+    }
+  ]
+}

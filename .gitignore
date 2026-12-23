@@ -9,3 +9,8 @@ dist/
 *.pem
 # 보호소에서 받은 원본(전화번호가 들어 있다)은 올리지 않는다
 data/raw/
+.superpowers/
+.astro/
+# 빌드가 받은 자료로 다시 만드는 것(dogs.json, model.json, site.json)
+public/data/
+src/data/
