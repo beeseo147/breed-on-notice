@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { Dog, DogsFile } from '../lib/types.ts'
-import { answersOf, NAME, ONE_LINE, pageMeta, SUB } from '../lib/seo.ts'
+import { answersOf, NAME, ONE_LINE, pageMeta } from '../lib/seo.ts'
 import { breedHead, factHtml, GENRANK, href, josa, md, noticeUrl, num, pageBreeds, SHELTER_HOME, SHELTER_SOURCE, stamp, statusText, today, siteOf } from '../lib/render.ts'
 
 const site = siteOf(data)
@@ -32,15 +32,14 @@ const headOpts = { questions: site.questions, week: site.fact.week }
   <div id="again" hidden></div>
 
   <h1 class="title">{NAME}</h1>
-  <p class="sub">{SUB}</p>
-  <p class="small mt-8">{ONE_LINE}</p>
+  <p class="lead">{ONE_LINE}</p>
 
   <div class="fact">
     <p class="fact-text" set:html={factHtml(site.fact)} />
     <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주</p>
-    <p class="small">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
-      <span class="soft">사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}</span></p>
   </div>
+  <p class="small soft wrap-link">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
+    사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}</p>
 
   <div class="pick">
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
@@ -58,6 +57,7 @@ const headOpts = { questions: site.questions, week: site.fact.week }
   </div>
 
   <p class="status" id="status" role="status" hidden></p>
+  <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
   <section id="result" aria-label="고른 품종의 결과" hidden></section>
 
   {sample && sampleBreed && (
@@ -86,7 +86,7 @@ const headOpts = { questions: site.questions, week: site.fact.week }
       <p class="small soft mt-8">4주({span} 측정 주) · 출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · 보호소 자료 받은 시각 {stamp(s.fetchedAt)}. 답의 수이며 품종의 순위가 아닙니다.</p>
       <details class="fold small">
         <summary>질문 {site.questions.length}개의 GenRank 원본 링크</summary>
-        <ul>{site.questions.map(q => <li><a href={q.url} target="_blank" rel="noopener">{q.text}</a></li>)}</ul>
+        <ul class="qs">{site.questions.map(q => <li><a href={q.url} target="_blank" rel="noopener">{q.text}</a></li>)}</ul>
       </details>
       <table class="tbl">
         <caption class="vh">품종마다 AI가 권한 답의 수와 오늘 보호소에 그 품종으로 기록된 개의 수</caption>

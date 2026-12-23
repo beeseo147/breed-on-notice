@@ -68,6 +68,15 @@ export function statusText(dog: Pick<Dog, 'state' | 'end'>, day: string): string
   return left > 0 ? `공고 ${left}일 남음` : left === 0 ? '공고 오늘까지' : '공고 종료일이 지났습니다. 보호소에 확인하세요'
 }
 
+/** 개 한 줄의 상태: 짧은 꼬리표와 그 옆의 날짜. 뜻풀이(statusNote)는 목록 위에 한 번만 적는다 */
+export function statusTag(dog: Pick<Dog, 'state' | 'end'>, day: string): [string, string] {
+  if (dog.state === 'protect') return ['보호 중', `공고 ${md(dog.end)} 끝남`]
+  const left = days(day, dog.end)
+  return left > 0 ? [`공고 ${left}일 남음`, `${md(dog.end)}까지`] : left === 0 ? ['공고 오늘까지', `${md(dog.end)}까지`] : ['공고 종료일 지남', '보호소에 확인하세요']
+}
+/** 꼬리표 "보호 중"의 뜻. 보호 중이어도 입양이 정해졌을 수 있어 "가능"이라고 하지 않는다 */
+export const statusNote = '“보호 중”은 공고가 끝난 개입니다. 입양은 보호소에 문의하세요.'
+
 export function dogFacts(dog: Pick<Dog, 'born' | 'puppy' | 'kg' | 'sex'>): string {
   return [
     dog.born ? `${dog.born}년생${dog.puppy ? '(60일 미만)' : ''}` : dog.puppy ? '60일 미만' : '',
@@ -112,7 +121,7 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}" width="96" height="96" loading="lazy" decoding="async"></a>`
     : `${out(notice, 'ph ph-none')}>사진이 없습니다. 공고 원문 보기</a>`
   const facts = dogFacts(dog)
-  const when = dog.state === 'notice' ? `${md(dog.end)}까지` : `${md(dog.end)} 종료`
+  const [tag, when] = statusTag(dog, o.day)
   const more = [
     dog.color, dog.neuter === 'Y' ? '중성화함' : dog.neuter === 'N' ? '중성화 안 함' : '',
     dog.mark && `특징: ${dog.mark}`, dog.found && `발견: ${dog.found}`,
@@ -126,7 +135,7 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     + `<div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
     + `<div class="dog-tx"><p class="dog-name">${out(notice)}>${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
     + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p>`
-    + `<p class="dog-st">${statusText(dog, o.day)} <span class="small soft">${when}</span></p></div>`
+    + `<p class="dog-st small"><span class="tag">${tag}</span> ${when}</p></div>`
     + `<div class="dog-act btn-row">`
     + (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}">보호소 전화</a>` : `<span class="small soft">전화는 공고 원문에서 확인</span>`)
     + `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${o.kept ? 'true' : 'false'}">${o.kept ? '기억해 둠' : '기억해 두기'}</button></div>`
@@ -145,10 +154,10 @@ export function keptLine(kept: { id: string; kind: string; org: string }, dog: D
   return dog ? `${name}: ${statusText(dog, day)}` : `${name}: 목록에서 내려갔습니다. 공고 원문에서 확인하세요`
 }
 
-/** 대표 문장: 가장 새 주의 것, 그 안에서는 짧은 것. 20자가 안 되는 토막(표의 칸, 이름만 적은 줄)은 뒤로 미룬다 */
+/** 대표 문장: 글 문장을 먼저(표의 칸은 글 문장이 없을 때만), 그 안에서 가장 새 주의 것, 짧은 것. 20자가 안 되는 토막(이름만 적은 줄)은 뒤로 미룬다 */
 export function pickLine(lines: TalkLine[]): TalkLine | null {
   const scrap = (l: TalkLine) => Number(l.text.length < 20)
-  return [...lines].sort((a, b) => b.week.localeCompare(a.week) || scrap(a) - scrap(b) || a.text.length - b.text.length)[0] ?? null
+  return [...lines].sort((a, b) => Number(fromTable(a)) - Number(fromTable(b)) || b.week.localeCompare(a.week) || scrap(a) - scrap(b) || a.text.length - b.text.length)[0] ?? null
 }
 
 type Questions = SiteData['questions']

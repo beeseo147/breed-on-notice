@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, freshLines, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusText,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, freshLines, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -295,4 +295,22 @@ test('표에서 온 줄은 따옴표 없이 "표의 칸"이라고 밝힌다', ()
 test('내 사진과 나란히 놓는 줄은 사진을 위에, 글을 아래에 둔다(글이 좁은 칸에서 꺾이지 않게)', () => {
   assert.match(dogRow(dog(), shelter(), { ...opts, mine: 'blob:x' }), /<li class="dog dog-pair"/)
   assert.match(dogRow(dog(), shelter(), opts), /<li class="dog"/)
+})
+
+test('개 한 줄의 상태는 짧은 꼬리표로: 보호 중 / 공고 N일 남음. 뜻풀이는 목록 위에 한 번', () => {
+  assert.deepEqual(statusTag(dog({ state: 'protect', end: '2026-12-01' }), '2026-12-24'), ['보호 중', '공고 12월 1일 끝남'])
+  assert.deepEqual(statusTag(dog(), '2026-12-24'), ['공고 9일 남음', '1월 2일까지'])
+  assert.deepEqual(statusTag(dog({ end: '2026-12-24' }), '2026-12-24'), ['공고 오늘까지', '12월 24일까지'])
+  assert.deepEqual(statusTag(dog({ end: '2026-12-20' }), '2026-12-24'), ['공고 종료일 지남', '보호소에 확인하세요'])
+  const row = dogRow(dog({ state: 'protect', end: '2026-12-01' }), shelter(), opts)
+  assert.match(row, /<p class="dog-st small"><span class="tag">보호 중<\/span> 공고 12월 1일 끝남<\/p>/)
+  assert.doesNotMatch(row, /입양은 보호소에 문의/)   // 줄마다 되풀이하지 않는다
+  assert.match(statusNote, /“보호 중”은 공고가 끝난 개입니다. 입양은 보호소에 문의하세요/)
+})
+
+test('대표 문장은 글 문장을 먼저 고르고, 표의 칸은 글 문장이 없을 때만', () => {
+  const cell = { ...line({ text: '속털이 없는 단일모, 온순함 · 털 빠짐이 매우 적음' }), table: true } as TalkLine
+  const prose = line({ week: '2026-12-06', text: '말티즈는 털 빠짐이 적어 실내에서 키우기 좋은 품종으로 꼽힙니다' })
+  assert.equal(pickLine([cell, prose])?.text, prose.text)   // 지난 주의 글 문장이 새 주의 표의 칸보다 먼저
+  assert.equal(pickLine([cell])?.text, cell.text)
 })
