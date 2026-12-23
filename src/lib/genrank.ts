@@ -1,5 +1,5 @@
-import { DataError, field, numeric, record, rows, trimResult } from './trim.ts'
-import type { Panel, Status, WeekFile } from './types.ts'
+import { DataError, field, record, rows, trimResult } from './trim.ts'
+import type { Status, WeekFile } from './types.ts'
 
 export function paceMs(limitPerMin: number): number {
   return Number.isSafeInteger(limitPerMin) && limitPerMin > 0 ? Math.ceil(66000 / limitPerMin) : 6600
@@ -75,12 +75,12 @@ type RefreshOptions = {
 }
 
 export async function refresh({ client, have, now, force, category }: RefreshOptions):
-  Promise<{ weeks: WeekFile[]; panel: Panel | null; status: Status }> {
+  Promise<{ weeks: WeekFile[]; status: Status }> {
   const weeks: WeekFile[] = []
   const status = { ok: false, week: '', attempted_at: now.toISOString(), reason: '' }
   if (!force && isSundayKST(now)) {
     status.reason = '일요일에는 자료를 받지 않습니다.'
-    return { weeks, panel: null, status }
+    return { weeks, status }
   }
   try {
     const runs = record(await client.get('/runs'))
@@ -90,14 +90,11 @@ export async function refresh({ client, have, now, force, category }: RefreshOpt
       throw new DataError('완료된 주를 확인할 수 없습니다')
     }
     status.week = latest
-    const models = rows(record(await client.get('/models')).models).map(m => ({
-      id: field(m, 'model_id'), name: field(m, 'name'), weight: numeric(m, 'weight'),
-    }))
     const list = record(await client.get(`/categories/${category}/questions`))
     const slugs = rows(list.questions).filter(q => q.status === 'active' && q.region_id == null)
       .map(q => field(q, 'slug'))
-    if (!models.length || !slugs.length || new Set(slugs).size !== slugs.length) {
-      throw new DataError('모델 또는 질문 목록이 잘못되었습니다')
+    if (!slugs.length || new Set(slugs).size !== slugs.length) {
+      throw new DataError('질문 목록이 잘못되었습니다')
     }
     for (const week of weeksToFetch(latest, have)) {
       const file: WeekFile = { week, methodology: '', questions: [] }
@@ -126,13 +123,11 @@ export async function refresh({ client, have, now, force, category }: RefreshOpt
       weeks.push(file)
     }
     status.ok = !status.reason
-    // 최신 주의 자료가 있어야 그 주의 측정 AI 목록으로 개정을 낼 수 있다.
-    const gotLatest = have.includes(latest) || weeks.some(w => w.week === latest)
-    return { weeks, panel: gotLatest ? { week: latest, models } : null, status }
+    return { weeks, status }
   } catch (error) {
     status.reason = error instanceof GenrankError ? error.code
       : error instanceof DataError ? error.message
       : '주간 자료를 확인할 수 없습니다.'
-    return { weeks, panel: null, status }
+    return { weeks, status }
   }
 }

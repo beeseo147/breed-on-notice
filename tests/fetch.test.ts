@@ -91,15 +91,15 @@ test('서버와 통신 오류는 안전한 코드로만 알린다', async () => 
 test('요청 간격은 앞선 응답의 한도 헤더를 따르고, 첫 요청 앞에서는 쉬지 않는다', async () => {
   const { client, slept } = fake(async () => Response.json({}, { headers: { 'x-ratelimit-limit': '30' } }))
   await client.get('/runs')
-  await client.get('/models')
-  await client.get('/models')
+  await client.get('/runs')
+  await client.get('/runs')
   assert.deepEqual(slept, [2200, 2200])
 })
 
 test('한도 헤더가 없으면 6600ms 쉰다', async () => {
   const { client, slept } = fake(async () => Response.json({}))
   await client.get('/runs')
-  await client.get('/models')
+  await client.get('/runs')
   assert.deepEqual(slept, [6600])
 })
 
@@ -114,12 +114,11 @@ function failingAt(n: number, override?: Record<string, unknown>) {
       { status: 'running', week_start: '2026-12-27' },
       { status: 'completed', week_start: '2026-12-20' },
     ] })
-    if (path === '/models') return Response.json({ models: [{ model_id: 'm', name: '모델', weight: 1 }] })
     if (path === '/categories/content-webtoons/questions') return Response.json({ questions: [
       { slug: 'old', status: 'retired' }, { slug: 'local', status: 'active', region_id: 'seoul' },
       ...Array.from({ length: 7 }, (_, i) => ({ slug: 'q' + (i + 1), status: 'active', region_id: null })),
     ] })
-    const fail = calls.length === n + 3
+    const fail = calls.length === n + 2
     if (fail && !override) return new Response(null, { status: 429 })
     return Response.json({ ...RAW, question: { ...RAW.question, slug: path.split('/')[2] },
       week_start: u.searchParams.get('week'), methodology_version: '7.2', ...(fail ? override : {}) })
@@ -133,7 +132,7 @@ test('질문 일곱 중 넷째에서 429가 오면 그 주는 통째로 버린�
   assert.deepEqual(r.weeks, [])
   assert.equal(r.status.ok, false)
   assert.match(r.status.reason, /RATE_LIMITED/)
-  assert.equal(calls.length, 7)
+  assert.equal(calls.length, 6)
 })
 
 const REST = ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20']   // 첫 주(11-22)를 건너뛴 나머지
@@ -145,7 +144,7 @@ for (const responses of [[], [{ status: 'failed' }]]) {
     assert.equal(r.status.ok, false)
     assert.deepEqual(r.weeks.map(w => w.week), REST)
     assert.equal(r.status.reason, '성공한 답변이 없는 질문이 있습니다')
-    assert.equal(calls.length, 3 + 4 + 7 * 4)                              // 그 주의 남은 질문은 부르지 않는다
+    assert.equal(calls.length, 2 + 4 + 7 * 4)                              // 그 주의 남은 질문은 부르지 않는다
   })
 }
 
@@ -154,17 +153,16 @@ test('답변이 빈 주 하나가 그 뒤의 새 주를 막지 않는다', async
   const { client, calls } = failingAt(4, { responses: [{ status: 'failed' }] })     // 12-13의 넷째 질문이 모두 실패
   const r = await refresh({ ...options, client, have })
   assert.deepEqual(r.weeks.map(w => w.week), ['2026-12-20'])
-  assert.deepEqual(r.panel, { week: '2026-12-20', models: [{ id: 'm', name: '모델', weight: 1 }] })   // 최신 주를 받았으면 측정 AI 목록도 돌려준다
   assert.deepEqual([r.status.ok, r.status.week, r.status.reason], [false, '2026-12-20', '성공한 답변이 없는 질문이 있습니다'])
-  assert.equal(calls.length, 3 + 4 + 7)
+  assert.equal(calls.length, 2 + 4 + 7)
 })
 
-test('최신 주를 받지 못했으면 측정 AI 목록을 돌려주지 않는다', async () => {
+test('최신 주를 받지 못했어도 앞서 받은 주는 남긴다', async () => {
   const have = ['2026-11-22', '2026-11-29', '2026-12-06']
   const { client } = failingAt(7 + 2, { responses: [] })                    // 12-20의 둘째 질문이 비었다
   const r = await refresh({ ...options, client, have })
   assert.deepEqual(r.weeks.map(w => w.week), ['2026-12-13'])
-  assert.equal(r.panel, null)
+  assert.ok(!('panel' in r))
   assert.equal(r.status.ok, false)
 })
 
@@ -218,8 +216,9 @@ test('강제 실행도 끝난 주 중 빠진 주의 전국 질문만 받는다',
   assert.deepEqual(r.weeks.map(w => w.week), ['2026-12-20'])
   assert.deepEqual(r.weeks[0].questions.map(q => q.slug), ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'])
   assert.equal(r.weeks[0].methodology, '7.2')
-  assert.deepEqual(r.panel, { week: '2026-12-20', models: [{ id: 'm', name: '모델', weight: 1 }] })
-  assert.equal(calls.length, 10)
+  assert.ok(!('panel' in r))
+  assert.ok(!calls.includes('/models'))
+  assert.equal(calls.length, 2 + 7)
 })
 
 test('성공한 답에도 인용 주소와 citations 칸을 남기지 않는다', async () => {

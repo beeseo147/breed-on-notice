@@ -5,6 +5,7 @@ import { breedOf, buildBreeds } from '../src/lib/names.ts'
 import { AI_NOTE, buildTalk, loadAnswers, type Answer } from '../src/lib/talk.ts'
 
 const fixture = loadAnswers('tests/fixtures/genrank')
+const firstMonth = loadAnswers().filter(a => a.week >= '2026-11-29' && a.week <= '2026-12-20')
 const breeds = buildBreeds(fixture.flatMap(a => a.entities), ['푸들', '믹스견'], JSON.parse(readFileSync('data/names.json', 'utf8')))
 const poodle = breedOf('푸들', breeds)!
 const answer: Answer = {
@@ -45,7 +46,7 @@ test('추천에 없는 말, 여러 품종을 나열한 줄, 부적합하다는 �
   assert.deepEqual([talk.answers, talk.recAnswers, talk.praise, talk.caveats], [5, 1, [], []])
 })
 
-test('빠진 주를 더 오래된 답으로 채우지 않고 최근 주에 처음 나온 주제를 가린다', () => {
+test('4주 중 가장 새 주에만 나온 주제를 고른다. 다섯째 주 자료로 빠진 주를 채우지 않는다', () => {
   const last = { ...answer, text: '푸들은 미용이 필요합니다.\n푸들은 분리불안에 주의하세요.' }
   const old = { ...answer, week: '2026-11-29', text: '푸들은 미용이 필요합니다.' }
   const stale = { ...answer, week: '2026-11-22', text: last.text }
@@ -53,16 +54,17 @@ test('빠진 주를 더 오래된 답으로 채우지 않고 최근 주에 처�
   assert.equal(talk.answers, 2)
   assert.deepEqual(talk.caveats.map(c => [c.topic, c.said]), [['분리불안', 1], ['미용', 2]])
   assert.deepEqual(talk.newThisWeek, ['분리불안'])
+  assert.deepEqual(buildTalk([old, answer], breeds).get(poodle)!.newThisWeek, [])
+  assert.deepEqual(buildTalk([stale, old, last], breeds, 5).get(poodle)!.newThisWeek, [])
   assert.equal(buildTalk([old, last], breeds, 1).get(poodle)!.answers, 1)
   assert.equal(buildTalk([], breeds).get(poodle)!.answers, 0)
 })
 
 test('처음 받은 4주의 성공한 답 156편은 AI 8갈래를 6곳으로 묶어도 그대로 남는다', () => {
-  const rows = loadAnswers().filter(a => a.week >= '2026-11-29' && a.week <= '2026-12-20')
-  assert.equal(rows.length, 156)
-  assert.equal(new Set(rows.map(a => a.model)).size, 6)
+  assert.equal(firstMonth.length, 156)
+  assert.equal(new Set(firstMonth.map(a => a.model)).size, 6)
   assert.match(AI_NOTE, /네이버.*구글/)
-  for (const week of new Set(rows.map(a => a.week))) {
+  for (const week of new Set(firstMonth.map(a => a.week))) {
     const json = readFileSync(`data/genrank/${week}.json`, 'utf8')
     assert.ok(!/"citations"\s*:|https?:\/\/|01[016789]-?\d{3,4}-?\d{4}/i.test(json), week)
   }
@@ -73,7 +75,8 @@ test('출처 제목은 빼고 원문의 숫자 범위는 유지하며 표에서 
   const talk = buildTalk([{ ...answer, text }], breeds).get(poodle)!
   assert.deepEqual(talk.praise, [])
   assert.deepEqual(talk.caveats.map(c => c.topic), ['미용'])
-  assert.equal(talk.caveats[0].lines[0].text, '푸들 20~32kg 털 빠짐이 적음 4~6주마다 미용 필수')
+  assert.equal(talk.caveats[0].lines[0].text, '4~6주마다 미용 필수')
+  assert.deepEqual(talk.caveats[0].lines[0].topics, ['미용'])
 })
 
 test('한 품종 이름이 다른 이름의 뒷부분이어도 한 줄로 바르게 센다', () => {
@@ -110,4 +113,77 @@ test('주의 낱말을 부정한 표현과 주의가 붙은 표현을 구별한�
   const talk = buildTalk([{ ...answer, text }], breeds).get(poodle)!
   assert.deepEqual(talk.praise.map(l => l.text), ['푸들은 미용이 필요하지 않습니다.'])
   assert.deepEqual(talk.caveats.map(c => [c.topic, c.lines.length]), [['미용', 1]])
+})
+
+test('표의 일반 인용은 순위와 이름 칸을 빼고 수치와 설명 사이를 가른다', () => {
+  const text = '| 3 | **믹스견** | 15.1% | 여러 품종이 섞였어요 |\n2위 | 푸들 | 20~32kg | 매우 적음 | 높음'
+  const talk = buildTalk([{ ...answer, text, entities: ['푸들', '믹스견'] }], breeds)
+  assert.equal(talk.get('mix')!.praise[0].text, '15.1% · 여러 품종이 섞였어요')
+  assert.equal(talk.get(poodle)!.praise[0].text, '20~32kg · 매우 적음 · 높음')
+})
+
+test('한 칸 안에서도 주의점과 같은 구절의 주제만 세고 그 구절만 인용한다', () => {
+  for (const mark of [',', '·', '/', '.', '!', '?']) {
+    const text = '| 푸들 | 높은 지능, 헛짖음 적음' + mark + ' 정기 미용 필수 |'
+    const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
+    assert.deepEqual(caveats.map(c => [c.topic, c.lines[0].text]), [['미용', '정기 미용 필수']], mark)
+  }
+  const text = '푸들은 3.5kg 이상이면 주의, 꾸준한 빗질이 필요해요.'
+  const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
+  assert.deepEqual(caveats.map(c => [c.topic, c.lines[0].text]).sort(),
+    [['미용', '꾸준한 빗질이 필요해요'], ['크기', '푸들은 3.5kg 이상이면 주의']])
+})
+
+test('걱정이 적다는 구절은 주의 낱말이 붙어도 세지 않는다', () => {
+  const text = ['헛짖음 부담 적음', '운동 부담 덜함', '비용 부담 없음', '질환 위험 낮음', '훈련이 쉬움',
+    '훈련 이해도 빠름', '훈련이 쉬워요', '미용 부담이 덜합니다', '뛰어난 훈련성', '털 빠짐 부담이 비교적 적은 편입니다', '털 빠짐 최소화']
+    .map(t => '푸들 | 다만 ' + t).join('\n')
+  assert.deepEqual(buildTalk([{ ...answer, text }], breeds).get(poodle)!.caveats, [])
+})
+
+test('첫 4주의 푸들 짖음 3편·털 빠짐 6편과 래브라도 훈련 3편을 바로잡고 믹스견 두 편을 포함한다', () => {
+  const catalog = buildBreeds(firstMonth.flatMap(a => a.entities), [], JSON.parse(readFileSync('data/names.json', 'utf8')))
+  const talk = buildTalk(firstMonth, catalog)
+  const p = talk.get(poodle)!
+  const lab = talk.get(breedOf('래브라도 리트리버', catalog)!)!
+  assert.equal(p.recAnswers, 143)
+  assert.equal(lab.recAnswers, 60)
+  assert.equal(p.caveats.find(c => c.topic === '짖음')?.said, 2)
+  assert.equal(p.caveats.find(c => c.topic === '털 빠짐')?.said ?? 0, 0)
+  assert.equal(lab.caveats.find(c => c.topic === '훈련')?.said ?? 0, 0)
+  const mix = talk.get('mix')!
+  assert.equal(mix.recAnswers, 32)
+  assert.equal(mix.byQuestion.find(q => q.q === 'dog-breeds-apartment-living-ko')?.rec, 2)
+})
+
+test('다른 대상의 설명과 특유의 장점을 주의점으로 넘기지 않는다', () => {
+  const text = [
+    '중대형견은 털 관리가 필요합니다. 털 빠짐이 적은 푸들을 보세요.',
+    '푸들 계열은 미용 비용이 들고, 리트리버 계열은 털갈이 시기에 브러싱이 필요합니다.',
+    '푸들 특유의 지능과 친화력을 가지고 있습니다.',
+    '푸들은 매일 운동시킬 수 있는 집에 잘 맞아요.',
+    '푸들은 털이 잘 빠지지 않아 알레르기가 있는 가정에도 맞을 수 있습니다.',
+    '푸들은 털이 빠지지 않고 자라서 털 관리가 필요하지만 빠짐은 적습니다.',
+    '푸들은 털이 쉽게 엉켜 빗질이 필요합니다.',
+  ].join('\n')
+  const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
+  assert.deepEqual(caveats.map(c => [c.topic, c.said, c.lines.length]), [['미용', 1, 2]])
+})
+
+test('훈련이 쉬운 것과 분리불안이 생기기 쉬운 것을 구별한다', () => {
+  const text = '푸들 | 다만 훈련이 쉽고 적응이 빠름 | 분리불안이 생기기 쉽고 털이 잘 엉켜 빗질 필수'
+  const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
+  assert.deepEqual(caveats.map(c => c.topic), ['미용', '분리불안'])
+})
+
+test('분류에 쓰인 대형과 산책 중 목줄을 크기나 운동량에 대한 경고로 세지 않는다', () => {
+  const text = '푸들 같은 대형 품종은 심장 질환에 주의합니다.\n푸들은 짖음이 잦아 산책 중 목줄 관리가 필요합니다.'
+  const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
+  assert.deepEqual(caveats.map(c => c.topic), ['건강', '짖음'])
+})
+
+test('앞 구절의 성향을 뒤 구절의 주의점으로 세지 않는다', () => {
+  const text = '푸들 | 고집이 있거나 체력이 약한 편이라 짧은 산책이 중요해요 | 활동량이 많고 이중모 관리에 신경 써야 합니다'
+  const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
+  assert.deepEqual(caveats.map(c => [c.topic, c.lines.length]), [['운동량', 1]])
 })

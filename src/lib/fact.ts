@@ -1,13 +1,13 @@
-import { breedOf } from './names.ts'
-import { recentAnswers, type Answer } from './talk.ts'
+import { buildTalk, recentAnswers, type Answer } from './talk.ts'
 import type { Breed, Fact } from './types.ts'
 
 export function pickFact(answers: Answer[], breeds: Breed[]): Fact {
   const recent = recentAnswers(answers)
   if (!recent.length) return { text: '', links: [], week: '' }
-  // 다른 품종을 설명하며 쓴 ‘믹스견’과, 답의 품종 목록에 든 ‘믹스견’을 구분한다.
-  const questions = [...Map.groupBy(recent, a => a.q)].map(([, rows]) => {
-    const count = rows.filter(a => a.entities.some(n => /믹스\s*견/.test(n) || breedOf(n, breeds) === 'mix')).length
+  // 여러 이름이 든 답과 부적합하다는 답도 품종 머리와 같은 기준으로 센다.
+  const mix = buildTalk(recent, breeds).get('mix')
+  const questions = [...Map.groupBy(recent, a => a.q)].map(([q, rows]) => {
+    const count = mix?.byQuestion.find(row => row.q === q)?.rec ?? 0
     return { label: rows[0].qText, url: rows[0].qUrl, total: rows.length, count, rate: count / rows.length }
   })
   const high = questions.reduce((a, b) => a.rate >= b.rate ? a : b)

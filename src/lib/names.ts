@@ -29,7 +29,8 @@ function stem(s: string) {
   return s.length > 2 ? s.replace(/[개견]$/, '') : s
 }
 
-function lookup(name: string, breeds: Breed[]): Breed | null {
+export function breedOf(name: string, breeds: Breed[]): string | null {
+  if (/믹스\s*견/.test(name)) return breeds.find(b => b.key === 'mix')?.key ?? null
   const word = breedWord(name)
   if (!word || word === '기타') return null
   const base = stem(word)
@@ -46,7 +47,7 @@ function lookup(name: string, breeds: Breed[]): Breed | null {
     }
   }
   const best = exact.size ? exact : near.size ? near : variant
-  return best.size === 1 ? [...best][0] : null
+  return best.size === 1 ? [...best][0].key : null
 }
 
 export function buildBreeds(genrankNames: string[], shelterKinds: string[], wikidata: WikiBreed[]): Breed[] {
@@ -63,11 +64,12 @@ export function buildBreeds(genrankNames: string[], shelterKinds: string[], wiki
 
   for (const name of new Set(shelterKinds)) {
     const key = breedWord(name)
-    if (key && key !== '기타' && !lookup(name, catalog)) catalog.push({ key, ko: name, en: null, names: [] })
+    if (key && key !== '기타' && !breedOf(name, catalog)) catalog.push({ key, ko: name, en: null, names: [] })
   }
   const result = new Map<string, Breed>()
   for (const name of new Set([...genrankNames, ...shelterKinds])) {
-    const breed = lookup(name, catalog)
+    const key = breedOf(name, catalog)
+    const breed = catalog.find(b => b.key === key)
     if (!breed) continue
     if (!result.has(breed.key)) {
       const ko = breed.key === breedWord(breed.ko) ? name : breed.ko
@@ -76,9 +78,4 @@ export function buildBreeds(genrankNames: string[], shelterKinds: string[], wiki
     result.get(breed.key)!.names.push(name)
   }
   return [...result.values()]
-}
-
-export function breedOf(name: string, breeds: Breed[]): string | null {
-  const direct = breeds.find(b => b.ko === name || b.names.includes(name))
-  return (direct ?? lookup(name, breeds))?.key ?? null
 }

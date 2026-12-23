@@ -13,7 +13,6 @@ function cacheClient(root: string) {
     weeks,
     async get(path: string, params?: Record<string, string>): Promise<unknown> {
       if (path === '/runs') return { runs: [...weeks].map(week_start => ({ week_start, status: 'completed' })) }
-      if (path === '/models') return { models: read(files[0]).models }
       if (path.endsWith('/questions')) return read('animals-dogs.questions.json')
       return read(`${path.split('/')[2]}.${params!.week}.json`)
     },

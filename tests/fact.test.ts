@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { pickFact } from '../src/lib/fact.ts'
-import { buildBreeds } from '../src/lib/names.ts'
-import { loadAnswers, type Answer } from '../src/lib/talk.ts'
+import { breedOf, buildBreeds } from '../src/lib/names.ts'
+import { buildTalk, loadAnswers, type Answer } from '../src/lib/talk.ts'
 
 const breeds = buildBreeds(['믹스견'], [], [])
 const fixture = loadAnswers('tests/fixtures/genrank')
@@ -36,4 +36,19 @@ test('같은 최저 비율이면 먼저 나온 질문을 고르고 품종을 설
   const fact = pickFact(trial, breeds)
   assert.deepEqual(fact.links.map(l => l.label), ['가장 높은 질문', base.qText])
   assert.match(fact.text, /1편 중 0편/)
+})
+
+test('추천 항목의 성견·믹스견을 사실 한 줄과 품종 머리에서 똑같이 센다', () => {
+  const name = '성격이 확인된 성견·믹스견'
+  const catalog = buildBreeds([name], [], [])
+  assert.equal(breedOf(name, catalog), 'mix')
+  assert.equal(breedOf('성격이 확인된 성견·믹스 견', catalog), 'mix')
+  const rows = [
+    { ...fixture[0], text: name, entities: [name] },
+    { ...fixture[0], text: '말티푸는 믹스견입니다.', entities: ['말티푸'] },
+    { ...fixture[0], text: '믹스견은 부적합합니다.', entities: ['믹스견'] },
+  ]
+  const mix = buildTalk(rows, catalog).get('mix')!
+  assert.deepEqual([mix.recAnswers, mix.byQuestion[0].rec], [1, 1])
+  assert.match(pickFact(rows, catalog).text, /3편 중 1편/)
 })

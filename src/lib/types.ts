@@ -27,7 +27,7 @@ export interface BreedTalk {
   byQuestion: { q: string; text: string; rec: number; answers: number; url: string }[]
   praise: TalkLine[]                    // 주의점이 없는 줄(대표 문장 고르는 데 씀)
   caveats: { topic: Topic; said: number; lines: TalkLine[] }[]   // said = 권한 답 중 이 주제의 주의점을 말한 답 수. 적은 것부터
-  newThisWeek: Topic[]                  // 가장 새 주에 처음 나온 주의점 주제
+  newThisWeek: Topic[]                  // 4주 안에서 가장 새 주에만 나온 주의점 주제
 }
 
 /** 화면 맨 위의 사실 한 줄(자료에서 자동으로 고른다) */
@@ -82,5 +82,4 @@ export type WeekEntity = { id: string; slug: string; name: string; rank: number 
 export type WeekAnswer = { model: string; measured_at: string; entities: WeekEntity[]; text: string }
 export type WeekQuestion = { slug: string; text: string; answers: WeekAnswer[] }
 export type WeekFile = { week: string; methodology: string; questions: WeekQuestion[] }
-export type Panel = { week: string; models: { id: string; name: string; weight: number }[] }
 export type Status = { ok: boolean; week: string; attempted_at: string; reason: string }
