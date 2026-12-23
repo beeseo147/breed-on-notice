@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  fetchDogs, fetchShelters, noPhone, parseAge, parseKg, scrubDog, scrubShelter, ShelterError, toDog, toShelter,
+  fetchDogs, fetchShelters, noPhone, parseAge, parseKg, scrubDog, scrubShelter, ShelterError, tel, toDog, toShelter,
 } from '../src/lib/shelter.ts'
 
 const KEY = 'a1'.repeat(32)   // 실행할 때 조립한 가짜 키
@@ -119,4 +119,33 @@ test('보호센터 정보는 100건씩, 덜 찬 쪽이 나올 때까지 받는�
   assert.equal((await fetchShelters(o)).length, 143)
   assert.deepEqual(urls.map(u => [u.searchParams.get('numOfRows'), u.searchParams.get('pageNo')]), [['100', '1'], ['100', '2']])
   await assert.rejects(fetchShelters(fake([ok(884, [])]).o), ShelterError)
+})
+
+test('가려져 온 전화(별표)는 전화가 아니다', () => {
+  const masked = '*'.repeat(11)   // 보호센터 정보 API가 휴대전화인 곳에 주는 값
+  assert.equal(tel(masked), null)
+  assert.equal(tel('-'), null)
+  assert.equal(tel('1588-1234'), '1588-1234')
+  assert.equal(tel('02-123-4567'), '02-123-4567')
+  assert.equal(scrubShelter({ careTel: masked }).careTel, null)
+  const dog = scrubDog(RAW)   // 공고의 전화가 휴대전화라 비워진 개
+  assert.equal(toShelter(dog, { careTel: masked }).tel, null)
+  assert.equal(toShelter({ ...dog, careTel: masked }).tel, null)
+})
+
+test('좌표가 0이거나 한국 밖이면 없는 것으로 둔다', () => {
+  const at = (lat: unknown, lng: unknown) => { const s = toShelter(scrubDog(RAW), { lat, lng }); return [s.lat, s.lng] }
+  assert.deepEqual(at(0, 0), [null, null])              // 거창군 동물보호소가 실제로 이렇게 온다
+  assert.deepEqual(at(37.5, 0), [null, null])           // 한쪽만 틀려도 둘 다 버린다
+  assert.deepEqual(at(35.68, 139.76), [null, null])     // 한국 밖
+  assert.deepEqual(at(127.0, 37.5), [null, null])       // 위도와 경도가 바뀜
+  assert.deepEqual(at(33.11, 126.27), [33.11, 126.27])  // 마라도
+  assert.deepEqual(at(37.24, 131.87), [37.24, 131.87])  // 독도
+})
+
+test('항목은 왔는데 전체 건수가 0이거나 없으면 실패로 본다(첫 쪽만 받고 끝내지 않는다)', async () => {
+  const noTotal = { response: { header: { resultCode: '00' }, body: { items: { item: [RAW, RAW] } } } }
+  for (const pages of [[ok(0, [RAW, RAW])], [noTotal]]) {
+    await assert.rejects(fetchDogs(fake(pages).o, 'notice'), ShelterError)
+  }
 })

@@ -16,9 +16,12 @@ test('고정 자료로 만든 dogs.json에 대표자·등록번호·휴대전화
   }
   const file = buildDogs({
     fetchedAt: '2026-12-23T06:00:00.000Z',
-    notice: [...fixture, dirty],
+    notice: [...fixture, dirty, { ...dirty, desertionNo: '3', careRegNo: 'S2' }],
     protect: [{ ...fixture[1], desertionNo: '2' }, fixture[0]],   // 두 목록에 다 나온 개는 한 번만 싣는다
-    shelters: [{ careRegNo: 'S1', careTel: '02-123-4567', lat: 37.5, lng: 127, careOwnerNm: '홍길동' }],
+    shelters: [
+      { careRegNo: 'S1', careTel: '02-123-4567', lat: 37.5, lng: 127, careOwnerNm: '홍길동' },
+      { careRegNo: 'S2', careTel: '*'.repeat(11), lat: 0, lng: 0 },   // 가려진 전화와 (0, 0) 좌표가 실제로 온다
+    ],
   }, kind => kind === '믹스견' ? 'mix' : kind === '기타' ? null : 'q1', id => id === '1' ? [['q1', 1]] : [])
 
   const text = JSON.stringify(file)
@@ -26,9 +29,12 @@ test('고정 자료로 만든 dogs.json에 대표자·등록번호·휴대전화
   assert.ok(!/(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/.test(text))
   assert.ok(!text.includes(CHIP))
 
-  assert.equal(file.dogs.length, fixture.length + 2)
+  assert.equal(file.dogs.length, fixture.length + 3)
+  // 전화는 숫자가 든 번호이거나 없다. 좌표는 한국 안이거나 없다
+  assert.ok(Object.values(file.shelters).every(s => s.tel === null || s.tel.replace(/\D/g, '').length >= 8))
+  assert.deepEqual([file.shelters.S2.tel, file.shelters.S2.lat, file.shelters.S2.lng], [null, null, null])
   assert.equal(new Set(file.dogs.map(d => d.id)).size, file.dogs.length)
-  assert.deepEqual(file.dogs.filter(d => d.like.length).map(d => d.id), ['1'])
+  assert.deepEqual(file.dogs.filter(d => d.like.length).map(d => d.id), ['1'])   // likeOf가 '1'에만 점수를 준다
   assert.ok(file.dogs.every(d => Array.isArray(d.like) && d.photo?.startsWith('https://') && file.shelters[d.shelter]))
   assert.deepEqual(file.dogs.filter(d => d.state === 'protect').map(d => d.id), ['2'])
   assert.deepEqual(file.shelters.S1, {

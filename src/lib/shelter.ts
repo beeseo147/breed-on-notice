@@ -13,8 +13,11 @@ const MOBILE = /(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g
 /** 글 칸에서 휴대전화 번호와 동물등록번호(15자리. 특징 글에 적어 둔 것이 실제로 있다)를 지운다. */
 export const noPhone = (text: string) => text.replace(MOBILE, '').replace(/\d{15,}/g, '')
   .replace(/\(\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').trim()
-/** 보호소 전화. 휴대전화 번호면 null. */
-export const tel = (v: unknown) => { const s = str(v); return s && !/^01[016789]/.test(s.replace(/\D/g, '')) ? s : null }
+/** 보호소 전화. 휴대전화 번호거나 번호가 아니면(보호센터 정보 API는 휴대전화인 곳을 '***********'로 가려서 준다) null. */
+export const tel = (v: unknown) => {
+  const s = str(v), digits = s.replace(/\D/g, '')
+  return digits.length >= 8 && !/^01[016789]/.test(digits) ? s : null
+}
 
 // 쓰는 칸만 남긴다. 대표자 이름(careOwnerNm)·동물등록번호(rfidCd)·입양 안내 글(adptnTxt 등)은 여기서 떨어진다.
 const DOG_KEYS = ['desertionNo', 'kindNm', 'age', 'weight', 'sexCd', 'neuterYn', 'colorCd', 'specialMark', 'happenPlace',
@@ -68,6 +71,8 @@ export async function fetchDogs(o: Deps, state: 'notice' | 'protect'): Promise<R
     const r = await page(o, 'abandonmentPublicService_v2/abandonmentPublic_v2',
       { upkind: '417000', state, numOfRows: '1000', pageNo: String(p) })
     all.push(...r.items.map(scrubDog))
+    // 전체 건수가 빠진 응답을 0으로 읽으면 첫 쪽만 받고 성공으로 끝나 앞서 받은 온전한 자료를 덮는다
+    if (r.items.length && !r.total) throw new ShelterError(`${state}: 전체 건수가 없습니다`)
     if (!r.items.length || all.length >= r.total) {
       if (!all.length || all.length < r.total) throw new ShelterError(`${state}: ${r.total}건 중 ${all.length}건만 받았습니다`)
       return all
@@ -122,15 +127,18 @@ export function toDog(raw: Raw, state: Dog['state'], breed: string | null, like:
 
 /**
  * 공고에 적힌 보호소(이름·주소·전화는 공고 쪽이 새 값이다) + 보호센터 정보(좌표·운영 시각). info는 없을 수 있다.
- * 공고의 전화가 휴대전화면 보호센터 정보의 일반전화를 쓴다(2026-12-23: 873마리 중 791마리가 이렇게 전화를 얻는다).
+ * 공고의 전화가 휴대전화라 비웠으면 보호센터 정보의 전화를 쓴다. 그쪽도 대부분 가려져 온다
+ * (2026-12-23: 전화가 비워진 866마리 중 53마리만 이렇게 번호를 얻는다).
+ * 좌표는 0이거나 한국 밖(위도 33~39, 경도 124~132)이면 없는 것으로 둔다. (0, 0)으로 오는 보호소가 실제로 있다.
  */
 export function toShelter(dog: Raw, info?: Raw): Shelter {
-  const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : null
+  const lat = Number(info?.lat), lng = Number(info?.lng)
+  const inKorea = lat >= 33 && lat <= 39 && lng >= 124 && lng <= 132
   const closed = str(info?.closeDay)
   return {
     id: str(dog.careRegNo), name: str(dog.careNm), addr: str(dog.careAddr),
     tel: tel(dog.careTel) ?? tel(info?.careTel),
-    lat: num(info?.lat), lng: num(info?.lng),
+    lat: inKorea ? lat : null, lng: inKorea ? lng : null,
     open: str(info?.weekOprStime) || null, close: str(info?.weekOprEtime) || null,
     closedDays: /[가-힣]/.test(closed) ? closed : null,   // '0', '1+15+10' 같은 값은 뜻을 알 수 없어 버린다
   }
