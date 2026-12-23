@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askText, breedHead, buildHeads, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, stamp, statusText,
+  askText, breedHead, buildHeads, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, freshLines, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusText,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -22,7 +22,8 @@ const opts = { day: '2026-12-24', photos: true }
 test('상태 문구: 남은 날, 오늘까지, 보호 중, 지난 공고', () => {
   assert.equal(statusText(dog(), '2026-12-24'), '공고 9일 남음')
   assert.equal(statusText(dog({ end: '2026-12-24' }), '2026-12-24'), '공고 오늘까지')
-  assert.equal(statusText(dog({ state: 'protect', end: '2026-12-01' }), '2026-12-24'), '입양 문의 가능')
+  assert.equal(statusText(dog({ state: 'protect', end: '2026-12-01' }), '2026-12-24'), '공고 끝남 · 입양은 보호소에 문의')
+  assert.doesNotMatch(dogRow(dog({ state: 'protect', end: '2026-12-01', mark: '신고자 입양 예정' }), shelter(), opts), /입양 문의 가능/)
   assert.match(statusText(dog({ end: '2026-12-20' }), '2026-12-24'), /보호소에 확인/)
 })
 
@@ -109,12 +110,12 @@ test('품종의 머리: 권한 답 수, AI의 말 한 줄, 덜 말해진 "다만
   assert.match(html, /Gemini · 12월 20일 측정/)
   assert.match(html, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/apt"/)
   assert.match(html, /출처: <a [^>]*>GenRank\.com<\/a>/)
-  assert.match(html, /권한 답 93편 중 4편/)
+  assert.match(html, /권한 답 93편 중 40편/)
   assert.match(html, /권한 답 93편 중 35편/)
-  assert.match(html, /이번 주에 처음 나옴/)
-  assert.doesNotMatch(html, /짖음이 있습니다/)   // 셋째는 품종 쪽에서
+  assert.match(html, /4주 안에서 이번 주에 처음 나옴/)
+  assert.doesNotMatch(html, /불안해할/)   // 셋째(4편)는 품종 쪽에서
   assert.doesNotMatch(html, /중 0편/)
-  assert.ok(html.indexOf('불안해할') < html.indexOf('미용 비용'))
+  assert.ok(html.indexOf('짖음이 있습니다') < html.indexOf('미용 비용'))   // 많이 말해진 것부터(40편, 35편)
   assert.match(html, /data-copy="푸들에 대해 여쭙니다\./)
 })
 
@@ -126,10 +127,11 @@ test('품종의 머리: 한 줄이 두 주제에 걸려도 "다만" 둘에 같�
   assert.match(html, /빗질을 자주/)
 })
 
-test('머리의 "다만": 권한 답 3편 이상이 말한 주제만, 그중 적게 말해진 것부터 둘. 없으면 가장 많이 말해진 것 하나', () => {
+test('머리의 "다만": 권한 답 3편 이상이 말한 주제 가운데 많이 말해진 것부터 둘. 없으면 가장 많이 말해진 것 하나. 품종 쪽은 많이 말해진 순으로 전부', () => {
   const c = (topic: BreedTalk['caveats'][number]['topic'], said: number) => ({ topic, said, lines: [line({ caveat: true, text: `${topic}에 대해 주의할 점을 말한 문장입니다 ${said}`, topics: [topic] })] })
   assert.equal(BUT_MIN, 3)
-  assert.deepEqual(headCaveats({ ...talk, caveats: [c('크기', 1), c('비용', 2), c('짖음', 3), c('분리불안', 5), c('미용', 42)] }).map(x => x.topic), ['짖음', '분리불안'])
+  assert.deepEqual(headCaveats({ ...talk, caveats: [c('크기', 1), c('비용', 2), c('짖음', 3), c('분리불안', 5), c('미용', 42)] }).map(x => x.topic), ['미용', '분리불안'])
+  assert.deepEqual(saidCaveats({ ...talk, caveats: [c('크기', 1), c('미용', 42), { topic: '비용', said: 0, lines: [] }, c('짖음', 3)] }).map(x => x.topic), ['미용', '짖음', '크기'])
   assert.deepEqual(headCaveats({ ...talk, caveats: [c('크기', 1), c('건강', 2), c('운동량', 1)] }).map(x => x.topic), ['건강'])
   assert.deepEqual(headCaveats({ ...talk, caveats: [{ topic: '비용', said: 0, lines: [] }] }), [])
   const html = breedHead('푸들', { ...talk, caveats: [c('크기', 1), c('짖음', 3)] }, headOpts)
@@ -203,7 +205,30 @@ test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진
   assert.match(file.heads.q1.html, /href="\/base\/breed\/q1\/"/)
   assert.doesNotMatch(file.heads.q2.html, /\/breed\//)
   assert.deepEqual(file.heads.q1.fresh, ['미용'])
-  assert.equal(firstPick([['q2', 0.5], ['q1', 0.3], ['zz', 0.1]], file.heads), 'q1')
-  assert.equal(firstPick([['q2', 0.5], ['mix', 0.3]], file.heads), 'q2')
-  assert.equal(firstPick([['zz', 0.5]], file.heads), 'zz')
+  const none = new Set<string | null>()
+  assert.equal(firstPick([['q2', 0.5], ['q1', 0.3], ['zz', 0.1]], file.heads, none), 'q1')
+  assert.equal(firstPick([['q2', 0.5], ['mix', 0.3]], file.heads, none), 'q2')
+  assert.equal(firstPick([['zz', 0.5]], file.heads, none), 'zz')
+  // 권한 답도 있고 오늘 기록된 개도 있는 첫 품종이 먼저다(권한 답만 있고 0마리인 품종으로 시작하지 않는다)
+  const both = { ...file.heads, q3: { ...file.heads.q1, ko: '포르투갈 워터 도그', rec: 4 } }
+  assert.equal(firstPick([['q3', 0.5], ['q1', 0.3], ['q2', 0.1]], both, new Set(['q1', 'q2'])), 'q1')
+  assert.equal(firstPick([['q3', 0.5], ['q2', 0.3]], both, new Set(['q2'])), 'q3')
+})
+
+test('화면에 내는 품종 이름: 끝의 괄호 설명을 뺀다. 이름을 잇지는 않는다', () => {
+  assert.equal(shownName('포인터 (개)'), '포인터')
+  assert.equal(shownName('빠삐용(콘티넨탈 토이 스파니엘)'), '빠삐용')
+  assert.equal(shownName('시추'), '시추')
+  assert.equal(shownName('(이름 없음)'), '(이름 없음)')
+  const site = siteOf({ breeds: [{ key: 'q1', ko: '포인터 (개)', en: 'Pointer', names: ['포인터'] }, { key: 'q2', ko: '파피용', en: null, names: [] }], talk: {} })
+  assert.deepEqual(site.breeds.map(b => b.ko), ['포인터', '파피용'])
+  assert.deepEqual(site.breeds[0].names, ['포인터'])
+})
+
+test('다시 왔을 때의 "새로" 줄: 닮은 개와 기록된 개를 따로 적고, 사진 없이 고른 묶음에는 "닮은"을 쓰지 않는다', () => {
+  assert.deepEqual(freshLines('푸들', true, 2, 5), ['지난번 이후 새로 들어온 닮은 개 5마리', '새로 올라온 푸들 2마리'])
+  assert.deepEqual(freshLines('믹스견', false, 76, 0), ['새로 올라온 믹스견 76마리'])
+  assert.ok(freshLines('푸들', false, 3, 9).every(line => !line.includes('닮은')))
+  assert.deepEqual(freshLines('믹스견', true, null, 4), ['지난번 이후 새로 들어온 닮은 개 4마리'])
+  assert.deepEqual(freshLines('푸들', true, null, null), [])
 })

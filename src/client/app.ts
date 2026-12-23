@@ -1,7 +1,7 @@
 // 화면의 스크립트. 모든 쪽: 기억해 두기, 달력, 물을 말 복사, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
 import { rankDogs } from '../lib/likeness.ts'
 import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
-import { centers, dogRow, esc, firstPick, groupDogs, josa, keptLine, orderDogs, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, today, type HeadsFile } from '../lib/render.ts'
+import { centers, dogRow, esc, firstPick, freshLines, groupDogs, josa, keptLine, orderDogs, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, today, type HeadsFile } from '../lib/render.ts'
 import { recheckIcs } from './ics.ts'
 import { newSince, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
 
@@ -142,7 +142,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
       + sidos.map(s => `<option${s === region ? ' selected' : ''}>${esc(s)}</option>`).join('') + `</select>`
       + `<span class="small soft">고르면 가까운 순으로 늘어놓습니다. 위치 권한은 묻지 않습니다.</span></p>`
       + (picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${lists[0].length}마리`,
-        `${near || '공고 종료일이 이른 순'} · 공고가 끝나면 입양을 문의할 수 있습니다.`, `오늘은 ${ko}${josa(head.ko, '으로', '로')} 기록된 개가 없습니다.`))
+        `${near || '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)'} · 공고가 끝나면 입양을 문의할 수 있습니다.`, `오늘은 ${ko}${josa(head.ko, '으로', '로')} 기록된 개가 없습니다.`))
       + (picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
         : group(1, `${mine ? '내 사진을' : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${lists[1].length}마리`,
           `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, '오늘은 닮은 개가 없습니다.'))
@@ -156,7 +156,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
     save({ ...saved, region, last: { breed: picked, like: mine?.like ?? null, at: file.fetchedAt, week: heads.week, seen: [...g.recorded, ...g.alike].map(d => d.id) } })
   }
 
-  /** 다시 왔을 때 맨 위: 기억해 둔 개의 지금 상태, 지난번 이후 새로 들어온 닮은 개, 이번 주 새로 붙은 "다만" */
+  /** 다시 왔을 때 맨 위: 기억해 둔 개의 지금 상태, 지난번 이후 새로 올라온 개(닮은 개와 기록된 개를 따로), 이번 주에 처음 나온 "다만" */
   async function showAgain() {
     const last = saved.last
     if (!saved.kept.length && !last) return
@@ -168,9 +168,10 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
     const head = last && heads.heads[last.breed]
     if (last && head) {
       const g = groups(last.breed, last.like, file, heads.likeMin)
-      const fresh = newSince(last, [...g.recorded, ...g.alike].map(d => d.id), file.fetchedAt)
-      if (fresh !== null) html += `<p class="mt-8">지난번 이후 새로 들어온 닮은 개 ${fresh}마리 <span class="small soft">${esc(head.ko)} · 지난번 자료 ${stamp(last.at)}</span></p>`
-      if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 이번 주 새로 붙은 “다만”: ${esc(head.fresh.join(', '))}</p>`
+      // 믹스견을 사진으로 찾았을 때는 기록된 개를 내지 않았으므로 세지 않는다
+      const lines = freshLines(head.ko, last.like !== null, last.breed === 'mix' && last.like ? null : newSince(last, g.recorded, file.fetchedAt), newSince(last, g.alike, file.fetchedAt))
+      if (lines.length) html += `<p class="mt-8">${lines.join(' · ')} <span class="small soft">지난번 자료 ${stamp(last.at)}</span></p>`
+      if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 4주 안에서 이번 주에 처음 나온 “다만”: ${esc(head.fresh.join(', '))}</p>`
       html += `<p class="small soft mt-8">지난번에 본 품종: ${esc(head.ko)}</p><button class="btn" type="button" data-again>${esc(head.ko)} 결과 다시 보기</button>`
     }
     again.innerHTML = `<div class="again">${html}</div>`
@@ -191,7 +192,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
       if (!like) return say('강아지를 알아보지 못했습니다. 강아지가 잘 보이는 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
       if (mine?.url) URL.revokeObjectURL(mine.url)
       mine = { like, url: URL.createObjectURL(file) }
-      picked = await getData().then(([, heads]) => firstPick(like, heads.heads), () => like[0][0])
+      picked = await getData().then(([file, heads]) => firstPick(like, heads.heads, new Set(file.dogs.map(d => d.breed))), () => like[0][0])
       await show()
     } catch {
       say('사진 읽기에 실패했습니다(모델을 받지 못했거나 이 기기에서 돌리지 못했습니다). 아래에서 품종을 골라 주세요.')

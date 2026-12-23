@@ -8,4 +8,6 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'always',
   integrations: [sitemap()],
+  // 사진 읽기의 실행기(.wasm)는 브라우저가 cdn.jsdelivr.net에서 받는다. 묶음에 딸려 오는 27MB 사본은 쓰이지 않으므로 싣지 않는다
+  vite: { plugins: [{ name: 'drop-unused-ort-wasm', generateBundle(_, bundle) { for (const name in bundle) if (name.endsWith('.wasm')) delete bundle[name] } }] },
 })

@@ -10,6 +10,13 @@ export const noticeUrl = (id: string) =>
 
 /** 사이트 안 주소. base는 `/` 또는 `/저장소 이름/` */
 export const href = (base: string, path: string) => base.replace(/\/?$/, '/') + path
+/** 화면에 내는 품종 이름: 끝의 괄호 설명을 뺀다(`포인터 (개)` → `포인터`). 이름을 잇거나 고치지는 않는다 */
+export const shownName = (ko: string) => ko.replace(/\s*\([^()]*\)\s*$/, '') || ko
+/** site.json을 읽는 자리. 품종 이름을 화면에 내는 꼴로 바꿔 둔다(쪽마다 따로 다듬지 않게) */
+export function siteOf(data: unknown): SiteData {
+  const site = data as SiteData
+  return { ...site, breeds: site.breeds.map(b => ({ ...b, ko: shownName(b.ko) })) }
+}
 /** 품종 쪽을 만드는 품종: GenRank가 10편 이상 권한 품종 */
 export const pageBreeds = (site: SiteData): Breed[] => site.breeds.filter(b => (site.talk[b.key]?.recAnswers ?? 0) >= 10)
 
@@ -51,9 +58,9 @@ export function stamp(iso: string): string {
 }
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
 
-/** 공고 종료일은 소유자를 찾는 기간의 끝이다. 끝이나 위험처럼 쓰지 않는다 */
+/** 공고 종료일은 소유자를 찾는 기간의 끝이다. 끝이나 위험처럼 쓰지 않는다. 보호 중인 개도 입양이 정해졌을 수 있어 "가능"이라고 단정하지 않는다 */
 export function statusText(dog: Pick<Dog, 'state' | 'end'>, day: string): string {
-  if (dog.state === 'protect') return '입양 문의 가능'
+  if (dog.state === 'protect') return '공고 끝남 · 입양은 보호소에 문의'
   const left = days(day, dog.end)
   return left > 0 ? `공고 ${left}일 남음` : left === 0 ? '공고 오늘까지' : '공고 종료일이 지났습니다. 보호소에 확인하세요'
 }
@@ -90,7 +97,7 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}" width="96" height="96" loading="lazy" decoding="async"></a>`
     : `${out(notice, 'ph ph-none')}>사진이 없습니다. 공고 원문 보기</a>`
   const facts = dogFacts(dog)
-  const when = dog.state === 'notice' ? `${md(dog.end)}까지` : `공고 ${md(dog.end)} 종료`
+  const when = dog.state === 'notice' ? `${md(dog.end)}까지` : `${md(dog.end)} 종료`
   const more = [
     dog.color, dog.neuter === 'Y' ? '중성화함' : dog.neuter === 'N' ? '중성화 안 함' : '',
     dog.mark && `특징: ${dog.mark}`, dog.found && `발견: ${dog.found}`,
@@ -137,15 +144,15 @@ export function quote(line: TalkLine, questions: Questions): string {
 /** 권한 답의 수. "AI N곳이", "답 N편 중 M편"으로 적는다 */
 export const countLine = (t: BreedTalk) => `AI ${t.models}곳이 4주 동안 답 ${t.answers}편 중 ${t.recAnswers}편에서 권함`
 export const sourceLine = (week: string) => `출처: ${out(GENRANK, 'tap')}>GenRank.com</a> · ${md(week)} 측정 주`
-/** 화면에 낼 "다만": 권한 답 가운데 그 주의점을 말한 답이 있는 주제만. 자료가 적게 말해진 것부터 준다 */
-export const saidCaveats = (t: BreedTalk) => t.caveats.filter(c => c.said > 0 && c.lines.length > 0)
+/** 화면에 낼 "다만": 권한 답 가운데 그 주의점을 말한 답이 있는 주제만, 많이 말해진 것부터 */
+export const saidCaveats = (t: BreedTalk) => t.caveats.filter(c => c.said > 0 && c.lines.length > 0).sort((a, b) => b.said - a.said)
 /** 결과의 머리에 내는 "다만"의 문턱: 권한 답 가운데 이만큼은 말한 주제만 낸다(한두 편짜리 곁가지를 맨 위에 두지 않는다). 품종 쪽에는 전부 싣는다 */
 export const BUT_MIN = 3
-/** 머리의 "다만": 문턱을 넘은 주제 가운데 적게 말해진 것부터 둘. 넘은 주제가 없으면 가장 많이 말해진 것 하나 */
+/** 머리의 "다만": 문턱을 넘은 주제 가운데 많이 말해진 것부터 둘. 넘은 주제가 없으면 가장 많이 말해진 것 하나 */
 export function headCaveats(t: BreedTalk): BreedTalk['caveats'] {
   const said = saidCaveats(t)
   const enough = said.filter(c => c.said >= BUT_MIN)
-  return enough.length ? enough.slice(0, 2) : said.length ? [said.reduce((a, b) => (b.said > a.said ? b : a))] : []
+  return enough.length ? enough.slice(0, 2) : said.slice(0, 1)
 }
 
 // 주제마다 물을 말 한 줄(주제는 낱말 규칙이 가른 아홉 가지뿐이다. 품종마다 적는 글은 없다)
@@ -193,7 +200,7 @@ export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts):
     + (praise ? `<p class="said">${quote(praise, o.questions)}</p>` : '')
     + (buts.length ? `<p class="but-h">다만</p>` : '')
     + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> <span class="small soft">권한 답 ${talk.recAnswers}편 중 ${c.said}편`
-      + `${talk.newThisWeek.includes(c.topic) ? ' · 이번 주에 처음 나옴' : ''}</span></p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
+      + `${talk.newThisWeek.includes(c.topic) ? ' · 4주 안에서 이번 주에 처음 나옴' : ''}</span></p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
     + `<button class="btn" type="button" data-copy="${esc(askText(ko, buts.map(c => c.topic)))}">분양처·보호소에 물을 말로 복사</button>`
     + (o.more ? `<p class="small mt-8"><a class="tap" href="${esc(o.more)}">${esc(ko)}의 “다만” 전부와 질문별 수 보기</a></p>` : '')
     + `</div>`
@@ -213,10 +220,25 @@ export function buildHeads(site: SiteData, base: string): HeadsFile {
   }
 }
 
-/** 닮은 품종 셋 가운데 처음 펼칠 것: AI가 권한 답이 있는 첫 품종(머리가 GenRank의 말로 시작하게). 없으면 첫째. 셋의 순서는 바꾸지 않는다 */
-export function firstPick(like: [string, number][], heads: HeadsFile['heads']): string {
+/**
+ * 닮은 품종 셋 가운데 처음 펼칠 것: AI가 권한 답도 있고 오늘 그 품종으로 기록된 개도 있는 첫 품종.
+ * 없으면 권한 답이 있는 첫 품종, 그것도 없으면 첫째. 셋의 순서는 바꾸지 않는다. recorded는 오늘 기록된 개가 있는 품종
+ */
+export function firstPick(like: [string, number][], heads: HeadsFile['heads'], recorded: Set<string | null>): string {
   const three = like.slice(0, 3).map(([key]) => key).filter(key => heads[key])
-  return three.find(key => heads[key].rec > 0) ?? three[0] ?? like[0][0]
+  const said = three.filter(key => heads[key].rec > 0)
+  return said.find(key => recorded.has(key)) ?? said[0] ?? three[0] ?? like[0][0]
+}
+
+/**
+ * 다시 왔을 때의 "새로" 줄. 닮은 개와 기록된 개를 따로 적는다(수는 newSince가 센 것, 셀 수 없으면 null).
+ * 닮은 개는 사진으로 찾았던 묶음에만 적는다. 품종만 골랐던 사람에게는 "닮은"이라고 하지 않는다
+ */
+export function freshLines(ko: string, byPhoto: boolean, recorded: number | null, alike: number | null): string[] {
+  return [
+    byPhoto && alike !== null ? `지난번 이후 새로 들어온 닮은 개 ${alike}마리` : '',
+    recorded !== null ? `새로 올라온 ${esc(ko)} ${recorded}마리` : '',
+  ].filter(Boolean)
 }
 
 /**

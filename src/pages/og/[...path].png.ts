@@ -1,13 +1,12 @@
 // 쪽마다 공유 그림 한 장(og/home.png, og/about.png, og/breed/<key>.png). 주소는 seo.ts의 pageMeta가 주는 og 경로와 같아야 한다.
 import type { APIRoute } from 'astro'
 import data from '../../data/site.json'
-import type { SiteData } from '../../lib/types.ts'
-import { countLine, pageBreeds, saidCaveats } from '../../lib/render.ts'
+import { countLine, pageBreeds, saidCaveats, siteOf } from '../../lib/render.ts'
 import { answersOf, NAME, SUB } from '../../lib/seo.ts'
 import { ogPng, type OgInput } from '../../og/og.ts'
 
 export function getStaticPaths() {
-  const site = data as unknown as SiteData
+  const site = siteOf(data)
   const s = site.stats
   const page = (path: string, og: OgInput) => ({ params: { path }, props: { og } })
   return [

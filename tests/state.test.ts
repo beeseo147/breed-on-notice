@@ -29,11 +29,16 @@ test('기억해 두기: 누르면 담고 다시 누르면 뺀다', () => {
   assert.deepEqual(EMPTY.kept, [])
 })
 
-test('지난번 이후 새로 들어온 개: 그때 본 유기번호에 없는 것만 센다. 같은 자료면 세지 않는다', () => {
-  assert.equal(newSince(last, ['1', '2', '3', '4'], '2026-12-24T19:12:00.000Z'), 2)
-  assert.equal(newSince(last, ['1'], '2026-12-24T19:12:00.000Z'), 0)
-  assert.equal(newSince(last, ['1', '2', '3'], last.at), null)
-  assert.equal(newSince(null, ['1'], '2026-12-24T19:12:00.000Z'), null)
+test('새로 올라온 개: 공고 시작일이 지난번 자료의 날짜 이후이고 그때 본 목록에 없던 개만 센다. 같은 자료면 세지 않는다', () => {
+  // 지난번 자료는 한국 날짜로 12월 24일 04:12에 받은 것이고 그때 1번과 2번을 봤다
+  const at = '2026-12-25T19:12:00.000Z'
+  const d = (id: string, start: string) => ({ id, start })
+  assert.equal(newSince(last, [d('1', '2026-12-20'), d('2', '2026-12-24'), d('3', '2026-12-24'), d('4', '2026-12-25')], at), 2)
+  // 후보 품종이 바뀌거나 사진 점수가 늦게 붙어 이번에 처음 걸린 옛 개는 "새로"가 아니다
+  assert.equal(newSince(last, [d('9', '2026-12-01'), d('8', '2026-12-23')], at), 0)
+  assert.equal(newSince(last, [d('3', '2026-12-25')], last.at), null)
+  assert.equal(newSince(null, [d('3', '2026-12-25')], at), null)
+  assert.equal(newSince({ ...last, at: '언젠가' }, [d('3', '2026-12-25')], at), null)
 })
 
 test('달력 파일: 공고가 끝나는 날의 종일 일정, 끝이 아니라 다시 확인하는 날로 적는다', () => {

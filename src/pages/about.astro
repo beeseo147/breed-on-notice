@@ -3,12 +3,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
-import type { DogsFile, ModelFile, SiteData } from '../lib/types.ts'
+import type { DogsFile, ModelFile } from '../lib/types.ts'
 import { answersOf, pageMeta } from '../lib/seo.ts'
-import { BUT_MIN, GENRANK, md, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../lib/render.ts'
+import { BUT_MIN, GENRANK, md, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf } from '../lib/render.ts'
 import { caution, negatedCaution, negative, rules } from '../lib/talk.ts'
 
-const site = data as unknown as SiteData
+const site = siteOf(data)
 // 사진 점수를 만들지 않은 빌드(키가 없는 빌드)에는 model.json이 없다
 const model = existsSync('public/data/model.json') ? JSON.parse(readFileSync('public/data/model.json', 'utf8')) as ModelFile : null
 const s = site.stats
@@ -49,7 +49,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
       </tbody>
     </table>
     <p>“권한 답 N편 중 M편”의 M은 줄의 수가 아니라, 그 품종을 권한 답 가운데 그 주제의 주의점을 말한 답의 수입니다. 낱말 규칙이라 놓치거나 잘못 잡는 줄이 있습니다. 규칙이 사는 곳: <a class="tap" href={`${REPO}src/lib/talk.ts`} target="_blank" rel="noopener">src/lib/talk.ts</a></p>
-    <p>첫 화면과 결과의 쪽지에는 권한 답 {BUT_MIN}편 이상이 말한 주의점 가운데 적게 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 전부 싣습니다.</p>
+    <p>첫 화면과 결과의 쪽지에는 권한 답 {BUT_MIN}편 이상이 말한 주의점 가운데 많이 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 많이 말해진 순으로 전부 싣습니다. “4주 안에서 이번 주에 처음 나옴”은 지금 보는 4주 가운데 가장 새 주에만 나온 주의점입니다.</p>
   </section>
 
   <section class="sec prose" aria-labelledby="a-like">
@@ -66,14 +66,14 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
 
   <section class="sec prose" aria-labelledby="a-end">
     <h2 class="sec-h" id="a-end">공고 종료일의 뜻</h2>
-    <p>공고는 잃어버린 개의 소유자를 찾는 기간입니다. 공고 종료일은 그 기간이 끝나는 날이고, 공고가 끝나면 입양을 문의할 수 있습니다. 그래서 공고 중인 개에는 남은 날을, 공고가 끝나 보호 중인 개에는 “입양 문의 가능”을 적습니다.</p>
+    <p>공고는 잃어버린 개의 소유자를 찾는 기간입니다. 공고 종료일은 그 기간이 끝나는 날이고, 공고가 끝나면 입양을 문의할 수 있습니다. 그래서 공고 중인 개에는 남은 날을, 공고가 끝나 보호 중인 개에는 “공고 끝남 · 입양은 보호소에 문의”를 적습니다. 보호 중이어도 이미 입양이 정해진 개가 있어서 “가능”이라고 적지 않습니다. 목록은 바로 문의할 수 있는 개부터(공고 종료일이 이른 순) 놓습니다.</p>
     <p>자료는 하루에 한 번 받으므로 그사이 소유자가 찾아갔거나 입양되었을 수 있습니다. 가기 전에 보호소에 전화로 확인하세요. 기억해 둔 개가 목록에서 내려가면 공고 원문에서 확인하도록 알려 드립니다.</p>
   </section>
 
   <section class="sec prose" aria-labelledby="a-photo">
     <h2 class="sec-h" id="a-photo">사진을 다루는 법</h2>
     <ul>
-      <li>고른 사진은 폰 밖으로 나가지 않습니다. 사진을 읽는 모델을 폰이 받아 와서 폰 안에서 돌립니다(처음 한 번 수십 MB). 모델은 [강아지 사진 고르기]를 누른 뒤에만 받습니다.</li>
+      <li>사진은 어디로도 보내지 않습니다. 받는 것은 모델과 실행기뿐입니다. [강아지 사진 고르기]를 누르면 폰이 사진 읽는 모델{model && `(${model.model})`}을 huggingface.co에서, 모델을 돌리는 실행기(onnxruntime-web)를 cdn.jsdelivr.net에서 받아 폰 안에서 돌립니다(처음 한 번, 모델은 약 55MB). 이 두 서버에는 파일을 달라는 요청만 가고 사진은 가지 않습니다. 단추를 누르기 전에는 받지 않습니다.</li>
       <li>기억해 둔 개와 마지막에 고른 품종은 이 기기의 저장소에만 남습니다. 회원 가입도 서버 저장도 없습니다. 위치 권한은 묻지 않습니다(“내 지역”은 시도를 고르는 것입니다).</li>
       <li>{photos
         ? '보호소 사진은 공고 API가 주는 주소에서 바로 불러와 보여 주고, 사진과 이름을 공고 원문에 잇습니다. 사진 파일을 이 사이트에 옮겨 두지 않습니다.'

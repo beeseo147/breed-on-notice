@@ -1,5 +1,6 @@
 // 기기 저장소(localStorage)에 남기는 것: 기억해 둔 개, 마지막에 고른 묶음과 그때 본 자료. DOM을 쓰지 않는다(테스트가 Node에서 돈다).
 // 저장소의 값은 믿지 않는다: 꼴이 다른 항목은 버린다.
+import { today } from '../lib/render.ts'
 
 /** 기억해 둔 개. 목록에서 내려간 뒤에도 무엇이었는지 말할 수 있게 품종과 관할을 함께 둔다 */
 export type Kept = { id: string; kind: string; org: string }
@@ -39,9 +40,14 @@ export function toggleKept(saved: Saved, dog: Kept): Saved {
   return { ...saved, kept: has ? saved.kept.filter(k => k.id !== dog.id) : [...saved.kept, dog] }
 }
 
-/** 지난번 이후 새로 들어온 개의 수. 지난번이 없거나 자료가 그때와 같으면 null */
-export function newSince(last: Last | null, ids: string[], at: string): number | null {
-  if (!last || last.at === at) return null
-  const seen = new Set(last.seen)
-  return ids.filter(id => !seen.has(id)).length
+/**
+ * 지난번 이후 새로 올라온 개의 수: 공고 시작일이 지난번 자료의 날짜(한국 날짜) 이후이고 그때 본 목록에 없던 개.
+ * 시작일을 보는 까닭: 후보 품종이 바뀌거나 사진 점수가 늦게 붙어 이번에 처음 걸린 옛 개를 "새로"라고 하지 않으려고.
+ * 지난번이 없거나 자료가 그때와 같으면 null
+ */
+export function newSince(last: Last | null, dogs: { id: string; start: string }[], at: string): number | null {
+  const then = last ? Date.parse(last.at) : NaN
+  if (!last || last.at === at || Number.isNaN(then)) return null
+  const seen = new Set(last.seen), since = today(then)
+  return dogs.filter(d => d.start >= since && !seen.has(d.id)).length
 }
