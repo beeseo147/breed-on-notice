@@ -3,8 +3,12 @@ import type { Dog, ModelFile } from './types.ts'
 
 type Like = [string, number][]
 
-/** 이 값 이상만 "닮은 개"라고 부른다. 정한 근거는 README의 잰 값. */
-export const LIKE_MIN = 0.8
+/**
+ * 이 값 이상만 "닮은 개"라고 부른다. 0.8 이상이면 한 개가 두 품종에 동시에 닮았다고 나올 수 없다.
+ * 2026-12-23 품종이 적힌 개 367마리: 닮았다고 한 쌍이 같은 품종인 비율 0.8에서 68%, 0.85에서 72%, 0.9에서 79%.
+ * 같은 사진을 다른 길(줄이는 방법, JPEG 다시 누르기)로 읽었을 때 자기 자신이 넘는 것은 0.85에서 60장 중 59~60장, 0.9에서 55~60장.
+ */
+export const LIKE_MIN = 0.85
 
 /** 두 `like` 묶음(없는 품종은 0)의 코사인. 한쪽이 비었으면 0. */
 export function likeness(a: Like, b: Like): number {
@@ -21,7 +25,10 @@ export function rankDogs(mine: Like, dogs: Dog[]): { dog: Dog; score: number }[]
     .sort((x, y) => y.score - x.score || x.dog.end.localeCompare(y.dog.end))
 }
 
-/** 그림 벡터 → 품종 이름들과의 코사인 → softmax(scale) → 상위 5. 보호소 사진과 내 사진이 같은 셈을 쓴다. */
+/**
+ * 그림 벡터 → 품종 이름들과의 코사인 → softmax(scale) → 상위 8. 보호소 사진과 내 사진이 같은 셈을 쓴다.
+ * 8개인 까닭: 같은 사진을 다른 길로 읽으면(브라우저와 빌드) 아래쪽 순위가 바뀌는데, 5개에서 자르면 그 차이가 닮음에 더 크게 든다.
+ */
 export function likeFromVector(vec: ArrayLike<number>, model: Pick<ModelFile, 'scale' | 'breeds' | 'vectors'>): Like {
   let norm = 0
   for (let i = 0; i < vec.length; i++) norm += vec[i] * vec[i]
@@ -37,5 +44,5 @@ export function likeFromVector(vec: ArrayLike<number>, model: Pick<ModelFile, 's
   const e = cos.map(c => Math.exp((c - max) * model.scale))
   const sum = e.reduce((x, y) => x + y, 0)
   return model.breeds.map((key, i): [string, number] => [key, Math.round(e[i] / sum * 1e4) / 1e4])
-    .sort((x, y) => y[1] - x[1]).slice(0, 5).filter(([, p]) => p > 0)
+    .sort((x, y) => y[1] - x[1]).slice(0, 8).filter(([, p]) => p > 0)
 }

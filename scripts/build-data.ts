@@ -13,6 +13,8 @@ export const readJson = <T>(path: string): T | null =>
 
 /** .cache/profiles.json: 사진의 그림 벡터(유기번호 → base64 float32). 후보 품종이 바뀌어도 사진을 다시 받지 않으려고 점수가 아니라 벡터를 둔다. */
 export type Profiles = { model: string; vec: Record<string, string> }
+/** 벡터를 만든 방법의 이름. 모델·dtype·사진을 줄이는 방법 가운데 하나라도 바뀌면 쌓아 둔 벡터를 버린다. */
+export const profileName = (m: Pick<ModelFile, 'model' | 'dtype'>) => `${m.model} ${m.dtype} lanczos224`
 export const encodeVec = (v: ArrayLike<number>) => Buffer.from(Float32Array.from(v).buffer).toString('base64')
 export const decodeVec = (s: string) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer, b.byteOffset, b.length / 4) }
 
@@ -93,7 +95,7 @@ if (import.meta.main) {
 
   const model = readJson<ModelFile>('public/data/model.json')
   const profiles = readJson<Profiles>('.cache/profiles.json')
-  const vec = model && profiles?.model === `${model.model} ${model.dtype}` ? profiles.vec : {}
+  const vec = model && profiles?.model === profileName(model) ? profiles.vec : {}
   const file = buildDogs(shelter, kind => keyOf.get(kind) ?? null,
     id => vec[id] ? likeFromVector(decodeVec(vec[id]), model!) : [])
 

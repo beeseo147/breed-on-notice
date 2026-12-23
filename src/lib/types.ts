@@ -51,7 +51,7 @@ export interface Dog {
   shelter: string                       // Shelter.id
   org: string                           // 관할('경기도 수원시')
   photo: string | null                  // https 주소
-  like: [string, number][]              // 닮은 품종 점수 상위 5: [Breed.key, 0~1]. 사진을 못 읽었으면 []
+  like: [string, number][]              // 닮은 품종 점수 상위 8: [Breed.key, 0~1]. 사진을 못 읽었으면 []
 }
 
 export interface Shelter {

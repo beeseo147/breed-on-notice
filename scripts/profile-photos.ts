@@ -5,10 +5,10 @@ import { AutoProcessor, AutoTokenizer, env, RawImage, SiglipTextModel, SiglipVis
 import { breedOf } from '../src/lib/names.ts'
 import { toDog } from '../src/lib/shelter.ts'
 import type { ModelFile } from '../src/lib/types.ts'
-import { encodeVec, loadGenrank, loadShelter, pickCandidates, readJson, type Profiles } from './build-data.ts'
+import { encodeVec, loadGenrank, loadShelter, pickCandidates, profileName, readJson, type Profiles } from './build-data.ts'
 
 // 브라우저(src/client/recognize.ts)도 같은 모델·같은 dtype의 그림 쪽을 써야 점수의 모양을 견줄 수 있다.
-const MODEL = 'Xenova/siglip-base-patch16-224', DTYPE = 'q4f16', SCALE = 100
+const MODEL = 'Xenova/siglip-base-patch16-224', DTYPE = 'q4f16', SCALE = 100, SIDE = 224
 /** 개인지 가르는 물음. 첫 줄이 개다. 이 글 벡터는 model.json의 gate에 싣는다. */
 const GATE = ['a photo of a dog', 'a photo of a cat', 'a photo of a person', 'a photo of an animal that is not a dog',
   'a photo of food or drink', 'a photo of an object', 'a photo of a landscape']
@@ -49,7 +49,7 @@ writeFileSync('public/data/model.json', JSON.stringify({
   vectors: vectors.slice(0, candidates.length), gate: vectors.slice(candidates.length),
 } satisfies ModelFile))
 
-const name = `${MODEL} ${DTYPE}`
+const name = profileName({ model: MODEL, dtype: DTYPE })
 const saved = readJson<Profiles>('.cache/profiles.json')
 const cache: Profiles = saved?.model === name ? saved : { model: name, vec: {} }
 function save() {
@@ -72,7 +72,11 @@ for (const dog of todo) {
     if (!response.ok) throw new Error()
     const blob = await response.blob()
     if (blob.size > 20e6) throw new Error()
-    const { pooler_output } = await vision(await processor(await RawImage.fromBlob(blob)))
+    // 모델이 보는 크기로 여기서 줄인다. 맡겨 두면 라이브러리가 Node에서는 뭉개지 않고 점만 뽑아 줄여서(sharp.affine),
+    // 제대로 줄이는 브라우저(createImageBitmap, src/client/app.ts)와 다른 그림이 모델에 들어간다.
+    // 2026-12-23 같은 사진 60장: 두 길의 like 닮음 평균 0.88 → 줄이는 방법을 맞추면 0.97 이상.
+    const image = await (await RawImage.fromBlob(blob)).resize(SIDE, SIDE, { resample: 'lanczos' })
+    const { pooler_output } = await vision(await processor(image))
     cache.vec[dog.id] = encodeVec(pooler_output.data as ArrayLike<number>)
     if (++made % 200 === 0) save()
   } catch {

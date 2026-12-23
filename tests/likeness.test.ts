@@ -26,7 +26,7 @@ test('닮은 순으로 늘어놓고, 같은 점수면 공고 종료일이 이른
   assert.deepEqual(ranked.map(r => +r.score.toFixed(3)), [1, 1, 0.707, 0])
 })
 
-test('그림 벡터에서 닮은 품종 점수 상위 5를 만든다', () => {
+test('그림 벡터에서 닮은 품종 점수 상위 8을 만든다', () => {
   const axis = (i: number) => Array.from({ length: 7 }, (_, j) => +(i === j))
   const model = { scale: 100, breeds: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], vectors: [0, 1, 2, 3, 4, 5, 6].map(axis) }
   // a와 b에 똑같이 가깝고(코사인 같음) c는 0.01 멀다 → exp(-1)배. 벡터의 길이는 결과를 바꾸지 않는다.
@@ -35,6 +35,7 @@ test('그림 벡터에서 닮은 품종 점수 상위 5를 만든다', () => {
   assert.equal(like[0][1], like[1][1])
   assert.ok(like[2][1] < like[0][1] && like[2][1] > 0)
   assert.ok(Math.abs(like.reduce((s, l) => s + l[1], 0) - 1) < 1e-3)
-  assert.equal(likeFromVector(Array.from({ length: 7 }, () => 1), model).length, 5)
+  const ten = { scale: 100, breeds: 'abcdefghij'.split(''), vectors: Array.from({ length: 10 }, (_, i) => Array.from({ length: 10 }, (_, j) => +(i === j))) }
+  assert.equal(likeFromVector(Array.from({ length: 10 }, () => 1), ten).length, 8)   // 여덟 개까지만 싣는다
   assert.deepEqual(likeFromVector(new Float32Array(7), model), [])
 })
