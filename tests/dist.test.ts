@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pickSample } from '../scripts/build-data.ts'
-import { mapUrl, noticeUrl, today, type HeadsFile } from '../src/lib/render.ts'
+import { mapUrl, noticeUrl, num, today, type HeadsFile } from '../src/lib/render.ts'
 import { KEY_PATTERN } from '../src/lib/secrets.ts'
 import type { BreedTalk, DogsFile } from '../src/lib/types.ts'
 
@@ -50,16 +50,21 @@ test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 견본의 글과 두 �
   assert.ok(part.includes('혈통이 아닙니다') && part.includes('class="slip"'))
 })
 
-test('품종 쪽: 10편 이상 권한 품종마다 한 장, 그날 기록된 마릿수가 첫 HTML에 있다', { skip }, () => {
+test('품종 쪽: 10편 이상 권한 품종마다 한 장, 권한 답 수와 그날 기록된 마릿수가 그 쪽과 첫 화면 표의 첫 HTML에 있다', { skip }, () => {
   const pages = Object.entries(heads()).filter(([, h]) => h.rec >= 10)
   assert.ok(pages.length > 0)
   assert.deepEqual(readdirSync(join(dist, 'breed')).sort(), pages.map(([key]) => key).sort())
   const { dogs } = dogsFile()
+  const rows = read('index.html').match(/<tr>[\s\S]*?<\/tr>/g) ?? []
   for (const [key, { ko, rec }] of pages) {
     const html = read(`breed/${key}/index.html`)
     assert.ok(titleOf(html).startsWith(ko), key)
-    assert.ok(html.includes(`편 중 ${rec}편에서 권함`), key)
-    assert.ok(html.includes(`기록된 개 ${dogs.filter(d => d.breed === key).length}마리`), key)
+    // 설명 글과 본문이 모두 같은 수, 같은 말이어야 한다. 믹스견은 AI가 권한 것이 아니라 꼽은 것이다
+    assert.deepEqual([...new Set(html.match(/편 중 [\d,]+편에서 [가-힣]+/g))], [`편 중 ${num(rec)}편에서 ${key === 'mix' ? '꼽음' : '권함'}`], key)
+    const count = `${num(dogs.filter(d => d.breed === key).length)}마리`
+    assert.ok(html.includes(`기록된 개 ${count}`), key)
+    const row = rows.find(r => r.includes(`breed/${key}/"`)) ?? ''
+    assert.ok(row.includes(`>${num(rec)}편`) && row.includes(`>${count}<`), `첫 화면의 표: ${key}`)
   }
   const titles = files(/\.html$/).map(f => titleOf(read(f)))
   assert.ok(!titles.includes('') && new Set(titles).size === titles.length, '쪽마다 제목이 달라야 한다')
