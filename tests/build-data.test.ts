@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { buildDogs, decodeVec, encodeVec, pickCandidates, pickSample, sampleFirst } from '../scripts/build-data.ts'
+import { BUT_MIN } from '../src/lib/render.ts'
 import type { Raw } from '../src/lib/shelter.ts'
 import type { Breed, BreedTalk, Dog } from '../src/lib/types.ts'
 
@@ -104,4 +105,32 @@ test('견본: 반올림하기 전의 닮음으로 견주고, 위쪽 동점은 �
   assert.deepEqual(sampleFirst([pure, ...same], null).map(d => d.id), ['품종견', '가', '나', '다'])
   // 사진이 아무리 가까워도 like의 닮음이 동점 띠(0.999) 아래면 고르지 않는다
   assert.equal(pickSample([pure, ...near, ...same], talk, 2026, (a, b) => b.id === '조금 더' ? 1 : 0.5)?.twin.id, '가')
+})
+
+test('견본은 권한 답 BUT_MIN편 이상이 말한 주의점이 하나라도 있는 품종에서만 고른다(화면의 "다만"과 같은 문턱)', () => {
+  const dog = (id: string, breed: string, like: Dog['like']) =>
+    ({ id, breed, like, born: 2022, puppy: false, photo: 'https://a/' + id }) as Dog
+  const caveat = (said: number, lines = 1) => ({ topic: '미용', said, lines: Array(lines).fill({}) })
+  const talk = {
+    q1: { recAnswers: 14, caveats: [caveat(BUT_MIN - 1)] },             // 많이 권했지만 주의점은 한두 편뿐
+    q2: { recAnswers: 12, caveats: [caveat(1), caveat(BUT_MIN)] },
+    q3: { recAnswers: 20, caveats: [] },
+    q4: { recAnswers: 20, caveats: [caveat(BUT_MIN, 0)] },              // 세었지만 실을 줄이 없는 주의점은 화면에 나오지 않는다
+  } as unknown as Record<string, BreedTalk>
+  const dogs = [
+    dog('주의점이 적은 품종', 'q1', [['q1', 1]]), dog('q1을 꼭 닮은 믹스', 'mix', [['q1', 1]]),
+    dog('주의점이 없는 품종', 'q3', [['q3', 1]]), dog('q3을 꼭 닮은 믹스', 'mix', [['q3', 1]]),
+    dog('줄이 없는 품종', 'q4', [['q4', 1]]), dog('q4를 꼭 닮은 믹스', 'mix', [['q4', 1]]),
+    dog('견본', 'q2', [['q2', 0.9], ['q1', 0.1]]), dog('덜 닮은 믹스', 'mix', [['q2', 0.7], ['q1', 0.3]]),
+  ]
+  const sample = pickSample(dogs, talk, 2026)
+  assert.deepEqual([sample?.dog.id, sample?.twin.id], ['견본', '덜 닮은 믹스'])
+  assert.equal(pickSample(dogs.filter(d => d.breed !== 'q2'), talk, 2026), null)   // 그런 품종이 없는 날에는 견본이 없다
+
+  // 권한 답 수만 아는 곳(주의점을 싣지 않은 요약)에서는 이 조건을 볼 수 없다. 견본을 맨 앞에 둔 목록이면 거기서도 같은 견본이 나온다
+  const counts = Object.fromEntries(Object.entries(talk).map(([key, t]) => [key, { recAnswers: t.recAnswers }])) as unknown as Record<string, BreedTalk>
+  assert.equal(pickSample(dogs, counts, 2026)?.dog.id, '주의점이 적은 품종')
+  const same = dog('견본을 꼭 닮은 믹스', 'mix', [['q2', 0.9], ['q1', 0.1]])
+  const tied = pickSample([...dogs, same], talk, 2026)
+  assert.equal(pickSample(sampleFirst([...dogs, same], tied), counts, 2026)?.twin.id, '견본을 꼭 닮은 믹스')
 })

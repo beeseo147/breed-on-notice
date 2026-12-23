@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { pickFact } from '../src/lib/fact.ts'
 import { LIKE_MIN, likeFromVector, likeness } from '../src/lib/likeness.ts'
 import { breedOf, buildBreeds, type WikiBreed } from '../src/lib/names.ts'
+import { BUT_MIN } from '../src/lib/render.ts'
 import { scrubDog, scrubShelter, toDog, toShelter, type Raw } from '../src/lib/shelter.ts'
 import { AI_NOTE, buildTalk, loadAnswers } from '../src/lib/talk.ts'
 import type { Breed, BreedTalk, Dog, DogsFile, ModelFile, SiteData } from '../src/lib/types.ts'
@@ -74,7 +75,15 @@ export function buildDogs(
 const TIE = 0.999
 
 /**
- * 견본: GenRank가 10편 이상 권한 품종으로 기록된 다 자란 개와, 그 개를 가장 닮은 믹스견.
+ * 견본이 될 수 있는 품종: GenRank가 10편 이상 권했고, 권한 답 BUT_MIN편 이상이 말한 주의점이 하나라도 있는 품종.
+ * 견본의 머리에 그 품종의 "다만"이 실리는데, 한두 편만 말한 주의점뿐인 품종은 그 자리가 빈약하다(문턱은 화면과 같은 값을 쓴다).
+ * 권한 답 수만 아는 곳(주의점을 싣지 않은 요약으로 다시 골라 보는 배포 폴더의 검사)에서는 뒤의 조건을 볼 수 없어 앞의 조건만 본다.
+ */
+const fits = (t?: BreedTalk) => !!t && t.recAnswers >= 10
+  && (!t.caveats || t.caveats.some(c => c.said >= BUT_MIN && c.lines.length > 0))
+
+/**
+ * 견본: 위의 품종으로 기록된 다 자란 개와, 그 개를 가장 닮은 믹스견.
  * 닮음(like끼리의 코사인, 반올림 전)이 가장 높은 짝을 고르되, TIE 이상인 짝이 여럿이면 그 가운데 사진의 그림 벡터가 가장 가까운 짝이다
  * (like는 품종 점수의 모양만 견줘서, 모양이 같아도 털빛이 다른 두 마리가 닮음 1로 나온다). 싣는 점수는 like끼리의 닮음이다.
  * 견본의 머리가 그 품종의 말이므로, 사진의 첫째 품종이 기록된 품종과 같은 개만 본다.
@@ -86,7 +95,7 @@ export function pickSample(
   const mixes = dogs.filter(d => d.breed === 'mix' && shown(d))
   let best: { dog: Dog; twin: Dog; score: number; photo: number } | null = null
   for (const dog of dogs) {
-    if (!shown(dog) || !dog.breed || dog.breed === 'mix' || (talk[dog.breed]?.recAnswers ?? 0) < 10) continue
+    if (!shown(dog) || !dog.breed || dog.breed === 'mix' || !fits(talk[dog.breed])) continue
     if (dog.born === null || dog.born > year - 1 || dog.puppy || dog.like[0][0] !== dog.breed) continue
     for (const twin of mixes) {
       const score = likeness(dog.like, twin.like)
@@ -130,7 +139,7 @@ if (import.meta.main) {
   const questions = new Map(answers.map(a => [a.q, { q: a.q, text: a.qText, url: a.qUrl }]))
   const count = (test: (d: Dog) => boolean) => file.dogs.filter(test).length
   const site: SiteData = {
-    breeds, talk: talkOf, questions: [...questions.values()], fact: pickFact(answers, breeds),
+    breeds, talk: talkOf, questions: [...questions.values()], fact: pickFact(answers, breeds, file.dogs.map(d => d.breed)),
     sample,
     stats: {
       notice: count(d => d.state === 'notice'), protect: count(d => d.state === 'protect'), mix: count(d => d.breed === 'mix'),
