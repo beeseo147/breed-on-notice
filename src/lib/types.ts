@@ -79,9 +79,8 @@ export interface SiteData {
 
 // 아래는 genrank.ts와 trim.ts가 GenRank 응답을 다룰 때 쓰는 모양이다.
 export type WeekEntity = { id: string; slug: string; name: string; rank: number }
-export type WeekCitation = { url: string; title: string }
-export type WeekAnswer = { model: string; measured_at: string; entities: WeekEntity[]; text: string; citations: WeekCitation[] }
-export type WeekQuestion<A = Omit<WeekAnswer, 'citations'>> = { slug: string; text: string; answers: A[] }
-export type WeekFile = { week: string; methodology: string; questions: WeekQuestion<WeekAnswer>[] }
+export type WeekAnswer = { model: string; measured_at: string; entities: WeekEntity[]; text: string }
+export type WeekQuestion = { slug: string; text: string; answers: WeekAnswer[] }
+export type WeekFile = { week: string; methodology: string; questions: WeekQuestion[] }
 export type Panel = { week: string; models: { id: string; name: string; weight: number }[] }
 export type Status = { ok: boolean; week: string; attempted_at: string; reason: string }

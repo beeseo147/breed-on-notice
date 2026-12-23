@@ -1,57 +1,5 @@
-import { DataError, field, numeric, record, rows, stripUrls, trimResult } from './trim.ts'
-import type { Panel, Status, WeekCitation, WeekFile } from './types.ts'
-
-export const PLATFORMS = {
-  'comic.naver.com': '네이버웹툰', 'm.comic.naver.com': '네이버웹툰', 'series.naver.com': '네이버시리즈',
-  'webtoon.kakao.com': '카카오웹툰', 'page.kakao.com': '카카오페이지', 'www.lezhin.com': '레진코믹스', 'ridibooks.com': '리디',
-} as const
-export const OFFICIAL_HOSTS = Object.keys(PLATFORMS)
-
-/** 받은 자료에서 작품 한 편을 가리키는 것으로 확인한 경로만 쓴다. */
-export function workUrl(raw: string): string | null {
-  const u = URL.parse(raw)
-  if (!u || u.protocol !== 'https:' || u.username || u.password || !OFFICIAL_HOSTS.includes(u.host)) return null
-  if (u.host === 'comic.naver.com' || u.host === 'm.comic.naver.com') {
-    const ids = u.searchParams.getAll('titleId')
-    if (u.pathname === '/webtoon/list' && ids.length === 1 && /^\d+$/.test(ids[0])) {
-      return 'https://comic.naver.com/webtoon/list?titleId=' + ids[0]
-    }
-  }
-  if (u.host === 'page.kakao.com') {
-    const path = u.pathname.match(/^(\/content\/\d+)(?:\/product-list)?\/?$/)
-    if (path) return u.origin + path[1]
-  }
-  if (u.host === 'webtoon.kakao.com') {
-    const path = u.pathname.match(/^\/content\/([^/]+)\/(\d+)$/)
-    if (!path) return null
-    try {
-      const name = decodeURIComponent(path[1])
-      if (/^[\w가-힣-]+$/.test(name)) return u.origin + '/content/' + encodeURIComponent(name) + '/' + path[2]
-    } catch {
-      return null
-    }
-  }
-  return null
-}
-
-function citations(raw: unknown): WeekCitation[] {
-  if (!Array.isArray(raw)) return []
-  const result: WeekCitation[] = []
-  for (const c of raw) {
-    if (typeof c?.url !== 'string' || typeof c.title !== 'string') continue
-    const url = workUrl(field(c, 'url'))
-    if (!url) continue
-    const title = stripUrls(field(c, 'title'))
-    if (title) result.push({ url, title })
-  }
-  return result
-}
-
-export function weekQuestion(raw: Record<string, unknown>): WeekFile['questions'][number] {
-  const q = trimResult(raw)
-  const ok = rows(raw.responses).filter(a => a.status === 'ok')
-  return { ...q, answers: q.answers.map((a, i) => ({ ...a, citations: citations(ok[i].citations) })) }
-}
+import { DataError, field, numeric, record, rows, trimResult } from './trim.ts'
+import type { Panel, Status, WeekFile } from './types.ts'
 
 export function paceMs(limitPerMin: number): number {
   return Number.isSafeInteger(limitPerMin) && limitPerMin > 0 ? Math.ceil(66000 / limitPerMin) : 6600
@@ -157,7 +105,7 @@ export async function refresh({ client, have, now, force, category }: RefreshOpt
         for (const slug of slugs) {
           if (!/^[\w-]+$/.test(slug)) throw new DataError('잘못된 질문 주소입니다')
           const raw = record(await client.get(`/questions/${slug}/results`, { week }))
-          const question = weekQuestion(raw)
+          const question = trimResult(raw)
           const version = field(raw, 'methodology_version')
           if (!question.answers.length) throw new DataError('성공한 답변이 없는 질문이 있습니다')
           if (raw.week_start !== week) throw new DataError('질문 결과가 요청한 주와 일치하지 않습니다')

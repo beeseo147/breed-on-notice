@@ -45,7 +45,7 @@ test('표의 옆 칸은 남기고, 빗금이 붙은 짧은 주소도 지운다',
   assert.equal(stripUrls('닥터 프로스트(Dr.Frost/이종범) 1.5/2 D.P/개의 날'), '닥터 프로스트(Dr.Frost/이종범) 1.5/2 D.P/개의 날')   // 제목과 숫자는 그대로
 })
 
-test('인용을 붙이기 전 본문에서 주소를 걷어 낸다', () => {
+test('성공한 답의 본문에서 주소를 걷어 낸다', () => {
   const q = trimResult(RAW)
   assert.equal(q.answers.length, 2)
   assert.ok(!('citations' in q.answers[0]))
@@ -222,23 +222,17 @@ test('강제 실행도 끝난 주 중 빠진 주의 전국 질문만 받는다',
   assert.equal(calls.length, 10)
 })
 
-test('저장할 때 성공한 답별로 공식 작품 주소만 줄여 남긴다', async () => {
-  const outside = ['https:/', 'outside.invalid', 'work'].join('/')
-  const title = '작품 : 네이버웹툰'
-  const citations = [
-    outside, 'http://comic.naver.com/webtoon/list?titleId=123',
-    'https://comic.naver.com/', 'https://comic.naver.com/webtoon?week=sun',
-    'https://comic.naver.com/webtoon/list?titleId=123x', 'https://ridibooks.com/blog/recommendation/42',
-    'https://webtoon.kakao.com/content/a%2Fb/123', 'https://page.kakao.com/search?keyword=123', 'https://page.kakao.com:4000/content/12',
-    'https://m.comic.naver.com/webtoon/list?week=sun&titleId=123&no=1#tab',
-    'https://page.kakao.com/content/123/product-list?tab_type=1', 'https://webtoon.kakao.com/content/name/123?tab=1',
-  ].map(url => ({ title, url }))
-  const { client } = failingAt(1, { responses: [{ ...answer, citations, response_text: outside },
-    { status: 'failed', citations }, { ...answer, model_id: 'm2' }] })
+test('성공한 답에도 인용 주소와 citations 칸을 남기지 않는다', async () => {
+  const url = 'https://comic.naver.com/webtoon/list?titleId=123'
+  const citations = [{ title: '인용 자료', url }]
+  const { client } = failingAt(1, { responses: [
+    { ...answer, citations, response_text: '푸들 ' + url },
+    { status: 'failed', citations }, { ...answer, model_id: 'm2' },
+  ] })
   const result = await refresh({ ...options, client })
-  assert.ok(!JSON.stringify(result).includes('outside.invalid'))
   const answers = result.weeks[0].questions[0].answers
-  assert.deepEqual(answers[0].citations, ['https://comic.naver.com/webtoon/list?titleId=123',
-    'https://page.kakao.com/content/123', 'https://webtoon.kakao.com/content/name/123'].map(url => ({ title, url })))
-  assert.deepEqual(answers[1].citations, [])
+  assert.equal(answers.length, 2)
+  assert.equal(answers[0].text, '푸들')
+  assert.ok(answers.every(a => !('citations' in a)))
+  assert.ok(!JSON.stringify(result).includes(url))
 })
