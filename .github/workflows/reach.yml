@@ -1,0 +1,18 @@
+# GitHub 서버에서 두 API가 불러지는지 손으로 한 번 눌러 확인한다.
+name: API 닿는지 확인
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/reach.mjs
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}

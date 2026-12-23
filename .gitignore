@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.cache/
+# API 키와 비밀값은 절대 올리지 않는다
+.env
+.env.*
+*.env
+*.key
+*.pem
+# 보호소에서 받은 원본(전화번호가 들어 있다)은 올리지 않는다
+data/raw/
