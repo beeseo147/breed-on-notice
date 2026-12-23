@@ -30,6 +30,7 @@ const photos = process.env.SHOW_PHOTOS !== '0'
 <meta name="description" content={meta.description}>
 <meta name="robots" content={meta.noindex ? 'noindex' : 'index,follow'}>
 {!meta.noindex && <link rel="canonical" href={absolute(meta.path)}>}
+<link rel="icon" type="image/svg+xml" href={href(base, 'favicon.svg')}>
 <link rel="sitemap" href={href(base, 'sitemap-index.xml')}>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content={NAME}>

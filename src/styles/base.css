@@ -73,6 +73,7 @@ select {
 .slip-count { margin-top: var(--sp-4); font-weight: 700; }
 .said { margin-top: var(--sp-12); }
 .said q, .said-text { font-family: var(--font-said); quotes: "“" "”"; }
+.cell { font-family: var(--font-body); }   /* 표의 칸은 문장이 아니다 */
 cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); font-style: normal; }
 .but-h { margin-top: var(--sp-16); color: var(--stamp); font-weight: 700; }
 .but { margin-top: var(--sp-8); padding-left: var(--sp-12); border-left: var(--rule-strong) solid var(--stamp); }
@@ -97,6 +98,9 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .dogs { margin-top: var(--sp-8); }
 .dog { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-8) var(--sp-12); padding: var(--sp-12) 0; border-top: var(--rule-w) solid var(--rule); }
 .dog-ph { display: flex; gap: var(--sp-4); }
+/* 내 사진과 나란히: 사진 두 장을 위에 크게, 글은 그 아래 한 단으로(좁은 칸에서 글이 꺾이지 않게) */
+.dog-pair { grid-template-columns: minmax(0, 1fr); }
+.dog-pair .ph { width: 128px; height: 128px; }
 .dog-name { font-weight: 700; line-height: var(--lh-title); }
 .dog-name a { display: inline-block; min-width: var(--touch); padding: 12px 0; margin: -12px 0; }
 .dog-facts { font-weight: 400; }
@@ -122,9 +126,17 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .prose p { margin-top: var(--sp-8); }
 .prose li { margin-top: var(--sp-4); padding-left: var(--sp-12); text-indent: calc(-1 * var(--sp-12)); }
 .prose li::before { content: "· "; }
-.rules { width: 100%; margin-top: var(--sp-8); border-collapse: collapse; }
-.rules th, .rules td { padding: var(--sp-8) 0; border-top: var(--rule-w) solid var(--rule); text-align: left; vertical-align: top; }
+.rules, .tbl { width: 100%; margin-top: var(--sp-8); border-collapse: collapse; }
+.rules th, .rules td, .tbl th, .tbl td { padding: var(--sp-8) 0; border-top: var(--rule-w) solid var(--rule); text-align: left; vertical-align: top; }
 .rules th { padding-right: var(--sp-12); font-weight: 700; white-space: nowrap; }
+.tbl thead th { border-top: 0; font-size: var(--fs-13); font-weight: 400; color: var(--ink-soft); vertical-align: bottom; }
+.tbl th[scope="row"] { font-weight: 700; }
+.tbl th[scope="row"] a { display: inline-block; min-width: var(--touch); padding: 12px 0; margin: -12px 0; }
+.tbl td, .tbl thead th + th { padding-left: var(--sp-12); text-align: right; white-space: nowrap; }
+.fold summary { display: flex; align-items: center; gap: var(--sp-8); min-height: var(--touch); cursor: pointer; }
+.fold summary::before { content: "+"; font-weight: 700; }
+.fold[open] summary::before { content: "−"; }
+.fold li a { display: inline-block; padding: 12px 0; margin: -12px 0; }
 .rules code { font-size: var(--fs-13); line-height: var(--lh-small); word-break: break-all; }
 
 .foot { margin-top: var(--sp-40); padding-top: var(--sp-12); border-top: var(--rule-w) solid var(--rule); }

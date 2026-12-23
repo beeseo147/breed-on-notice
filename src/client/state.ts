@@ -40,6 +40,10 @@ export function toggleKept(saved: Saved, dog: Kept): Saved {
   return { ...saved, kept: has ? saved.kept.filter(k => k.id !== dog.id) : [...saved.kept, dog] }
 }
 
+/** 사진 판정이 끝났을 때 펼칠 품종: 기다리는 사이 사용자가 직접 골랐으면(고른 횟수가 달라졌으면) 그 선택을 둔다. auto는 사진으로 고른 것 */
+export const pickAfterPhoto = (picksAtStart: number, picksNow: number, current: string, auto: string) =>
+  (picksNow !== picksAtStart && current ? current : auto)
+
 /**
  * 지난번 이후 새로 올라온 개의 수: 공고 시작일이 지난번 자료의 날짜(한국 날짜) 이후이고 그때 본 목록에 없던 개.
  * 시작일을 보는 까닭: 후보 품종이 바뀌거나 사진 점수가 늦게 붙어 이번에 처음 걸린 옛 개를 "새로"라고 하지 않으려고.

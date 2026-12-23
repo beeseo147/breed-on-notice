@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askText, breedHead, buildHeads, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, freshLines, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusText,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, freshLines, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusText,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -29,7 +29,7 @@ test('상태 문구: 남은 날, 오늘까지, 보호 중, 지난 공고', () =>
 
 test('개 한 줄: 사진과 이름은 공고 원문으로, 전화와 기억해 두기 단추', () => {
   const html = dogRow(dog(), shelter(), opts)
-  assert.equal(html.split(noticeUrl('441417202602204').replaceAll('&', '&amp;')).length - 1, 2)
+  assert.equal(html.split(`href="${noticeUrl('441417202602204').replaceAll('&', '&amp;')}"`).length - 1, 2)   // 사진과 이름
   assert.match(html, /href="tel:0310000000"[^>]*>보호소 전화</)
   assert.match(html, /data-keep="441417202602204"[^>]*aria-pressed="false"[^>]*>기억해 두기</)
   assert.match(html, /공고 9일 남음/)
@@ -142,7 +142,8 @@ test('머리의 "다만": 권한 답 3편 이상이 말한 주제 가운데 많�
 
 test('품종의 머리: 권한 답이 없으면 수를 지어내지 않는다', () => {
   const html = breedHead('진도견', undefined, headOpts)
-  assert.match(html, /진도견을 권한 답이 없습니다/)
+  assert.match(html, /이 이름으로 이어진 답을 찾지 못했습니다/)
+  assert.doesNotMatch(html, /권한 답이 없습니다/)
   assert.doesNotMatch(html, /data-copy/)
 })
 
@@ -173,7 +174,9 @@ test('순서: 처음에는 공고 종료일이 이른 순, 지역을 고르면 �
   assert.deepEqual(orderDogs(all, shelters, null).map(d => d.id), ['far', 'near', 'nc'])
   const c = centers(all, shelters)
   assert.ok(Math.abs(c['경기도'].lat - 37.49) < 1e-9)
-  assert.deepEqual(orderDogs(all, shelters, '경기도').map(d => d.id), ['near', 'nc', 'far'])
+  assert.deepEqual(orderDogs(all, shelters, '경기도').map(d => d.id), ['near', 'far', 'nc'])   // 좌표가 없으면 같은 시도여도 거리를 모른다
+  assert.match(dogRow(noCoord, shelters.g, { ...opts, lost: true }), /경기도 가평군[^<]*· 거리 모름/)
+  assert.doesNotMatch(dogRow(noCoord, shelters.g, opts), /거리 모름/)
   assert.deepEqual(orderDogs(all, shelters, '제주특별자치도').map(d => d.id), ['far', 'near', 'nc'])
 })
 
@@ -198,11 +201,12 @@ test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진
     talk: { q1: talk }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20' }, sample: null,
     stats: { notice: 1, protect: 0, mix: 0, fetchedAt: '2026-12-23T19:12:00.000Z', fixture: false, likeMin: 0.8 }, aiNote: '',
   }
-  const file = buildHeads(site, '/base/')
+  const file = buildHeads(site, '/base/', new Set(['q1']))
   assert.deepEqual(Object.keys(file.heads), ['q1', 'q2', 'mix'])
   assert.equal(file.heads.q1.rec, 93)
   assert.equal(file.heads.q2.rec, 0)
-  assert.match(file.heads.q1.html, /href="\/base\/breed\/q1\/"/)
+  assert.deepEqual([file.heads.q1.cand, file.heads.q2.cand, buildHeads(site, '/base/').heads.q2.cand], [true, false, true])   // 후보를 모르는 빌드에서는 가르지 않는다
+  assert.match(file.heads.q1.html, /href="\/base\/breed\/q1\/"[^>]*>푸들의 주의점 주제 전부와 질문별 수 보기/)
   assert.doesNotMatch(file.heads.q2.html, /\/breed\//)
   assert.deepEqual(file.heads.q1.fresh, ['미용'])
   const none = new Set<string | null>()
@@ -231,4 +235,64 @@ test('다시 왔을 때의 "새로" 줄: 닮은 개와 기록된 개를 따로 �
   assert.ok(freshLines('푸들', false, 3, 9).every(line => !line.includes('닮은')))
   assert.deepEqual(freshLines('믹스견', true, null, 4), ['지난번 이후 새로 들어온 닮은 개 4마리'])
   assert.deepEqual(freshLines('푸들', true, null, null), [])
+})
+
+test('믹스견은 권한 것이 아니라 꼽은 것이다: 수의 말을 바꾸고, 어느 질문의 답이 많은지 한 줄로 적는다', () => {
+  const mix: BreedTalk = { ...talk, breed: 'mix', recAnswers: 32, answers: 156, byQuestion: [
+    { q: 'apt', text: '아파트에서 키우기 좋은 강아지', rec: 2, answers: 26, url: 'https://www.genrank.com/ko-kr/q/apt' },
+    { q: 'many', text: '국내에서 많이 키우는 강아지 품종 순위 알려줘', rec: 24, answers: 26, url: 'https://www.genrank.com/ko-kr/q/many' }] }
+  assert.equal(countLine(mix), 'AI 6곳이 4주 동안 답 156편 중 32편에서 꼽음')
+  assert.equal(countLine(talk), 'AI 6곳이 4주 동안 답 144편 중 93편에서 권함')
+  const html = breedHead('믹스견', mix, headOpts)
+  assert.match(html, /32편 가운데 24편은 ‘<a [^>]*q\/many[^>]*>국내에서 많이 키우는 강아지 품종 순위 알려줘<\/a>’에 대한 답입니다/)
+  assert.match(html, /꼽은 답 32편 중 40편|꼽은 답 32편 중/)
+  assert.doesNotMatch(html, /권한 답|권함/)
+  assert.doesNotMatch(breedHead('푸들', talk, headOpts), /가운데 \d+편은/)
+})
+
+test('수는 쉼표를 한 가지로', () => {
+  assert.equal(num(2976), '2,976')
+  assert.equal(num(79), '79')
+})
+
+test('개 한 줄: 연중무휴는 휴무라고 하지 않고, 달력 단추가 없는 줄의 펼침 제목에는 달력이 없다', () => {
+  assert.match(dogRow(dog(), shelter({ closedDays: '연중무휴' }), opts), /18:00 · 연중무휴</)
+  assert.doesNotMatch(dogRow(dog(), shelter({ closedDays: '연중무휴' }), opts), /휴무 연중무휴/)
+  assert.match(dogRow(dog(), shelter({ closedDays: '토요일+일요일' }), opts), /휴무 토요일, 일요일</)
+  assert.match(dogRow(dog(), shelter(), opts), /<summary>길찾기 · 달력 · 물을 말 · 특징<\/summary>/)
+  assert.match(dogRow(dog({ state: 'protect' }), shelter(), opts), /<summary>길찾기 · 물을 말 · 특징<\/summary>/)
+  assert.match(dogRow(dog({ state: 'protect' }), undefined, opts), /<summary>물을 말 · 특징<\/summary>/)
+})
+
+test('이 개에 대해 물을 말: 유기번호와 보호소 이름이 들어 있고, 개 한 줄의 펼침에 단추가 있다', () => {
+  const text = askDog(dog(), shelter())
+  assert.match(text, /양평군유기동물보호소/)
+  assert.match(text, /유기번호 441417202602204/)
+  assert.match(text, /1월 2일/)   // 공고 중이면 공고가 끝나는 날을 묻는다
+  assert.doesNotMatch(askDog(dog({ state: 'protect' }), shelter()), /공고가 끝나는/)
+  assert.match(dogRow(dog(), shelter(), opts), /data-copy="[^"]*유기번호 441417202602204[^"]*"[^>]*>이 개에 대해 물을 말 복사</)
+})
+
+test('더 보기 단추: 한 번에 몇 마리를 더 보이고 몇 마리가 남았는지 적는다', () => {
+  assert.equal(moreLabel(2976, 18, 12), '12마리 더 보기 · 2,958마리 남음')
+  assert.equal(moreLabel(10, 6, 12), '4마리 더 보기')
+  assert.equal(moreLabel(6, 6, 12), '')
+})
+
+test('주의점을 찾은 수: 답과 구절의 단위를 가르고, 구절 수가 없으면 줄 수로 적는다', () => {
+  assert.equal(foundLine(39, 44, 3, true), '답 39편에서 구절 44개를 찾았습니다. 그중 3개입니다.')
+  assert.equal(foundLine(39, 44, 3, false), '답 39편에서 44줄을 찾았습니다. 그중 3줄입니다.')
+  assert.equal(foundLine(2, 2, 2, false), '')   // 다 실었으면 적지 않는다
+})
+
+test('표에서 온 줄은 따옴표 없이 "표의 칸"이라고 밝힌다', () => {
+  const cell = quote({ ...line({ text: '헛짖음 적음 · 정기 미용 필수' }), table: true } as TalkLine, headOpts.questions)
+  assert.match(cell, /^<span class="cell">표의 칸: 헛짖음 적음 · 정기 미용 필수<\/span>/)
+  assert.doesNotMatch(cell, /<q>/)
+  assert.match(quote(line(), headOpts.questions), /^<q>/)
+})
+
+test('내 사진과 나란히 놓는 줄은 사진을 위에, 글을 아래에 둔다(글이 좁은 칸에서 꺾이지 않게)', () => {
+  assert.match(dogRow(dog(), shelter(), { ...opts, mine: 'blob:x' }), /<li class="dog dog-pair"/)
+  assert.match(dogRow(dog(), shelter(), opts), /<li class="dog"/)
 })

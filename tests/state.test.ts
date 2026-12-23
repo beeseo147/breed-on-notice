@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EMPTY, newSince, readSaved, toggleKept, type Last } from '../src/client/state.ts'
+import { EMPTY, newSince, pickAfterPhoto, readSaved, toggleKept, type Last } from '../src/client/state.ts'
 import { recheckIcs } from '../src/client/ics.ts'
 import { dogScore } from '../src/client/recognize.ts'
 
@@ -55,4 +55,10 @@ test('개인지 가르기: "개 사진" 물음에 가까우면 1에 가깝고, �
   assert.ok(dogScore([0.9, 0.1, 0], gate, 100) > 0.99)
   assert.ok(dogScore([0.1, 0.9, 0], gate, 100) < 0.01)
   assert.equal(dogScore([0.1, 0.9, 0], [], 100), 1)
+})
+
+test('느린 사진 판정이 끝났을 때: 그사이 사용자가 품종을 골랐으면 그 선택을 덮지 않는다', () => {
+  assert.equal(pickAfterPhoto(2, 2, '', 'q1'), 'q1')
+  assert.equal(pickAfterPhoto(2, 2, 'q9', 'q1'), 'q1')   // 판정 전에 보던 품종은 사진의 것으로 바꾼다
+  assert.equal(pickAfterPhoto(2, 3, 'q9', 'q1'), 'q9')   // 기다리는 사이 고른 것은 둔다
 })

@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { DogsFile, ModelFile } from '../lib/types.ts'
 import { answersOf, pageMeta } from '../lib/seo.ts'
-import { BUT_MIN, GENRANK, md, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf } from '../lib/render.ts'
+import { BUT_MIN, GENRANK, headCaveats, md, num, pageBreeds, pickLine, quote, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf } from '../lib/render.ts'
 import { caution, negatedCaution, negative, rules } from '../lib/talk.ts'
 
 const site = siteOf(data)
@@ -14,7 +14,14 @@ const model = existsSync('public/data/model.json') ? JSON.parse(readFileSync('pu
 const s = site.stats
 // 개마다 남긴 닮은 품종 점수의 수(자료에서 센다)
 const kept = Math.max(0, ...(JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs.map(d => d.like.length))
-const n = (x: number) => x.toLocaleString('ko-KR')
+const n = num
+// 보기: 답에 가장 많이 나온 품종의 실제 줄(주의점 한두 줄과 주의점이 아닌 한 줄). 손으로 고르지 않는다
+const top = pageBreeds(site).filter(b => b.key !== 'mix').sort((a, b) => site.talk[b.key].recAnswers - site.talk[a.key].recAnswers)[0]
+const plain = top && pickLine(site.talk[top.key].praise)
+const examples = top ? [
+  ...headCaveats(site.talk[top.key]).map(c => ({ line: pickLine(c.lines)!, verdict: `${c.topic}의 주의점으로 셉니다` })),
+  ...(plain ? [{ line: plain, verdict: '주의점으로 세지 않습니다' }] : []),
+] : []
 const photos = process.env.SHOW_PHOTOS !== '0'
 const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
 ---
@@ -37,7 +44,11 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
   <section class="sec prose" aria-labelledby="a-topic">
     <h2 class="sec-h" id="a-topic">“다만”을 가르는 규칙</h2>
     <p>AI의 답을 줄 단위로 나누고, 한 품종만 말하는 줄을 그 품종의 말로 모읍니다. 여러 품종을 늘어놓기만 한 줄은 뺍니다.</p>
-    <p>주제는 줄에 든 낱말로 가르고, 주의하라는 말이 든 마디가 있으면 그 줄을 주의점으로 봅니다. 아래가 규칙의 원문(정규식)입니다. 품종마다 따로 적은 글은 없습니다.</p>
+    <p>주제는 구절에 든 낱말로 가르고, 같은 구절에 주의하라는 말이 있으면 주의점으로 봅니다. 품종마다 따로 적은 글은 없습니다.</p>
+    {examples.length > 0 && <p>보기({top.ko}의 실제 줄):</p>}
+    <ul>{examples.map(e => <li><Fragment set:html={quote(e.line, site.questions)} /> → {e.verdict}</li>)}</ul>
+    <details class="fold">
+    <summary>낱말 규칙의 원문(정규식) 펼치기</summary>
     <table class="rules">
       <caption class="vh">주제와 주의점을 가르는 낱말 규칙</caption>
       <thead><tr><th scope="col">가르는 것</th><th scope="col">낱말 규칙</th></tr></thead>
@@ -48,8 +59,9 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
         <tr><th scope="row">권하지<br>않는다는 말</th><td><code>{negative.source}</code><br><span class="small soft">이 말이 든 줄만 있는 품종은 그 답이 권한 것으로 세지 않습니다.</span></td></tr>
       </tbody>
     </table>
+    </details>
     <p>“권한 답 N편 중 M편”의 M은 줄의 수가 아니라, 그 품종을 권한 답 가운데 그 주제의 주의점을 말한 답의 수입니다. 낱말 규칙이라 놓치거나 잘못 잡는 줄이 있습니다. 규칙이 사는 곳: <a class="tap" href={`${REPO}src/lib/talk.ts`} target="_blank" rel="noopener">src/lib/talk.ts</a></p>
-    <p>첫 화면과 결과의 쪽지에는 권한 답 {BUT_MIN}편 이상이 말한 주의점 가운데 많이 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 많이 말해진 순으로 전부 싣습니다. “4주 안에서 이번 주에 처음 나옴”은 지금 보는 4주 가운데 가장 새 주에만 나온 주의점입니다.</p>
+    <p>첫 화면과 결과의 쪽지에는 권한 답 {BUT_MIN}편 이상이 말한 주의점 가운데 많이 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 주의점 주제를 많이 말해진 순으로 전부 싣습니다. 믹스견은 AI가 “권한” 것이 아니라 많이 키우는 품종을 묻는 답 등에서 “꼽은” 것이라 “꼽은 답”이라고 적습니다. “4주 안에서 이번 주에 처음 나옴”은 지금 보는 4주 가운데 가장 새 주에만 나온 주의점입니다.</p>
   </section>
 
   <section class="sec prose" aria-labelledby="a-like">
@@ -78,6 +90,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
       <li>{photos
         ? '보호소 사진은 공고 API가 주는 주소에서 바로 불러와 보여 주고, 사진과 이름을 공고 원문에 잇습니다. 사진 파일을 이 사이트에 옮겨 두지 않습니다.'
         : '이 빌드는 보호소 사진을 싣지 않습니다. 사진 자리의 [공고 원문에서 사진 보기]로 볼 수 있습니다.'}</li>
+      {photos && <li>보호소 사진의 표시와 공고 원문 링크는 운영 기관(농림축산검역본부)에 문의해 허락을 받았습니다.</li>}
       <li>보호소 대표자 이름, 동물등록번호, 휴대전화 번호는 받는 자리에서 지웁니다. 보호소 전화가 휴대전화 번호뿐이면 전화 단추를 두지 않습니다.</li>
     </ul>
   </section>

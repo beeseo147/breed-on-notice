@@ -20,6 +20,9 @@ export function siteOf(data: unknown): SiteData {
 /** 품종 쪽을 만드는 품종: GenRank가 10편 이상 권한 품종 */
 export const pageBreeds = (site: SiteData): Breed[] => site.breeds.filter(b => (site.talk[b.key]?.recAnswers ?? 0) >= 10)
 
+/** 화면의 수: 쉼표를 한 가지로(2,976) */
+export const num = (x: number) => x.toLocaleString('ko-KR')
+
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ESC[c])
 /** 바깥으로 나가는 링크. 결과 화면(내 사진)이 사라지지 않게 새 창으로 연다 */
@@ -86,8 +89,20 @@ export type RowOpts = {
   /** 보호소 사진을 보일지(SHOW_PHOTOS=0이면 false) */
   photos: boolean
   kept?: boolean
-  /** 내 사진의 주소. 있으면 보호소 사진과 나란히 둔다 */
+  /** 내 사진의 주소. 있으면 보호소 사진과 나란히 두고, 글은 그 아래에 둔다 */
   mine?: string
+  /** 가까운 순으로 늘어놓았는데 이 보호소의 좌표가 없다("거리 모름"이라고 적는다) */
+  lost?: boolean
+}
+
+/** 이 개에 대해 보호소에 물을 말. 유기번호와 보호소 이름을 적어 어느 개인지 바로 알 수 있게 한다 */
+export function askDog(dog: Dog, shelter: Shelter | undefined): string {
+  return [
+    `${shelter ? `${shelter.name}에서 보호 중인 ` : ''}${dog.kind}(유기번호 ${dog.id}, ${dog.org})의 공고를 보고 연락드립니다.`,
+    '지금도 보호 중인가요?',
+    dog.state === 'notice' ? `공고가 끝나는 ${md(dog.end)} 뒤에 입양을 문의할 수 있나요?` : '입양 절차와 방문할 수 있는 때를 알려 주세요.',
+    '건강 상태와 성격은 어떤가요?',
+  ].map((line, i) => (i ? `${i}. ${line}` : line)).join('\n') + `\n공고 원문: ${noticeUrl(dog.id)}`
 }
 
 /** 개 한 줄. 사진과 이름은 공고 원문으로 간다 */
@@ -103,21 +118,24 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     dog.mark && `특징: ${dog.mark}`, dog.found && `발견: ${dog.found}`,
   ].filter(Boolean).join(' · ')
   const place = shelter && [
-    shelter.name, shelter.addr, shelter.open && shelter.close && `평일 ${shelter.open}~${shelter.close}`, shelter.closedDays && `휴무 ${shelter.closedDays}`,
+    shelter.name, shelter.addr, shelter.open && shelter.close && `평일 ${shelter.open}~${shelter.close}`, // `토요일+일요일` → `휴무 토요일, 일요일`. `연중무휴`는 쉬는 날이 아니므로 그대로 적는다
+    shelter.closedDays && (shelter.closedDays.includes('무휴') ? shelter.closedDays : `휴무 ${shelter.closedDays.replaceAll('+', ', ')}`),
   ].filter(Boolean).join(' · ')
-  return `<li class="dog" data-id="${esc(dog.id)}">`
+  const calendar = dog.state === 'notice'
+  return `<li class="dog${o.mine ? ' dog-pair' : ''}" data-id="${esc(dog.id)}">`
     + `<div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
     + `<div class="dog-tx"><p class="dog-name">${out(notice)}>${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
-    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}</p>`
+    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p>`
     + `<p class="dog-st">${statusText(dog, o.day)} <span class="small soft">${when}</span></p></div>`
     + `<div class="dog-act btn-row">`
     + (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}">보호소 전화</a>` : `<span class="small soft">전화는 공고 원문에서 확인</span>`)
     + `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${o.kept ? 'true' : 'false'}">${o.kept ? '기억해 둠' : '기억해 두기'}</button></div>`
-    + `<details class="dog-more"><summary>길찾기 · 달력 · 특징</summary>`
+    + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '물을 말', '특징'].filter(Boolean).join(' · ')}</summary>`
     + (more ? `<p class="small">${esc(more)}</p>` : '')
     + (place ? `<p class="small">${esc(place)}</p>` : '')
     + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')}>길찾기</a>` : ''}`
-    + (dog.state === 'notice' ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고가 끝나는 날 다시 확인을 달력에</button>` : '')
+    + (calendar ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고가 끝나는 날 다시 확인을 달력에</button>` : '')
+    + `<button class="btn" type="button" data-copy="${esc(askDog(dog, shelter))}">이 개에 대해 물을 말 복사</button>`
     + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></li>`
 }
 
@@ -134,15 +152,38 @@ export function pickLine(lines: TalkLine[]): TalkLine | null {
 }
 
 type Questions = SiteData['questions']
-/** AI의 문장 하나: 문장, 어느 AI, 측정 주, 질문 원본 링크 */
+/** 표에서 온 줄인가(TalkLine의 표시. 자료에 그 칸이 없으면 아니다) */
+const fromTable = (line: TalkLine) => (line as TalkLine & { table?: boolean }).table === true
+/** AI의 문장 하나: 문장, 어느 AI, 측정 주, 질문 원본 링크. 표의 칸은 문장이 아니므로 따옴표 없이 "표의 칸"이라고 밝힌다 */
 export function quote(line: TalkLine, questions: Questions): string {
   const q = questions.find(x => x.q === line.q)
-  return `<q>${esc(line.text)}</q><cite class="small soft">${esc(line.model)} · ${md(line.week)} 측정`
+  return (fromTable(line) ? `<span class="cell">표의 칸: ${esc(line.text)}</span>` : `<q>${esc(line.text)}</q>`) + `<cite class="small soft">${esc(line.model)} · ${md(line.week)} 측정`
     + (q ? ` · ${out(q.url, 'tap')}>GenRank 질문 원본</a>` : '') + `</cite>`
 }
 
+/** 믹스견은 "권한" 것이 아니라 "꼽은" 것이다(많이 키우는 품종을 묻는 답에 주로 나온다) */
+const picked = (t: Pick<BreedTalk, 'breed'>) => t.breed === 'mix'
+/** "권한 답" 또는 "꼽은 답" */
+export const recNoun = (t: Pick<BreedTalk, 'breed'>) => (picked(t) ? '꼽은 답' : '권한 답')
+/** "권하며" 또는 "꼽으며" */
+export const recWhile = (t: Pick<BreedTalk, 'breed'>) => (picked(t) ? '꼽으며' : '권하며')
 /** 권한 답의 수. "AI N곳이", "답 N편 중 M편"으로 적는다 */
-export const countLine = (t: BreedTalk) => `AI ${t.models}곳이 4주 동안 답 ${t.answers}편 중 ${t.recAnswers}편에서 권함`
+export const countLine = (t: BreedTalk) => `AI ${t.models}곳이 4주 동안 답 ${num(t.answers)}편 중 ${num(t.recAnswers)}편에서 ${picked(t) ? '꼽음' : '권함'}`
+/** 믹스견의 머리에만: 꼽은 답이 어느 질문에 몰려 있는지 한 줄(질문 글은 원본 링크) */
+export function mixNote(t: BreedTalk): string {
+  const top = [...t.byQuestion].sort((a, b) => b.rec - a.rec)[0]
+  return picked(t) && top?.rec ? `${num(t.recAnswers)}편 가운데 ${num(top.rec)}편은 ‘${out(top.url, 'tap')}>${esc(top.text)}</a>’에 대한 답입니다.` : ''
+}
+/** 주의점을 찾은 수. 답과 구절은 단위가 다르다. phrases는 자료가 구절 수를 주었는가(없으면 줄 수로 적는다). 다 실었으면 적지 않는다 */
+export function foundLine(said: number, count: number, shown: number, phrases: boolean): string {
+  if (count <= shown) return ''
+  return phrases ? `답 ${num(said)}편에서 구절 ${num(count)}개를 찾았습니다. 그중 ${shown}개입니다.` : `답 ${num(said)}편에서 ${num(count)}줄을 찾았습니다. 그중 ${shown}줄입니다.`
+}
+/** 더 보기 단추의 글: 한 번에 step마리씩 더 보인다 */
+export function moreLabel(total: number, shown: number, step: number): string {
+  const left = total - shown
+  return left <= 0 ? '' : left <= step ? `${num(left)}마리 더 보기` : `${step}마리 더 보기 · ${num(left)}마리 남음`
+}
 export const sourceLine = (week: string) => `출처: ${out(GENRANK, 'tap')}>GenRank.com</a> · ${md(week)} 측정 주`
 /** 화면에 낼 "다만": 권한 답 가운데 그 주의점을 말한 답이 있는 주제만, 많이 말해진 것부터 */
 export const saidCaveats = (t: BreedTalk) => t.caveats.filter(c => c.said > 0 && c.lines.length > 0).sort((a, b) => b.said - a.said)
@@ -184,7 +225,7 @@ export type HeadOpts = {
 export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts): string {
   const name = `<h3 class="slip-name">${esc(ko)}</h3>`
   if (!talk || !talk.recAnswers) {
-    return `<div class="slip">${name}<p class="mt-8">GenRank가 모은 4주치 AI 답에는 ${esc(ko)}${josa(ko, '을', '를')} 권한 답이 없습니다. 아래는 보호소의 기록입니다.</p>`
+    return `<div class="slip">${name}<p class="mt-8">GenRank가 모은 4주치 AI 답에서 이 이름으로 이어진 답을 찾지 못했습니다. 아래는 보호소의 기록입니다.</p>`
       + `<p class="small soft">${sourceLine(o.week)}</p></div>`
   }
   const praise = pickLine(talk.praise)
@@ -196,25 +237,27 @@ export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts):
     used.add(line.text)
     return line
   }
-  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p><p class="small soft">${sourceLine(o.week)}</p>`
+  const note = mixNote(talk)
+  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p>${note ? `<p class="small">${note}</p>` : ''}<p class="small soft">${sourceLine(o.week)}</p>`
     + (praise ? `<p class="said">${quote(praise, o.questions)}</p>` : '')
     + (buts.length ? `<p class="but-h">다만</p>` : '')
-    + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> <span class="small soft">권한 답 ${talk.recAnswers}편 중 ${c.said}편`
+    + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> <span class="small soft">${recNoun(talk)} ${num(talk.recAnswers)}편 중 ${num(c.said)}편`
       + `${talk.newThisWeek.includes(c.topic) ? ' · 4주 안에서 이번 주에 처음 나옴' : ''}</span></p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
     + `<button class="btn" type="button" data-copy="${esc(askText(ko, buts.map(c => c.topic)))}">분양처·보호소에 물을 말로 복사</button>`
-    + (o.more ? `<p class="small mt-8"><a class="tap" href="${esc(o.more)}">${esc(ko)}의 “다만” 전부와 질문별 수 보기</a></p>` : '')
+    + (o.more ? `<p class="small mt-8"><a class="tap" href="${esc(o.more)}">${esc(ko)}의 주의점 주제 전부와 질문별 수 보기</a></p>` : '')
     + `</div>`
 }
 
 /** data/heads.json: 브라우저가 품종을 고른 뒤 받는 것. 머리는 빌드가 미리 그려 둔다(브라우저는 GenRank 자료 전체를 받지 않는다) */
-export type HeadsFile = { week: string; likeMin: number; heads: Record<string, { ko: string; rec: number; html: string; fresh: Topic[] }> }
-export function buildHeads(site: SiteData, base: string): HeadsFile {
+export type HeadsFile = { week: string; likeMin: number; heads: Record<string, { ko: string; rec: number; cand: boolean; html: string; fresh: Topic[] }> }
+/** candidates는 사진 점수의 후보 품종(model.json의 breeds). 모르는 빌드에서는 모두 후보로 둔다 */
+export function buildHeads(site: SiteData, base: string, candidates?: Set<string>): HeadsFile {
   const pages = new Set(pageBreeds(site).map(b => b.key))
   const breeds = site.breeds.some(b => b.key === 'mix') ? site.breeds : [...site.breeds, { key: 'mix', ko: '믹스견' }]
   return {
     week: site.fact.week, likeMin: site.stats.likeMin,
     heads: Object.fromEntries(breeds.map(b => [b.key, {
-      ko: b.ko, rec: site.talk[b.key]?.recAnswers ?? 0, fresh: site.talk[b.key]?.newThisWeek ?? [],
+      ko: b.ko, rec: site.talk[b.key]?.recAnswers ?? 0, cand: candidates ? candidates.has(b.key) : true, fresh: site.talk[b.key]?.newThisWeek ?? [],
       html: breedHead(b.ko, site.talk[b.key], { questions: site.questions, week: site.fact.week, more: pages.has(b.key) ? href(base, `breed/${b.key}/`) : undefined }),
     }])),
   }
@@ -275,7 +318,7 @@ function km(a: Point, b: Point): number {
 }
 
 /**
- * region이 없으면 공고 종료일이 이른 순, 있으면 그 시도에서 가까운 순(좌표가 없는 보호소는 같은 시도면 0km, 아니면 맨 뒤).
+ * region이 없으면 공고 종료일이 이른 순, 있으면 그 시도 보호소들의 가운데에서 가까운 순(좌표가 없는 보호소는 거리를 모르므로 맨 뒤).
  * center는 전체 개로 낸 그 시도의 가운데(묶음이 작으면 묶음만으로는 못 낸다)
  */
 export function orderDogs(dogs: Dog[], shelters: Record<string, Shelter>, region: string | null, center = region ? centers(dogs, shelters)[region] : undefined): Dog[] {
@@ -283,7 +326,7 @@ export function orderDogs(dogs: Dog[], shelters: Record<string, Shelter>, region
   if (!region) return [...dogs].sort(byEnd)
   const far = (d: Dog) => {
     const s = shelters[d.shelter]
-    return center && s && s.lat !== null && s.lng !== null ? km(center, { lat: s.lat, lng: s.lng }) : sidoOf(d.org) === region ? 0 : Infinity
+    return center && s && s.lat !== null && s.lng !== null ? km(center, { lat: s.lat, lng: s.lng }) : Infinity
   }
   const dist = new Map(dogs.map(d => [d, far(d)]))
   return [...dogs].sort((a, b) => (dist.get(a)! - dist.get(b)! || 0) || byEnd(a, b))

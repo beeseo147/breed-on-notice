@@ -1,11 +1,11 @@
 ---
-// 품종 쪽(GenRank가 10편 이상 권한 품종): "다만" 전부, 좋다고 한 말, 질문별 권한 답 수, 그 품종으로 기록된 개. 전부 첫 HTML에 있다.
+// 품종 쪽(GenRank가 10편 이상 권한 품종): 주의점 주제 전부, 좋다고 한 말, 질문별 권한 답 수, 그 품종으로 기록된 개. 전부 첫 HTML에 있다.
 import { readFileSync } from 'node:fs'
 import Base from '../../layouts/Base.astro'
 import data from '../../data/site.json'
 import type { Breed, DogsFile, TalkLine } from '../../lib/types.ts'
 import { pageMeta } from '../../lib/seo.ts'
-import { askText, countLine, dogRow, href, josa, orderDogs, pageBreeds, quote, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, today, siteOf } from '../../lib/render.ts'
+import { askText, countLine, dogRow, foundLine, href, josa, mixNote, num, orderDogs, pageBreeds, quote, recNoun, recWhile, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, today, siteOf } from '../../lib/render.ts'
 
 export function getStaticPaths() {
   return pageBreeds(siteOf(data)).map(breed => ({ params: { key: breed.key }, props: { breed } }))
@@ -23,6 +23,9 @@ const buts = saidCaveats(talk)
 // 새 주의 것부터, 그 안에서는 짧은 것부터
 const newest = (lines: TalkLine[], n: number) => [...lines].sort((a, b) => b.week.localeCompare(a.week) || a.text.length - b.text.length).slice(0, n)
 const praise = newest(talk.praise, 8)
+// 주제마다 찾은 구절의 수(자료가 주면). 없으면 줄 수로 적는다
+const phrasesOf = (c: (typeof buts)[number]) => (c as { phrases?: number }).phrases
+const note = mixNote(talk)
 
 const dogs = orderDogs(file.dogs.filter(d => d.breed === breed.key), file.shelters, null)
 // 믹스견은 수천 마리다. 첫 HTML에는 100마리까지 싣고 나머지는 첫 화면의 결과(더 보기)로 잇는다
@@ -35,23 +38,24 @@ const sidos = Object.entries(Object.groupBy(dogs, d => sidoOf(d.org))).map(([sid
 const actual = [
   kgs.length && `기록된 체중 ${range(kgs, 'kg')}`,
   borns.length && `${range(borns, '년생')}`,
-  sidos.length && `많이 있는 곳: ${sidos.map(([sido, n]) => `${sido} ${n}마리`).join(', ')}`,
+  sidos.length && `많이 있는 곳: ${sidos.map(([sido, n]) => `${sido} ${num(n)}마리`).join(', ')}`,
 ].filter(Boolean).join(' · ')
 ---
 <Base meta={pageMeta('breed', site, breed.key, dogs.length)}>
   <h1 class="title">{ko}</h1>
   <p class="slip-count">{countLine(talk)}</p>
+  {note && <p class="small" set:html={note} />}
   <p class="small soft" set:html={sourceLine(site.fact.week)} />
 
   <section class="sec" aria-labelledby="but-h">
-    <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} 권하며 붙인 “다만” {buts.length}가지</h2>
-    {buts.length === 0 && <p class="mt-8">권한 답 {talk.recAnswers}편 가운데 주의점을 붙인 답을 찾지 못했습니다.</p>}
-    {buts.length > 0 && <p class="small soft mt-8">많이 말해진 것부터. “권한 답 N편 중 M편”은 {ko}{josa(ko, '을', '를')} 권한 답 가운데 그 주의점을 말한 답의 수입니다.</p>}
+    <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} {recWhile(talk)} 붙인 “다만” {buts.length}가지</h2>
+    {buts.length === 0 && <p class="mt-8">{recNoun(talk)} {num(talk.recAnswers)}편 가운데 주의점을 붙인 답을 찾지 못했습니다.</p>}
+    {buts.length > 0 && <p class="small soft mt-8">많이 말해진 것부터. “{recNoun(talk)} N편 중 M편”은 {ko}{josa(ko, '을', '를')} {recNoun(talk)} 가운데 그 주의점을 말한 답의 수입니다.</p>}
     {buts.map(c => (
       <div class="but mt-16">
-        <p><span class="but-topic">{c.topic}</span> <span class="small soft">권한 답 {talk.recAnswers}편 중 {c.said}편{talk.newThisWeek.includes(c.topic) && ' · 4주 안에서 이번 주에 처음 나옴'}</span></p>
+        <p><span class="but-topic">{c.topic}</span> <span class="small soft">{recNoun(talk)} {num(talk.recAnswers)}편 중 {num(c.said)}편{talk.newThisWeek.includes(c.topic) && ' · 4주 안에서 이번 주에 처음 나옴'}</span></p>
         {newest(c.lines, 3).map(l => <p class="said-text mt-8" set:html={quote(l, site.questions)} />)}
-        {c.lines.length > 3 && <p class="small soft mt-8">이 주의점을 말한 줄이 {c.lines.length - 3}줄 더 있습니다.</p>}
+        {c.lines.length > 3 && <p class="small soft mt-8">{foundLine(c.said, phrasesOf(c) ?? c.lines.length, 3, phrasesOf(c) !== undefined)}</p>}
       </div>
     ))}
     {buts.length > 0 && <button class="btn mt-16" type="button" data-copy={askText(ko, buts.slice(0, 4).map(c => c.topic))}>분양처·보호소에 물을 말로 복사</button>}
@@ -59,14 +63,14 @@ const actual = [
 
   {praise.length > 0 && (
     <section class="sec" aria-labelledby="praise-h">
-      <h2 class="sec-h" id="praise-h">AI가 {ko}{josa(ko, '을', '를')} 권하며 한 말</h2>
-      <p class="small soft mt-8">주의점이 붙지 않은 줄 {talk.praise.length}줄 가운데 {praise.length}줄(새 측정 주부터).</p>
+      <h2 class="sec-h" id="praise-h">AI가 {ko}{josa(ko, '을', '를')} {recWhile(talk)} 한 말</h2>
+      <p class="small soft mt-8">주의점이 붙지 않은 줄 {talk.praise.length > praise.length ? `${num(talk.praise.length)}줄 가운데 ${praise.length}줄` : `${praise.length}줄`}(새 측정 주부터).</p>
       {praise.map(l => <p class="said" set:html={quote(l, site.questions)} />)}
     </section>
   )}
 
   <section class="sec" aria-labelledby="q-h">
-    <h2 class="sec-h" id="q-h">질문별 권한 답 수</h2>
+    <h2 class="sec-h" id="q-h">질문별 {recNoun(talk)} 수</h2>
     <ul class="rows mt-8">
       {talk.byQuestion.map(q => (
         <li><a href={q.url} target="_blank" rel="noopener">{q.text}</a> <span class="small soft">답 {q.answers}편 중 {q.rec}편</span></li>
@@ -75,12 +79,12 @@ const actual = [
   </section>
 
   <section class="sec" aria-labelledby="dogs-h">
-    <h2 class="sec-h" id="dogs-h">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 개 {dogs.length}마리</h2>
-    <p class="small mt-8">공고 중 {count('notice')}마리, 공고가 끝나 보호 중 {count('protect')}마리{actual && ` · ${actual}`}</p>
-    <p class="small soft">바로 문의할 수 있는 개부터(공고 종료일이 이른 순). 공고가 끝나면 입양을 문의할 수 있습니다. 사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
+    <h2 class="sec-h" id="dogs-h">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 개 {num(dogs.length)}마리</h2>
+    {dogs.length > 0 && <p class="small mt-8">공고 중 {num(count('notice'))}마리, 공고가 끝나 보호 중 {num(count('protect'))}마리{actual && ` · ${actual}`}</p>}
+    <p class="small soft">{dogs.length > 0 && '바로 문의할 수 있는 개부터(공고 종료일이 이른 순). 공고가 끝나면 입양을 문의할 수 있습니다. '}사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
     {dogs.length === 0 && <p class="mt-8">오늘은 {ko}{josa(ko, '으로', '로')} 기록된 개가 없습니다.</p>}
     <ul class="dogs" set:html={dogs.slice(0, SHOWN).map(d => dogRow(d, file.shelters[d.shelter], { day, photos })).join('')} />
-    {dogs.length > SHOWN && <p class="small mt-8">공고 종료일이 이른 {SHOWN}마리까지 실었습니다. 나머지 {dogs.length - SHOWN}마리는 아래 단추로 이어서 볼 수 있습니다.</p>}
-    <p class="mt-16"><a class="btn" href={`${base}?b=${encodeURIComponent(breed.key)}`}>{breed.key === 'mix' ? '믹스견으로 기록된 개 이어서 보기' : `${ko}${josa(ko, '을', '를')} 닮은 개까지 보기`}</a></p>
+    {dogs.length > SHOWN && <p class="small mt-8">공고 종료일이 이른 {SHOWN}마리까지 실었습니다. 나머지 {num(dogs.length - SHOWN)}마리는 첫 화면에서 볼 수 있습니다(처음부터 여섯 마리씩 나옵니다).</p>}
+    <p class="mt-16"><a class="btn" href={`${base}?b=${encodeURIComponent(breed.key)}`}>{breed.key === 'mix' ? '첫 화면에서 처음부터 보기' : `${ko}${josa(ko, '을', '를')} 닮은 개까지 보기`}</a></p>
   </section>
 </Base>
