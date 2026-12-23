@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pickSample } from '../scripts/build-data.ts'
-import { noticeUrl, today, type HeadsFile } from '../src/lib/render.ts'
+import { mapUrl, noticeUrl, today, type HeadsFile } from '../src/lib/render.ts'
 import { KEY_PATTERN } from '../src/lib/secrets.ts'
 import type { BreedTalk, DogsFile } from '../src/lib/types.ts'
 
@@ -63,6 +63,20 @@ test('품종 쪽: 10편 이상 권한 품종마다 한 장, 그날 기록된 마
   }
   const titles = files(/\.html$/).map(f => titleOf(read(f)))
   assert.ok(!titles.includes('') && new Set(titles).size === titles.length, '쪽마다 제목이 달라야 한다')
+})
+
+test('걸 수 없는 전화와 (0, 0) 길찾기가 없다, 쓰이지 않는 실행기 사본을 싣지 않는다', { skip }, () => {
+  for (const f of files(/\.html$/)) {
+    const html = read(f)
+    assert.ok(!/href="tel:(?!\+?\d)/.test(html), `${f}: 번호 없는 tel:`)
+    assert.ok(!/map\.kakao\.com[^"]*,0,0"/.test(html), `${f}: (0, 0) 길찾기`)
+  }
+  // 첫 화면의 결과는 브라우저가 dogs.json으로 그리므로 자료도 본다
+  for (const s of Object.values(dogsFile().shelters)) {
+    assert.ok(s.tel === null || s.tel.replace(/\D/g, '').length >= 8, `${s.id}: 전화`)
+    assert.ok(!mapUrl(s).endsWith(',0,0'), `${s.id}: 좌표`)
+  }
+  assert.deepEqual(files(/\.wasm$/), [])
 })
 
 // 배포 주소를 주고 낸 빌드에서만 본다. 빌드와 검사에 같은 SITE_URL, BASE_PATH를 준다.
