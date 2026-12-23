@@ -68,11 +68,12 @@ export function statusText(dog: Pick<Dog, 'state' | 'end'>, day: string): string
   return left > 0 ? `공고 ${left}일 남음` : left === 0 ? '공고 오늘까지' : '공고 종료일이 지났습니다. 보호소에 확인하세요'
 }
 
-/** 개 한 줄의 상태: 짧은 꼬리표와 그 옆의 날짜. 뜻풀이(statusNote)는 목록 위에 한 번만 적는다 */
+/** 개 한 줄(공고 쪽지)의 맨 위: 상태 도장의 글과 공고 줄. 뜻풀이(statusNote)는 목록 위에 한 번만 적는다 */
 export function statusTag(dog: Pick<Dog, 'state' | 'end'>, day: string): [string, string] {
   if (dog.state === 'protect') return ['보호 중', `공고 ${md(dog.end)} 끝남`]
   const left = days(day, dog.end)
-  return left > 0 ? [`공고 ${left}일 남음`, `${md(dog.end)}까지`] : left === 0 ? ['공고 오늘까지', `${md(dog.end)}까지`] : ['공고 종료일 지남', '보호소에 확인하세요']
+  const until = `공고 ${md(dog.end)}까지`
+  return left > 0 ? [`공고 ${left}일 남음`, until] : left === 0 ? ['공고 오늘까지', until] : ['공고 종료일 지남', `${until} · 보호소에 확인하세요`]
 }
 /** 꼬리표 "보호 중"의 뜻. 보호 중이어도 입양이 정해졌을 수 있어 "가능"이라고 하지 않는다 */
 export const statusNote = '“보호 중”은 공고가 끝난 개입니다. 입양은 보호소에 문의하세요.'
@@ -102,7 +103,17 @@ export type RowOpts = {
   mine?: string
   /** 가까운 순으로 늘어놓았는데 이 보호소의 좌표가 없다("거리 모름"이라고 적는다) */
   lost?: boolean
+  /** 목록의 맨 앞 한 마리: 사진을 크게 보인다 */
+  big?: boolean
 }
+
+/** 공유할 글: 어느 지역 보호소의 어떤 개이고 공고가 언제까지인지. 사진은 공유하지 않는다 */
+export const shareText = (dog: Pick<Dog, 'org' | 'kind' | 'state' | 'end'>, day: string) => `${dog.org} 보호소의 ${dog.kind}, ${statusTag(dog, day)[1].split(' · ')[0]}`
+
+/** 개 한 마리에 바로 할 수 있는 일: 보호소 전화(번호가 없으면 그 사실)와 기억해 두기. 개 한 줄과 첫 화면의 견본이 같이 쓴다 */
+export const dogActs = (dog: Pick<Dog, 'id' | 'kind' | 'org'>, shelter: Shelter | undefined, kept = false) =>
+  (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}">보호소 전화</a>` : `<span class="small soft">전화는 공고 원문에서 확인</span>`)
+  + `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${kept ? 'true' : 'false'}">${kept ? '기억해 둠' : '기억해 두기'}</button>`
 
 /** 이 개에 대해 보호소에 물을 말. 유기번호와 보호소 이름을 적어 어느 개인지 바로 알 수 있게 한다 */
 export function askDog(dog: Dog, shelter: Shelter | undefined): string {
@@ -131,21 +142,21 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     shelter.closedDays && (shelter.closedDays.includes('무휴') ? shelter.closedDays : `휴무 ${shelter.closedDays.replaceAll('+', ', ')}`),
   ].filter(Boolean).join(' · ')
   const calendar = dog.state === 'notice'
-  return `<li class="dog${o.mine ? ' dog-pair' : ''}" data-id="${esc(dog.id)}">`
-    + `<div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
+  // 공고 쪽지: 맨 위에 공고 줄과 상태 도장, 본문, 절취선(dog-cut) 아래에 단추
+  return `<li class="dog${o.big ? ' dog-big' : ''}${o.mine ? ' dog-pair' : ''}" data-id="${esc(dog.id)}">`
+    + `<p class="dog-top small"><span>${when}</span><span class="tag">${tag}</span></p>`
+    + `<div class="dog-body"><div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
     + `<div class="dog-tx"><p class="dog-name">${out(notice)}>${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
-    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p>`
-    + `<p class="dog-st small"><span class="tag">${tag}</span> ${when}</p></div>`
-    + `<div class="dog-act btn-row">`
-    + (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}">보호소 전화</a>` : `<span class="small soft">전화는 공고 원문에서 확인</span>`)
-    + `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${o.kept ? 'true' : 'false'}">${o.kept ? '기억해 둠' : '기억해 두기'}</button></div>`
-    + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '물을 말', '특징'].filter(Boolean).join(' · ')}</summary>`
+    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p></div></div>`
+    + `<div class="dog-cut"><div class="dog-act btn-row">${dogActs(dog, shelter, o.kept)}</div>`
+    + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '물을 말', '공유', '특징'].filter(Boolean).join(' · ')}</summary>`
     + (more ? `<p class="small">${esc(more)}</p>` : '')
     + (place ? `<p class="small">${esc(place)}</p>` : '')
     + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')}>길찾기</a>` : ''}`
     + (calendar ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고가 끝나는 날 다시 확인을 달력에</button>` : '')
     + `<button class="btn" type="button" data-copy="${esc(askDog(dog, shelter))}">이 개에 대해 물을 말 복사</button>`
-    + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></li>`
+    + `<button class="btn" type="button" data-share="${esc(shareText(dog, o.day))}" data-b="${esc(dog.breed ?? '')}">공유</button>`
+    + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></div></li>`
 }
 
 /** 다시 왔을 때 맨 위의 한 줄: 기억해 둔 개의 지금 상태 */
@@ -178,10 +189,12 @@ export const recNoun = (t: Pick<BreedTalk, 'breed'>) => (picked(t) ? '꼽은 답
 export const recWhile = (t: Pick<BreedTalk, 'breed'>) => (picked(t) ? '꼽으며' : '권하며')
 /** 권한 답의 수. "AI N곳이", "답 N편 중 M편"으로 적는다 */
 export const countLine = (t: BreedTalk) => `AI ${t.models}곳이 4주 동안 답 ${num(t.answers)}편 중 ${num(t.recAnswers)}편에서 ${picked(t) ? '꼽음' : '권함'}`
+/** 그 품종을 가장 많이 권한 질문(권한 답이 없으면 없다). 품종 표의 답 수를 그 질문의 GenRank 원본에 잇는다 */
+export const topQuestion = (t: BreedTalk): BreedTalk['byQuestion'][number] | undefined => [...t.byQuestion].sort((a, b) => b.rec - a.rec).find(q => q.rec > 0)
 /** 믹스견의 머리에만: 꼽은 답이 어느 질문에 몰려 있는지 한 줄(질문 글은 원본 링크) */
 export function mixNote(t: BreedTalk): string {
-  const top = [...t.byQuestion].sort((a, b) => b.rec - a.rec)[0]
-  return picked(t) && top?.rec ? `${num(t.recAnswers)}편 가운데 ${num(top.rec)}편은 ‘${out(top.url, 'tap')}>${esc(top.text)}</a>’에 대한 답입니다.` : ''
+  const top = topQuestion(t)
+  return picked(t) && top ? `${num(t.recAnswers)}편 가운데 ${num(top.rec)}편은 ‘${out(top.url, 'tap')}>${esc(top.text)}</a>’에 대한 답입니다.` : ''
 }
 /** 주의점을 찾은 수. 답과 구절은 단위가 다르다. phrases는 자료가 구절 수를 주었는가(없으면 줄 수로 적는다). 다 실었으면 적지 않는다 */
 export function foundLine(said: number, count: number, shown: number, phrases: boolean): string {
@@ -222,6 +235,29 @@ export function askText(ko: string, topics: Topic[]): string {
     .map((line, i) => (i ? `${i}. ${line}` : line)).join('\n')
 }
 
+/** "권한 답 143편 중 47편": 주의점을 말한 답의 수. 강조는 형광 면 하나로 한다 */
+export const saidMark = (t: BreedTalk, said: number) => `<mark class="hl small">${recNoun(t)} ${num(t.recAnswers)}편 중 ${num(said)}편</mark>`
+
+/** 품종 쪽이 있는 품종을 답에 많이 나온 순으로(같으면 가나다순) */
+export const topBreeds = (site: SiteData): Breed[] =>
+  pageBreeds(site).sort((a, b) => site.talk[b.key].recAnswers - site.talk[a.key].recAnswers || a.ko.localeCompare(b.ko, 'ko'))
+/** 첫 화면의 품종 칩: 이름과 AI가 권한 답의 수. 스크립트가 없으면 품종 쪽으로 가는 링크다. 고른 칩에는 형광 면과 "고름"을 보인다 */
+export const breedChips = (site: SiteData, base: string): string => topBreeds(site).map(b =>
+  `<a class="chip" href="${esc(href(base, `breed/${b.key}/`))}" data-pick="${esc(b.key)}"><span class="chip-box"><b>${esc(b.ko)}</b> <span class="small">${num(site.talk[b.key].recAnswers)}편</span><span class="chip-on small"> · 고름</span></span></a>`).join('')
+/** 칩에 없는 나머지 품종(가나다순). [다른 품종]의 목록에 싣는다 */
+export function otherBreeds(site: SiteData): string {
+  const top = new Set(pageBreeds(site))
+  return site.breeds.filter(b => !top.has(b)).sort((a, b) => a.ko.localeCompare(b.ko, 'ko')).map(b => {
+    const rec = site.talk[b.key]?.recAnswers ?? 0
+    return `<li data-name="${esc(b.ko)}"><button class="btn pick-row" type="button" data-pick="${esc(b.key)}">${esc(b.ko)}${rec ? ` <span class="small soft">${num(rec)}편</span>` : ''}</button></li>`
+  }).join('')
+}
+/** 빈 결과: 왜 비었는지(why는 이스케이프한 글)와 바로 갈 곳 */
+export const emptyGroup = (why: string, mix: boolean) => `<p class="mt-8">${why}</p><div class="btn-row mt-8">`
+  + (mix ? `<button class="btn" type="button" data-pick="mix">믹스견 보기</button>` : '') + `<button class="btn" type="button" data-other>다른 품종 고르기</button></div>`
+/** 화면 아래 막대의 글 */
+export const savedLabel = (n: number) => `기억해 둔 개 ${num(n)}마리`
+
 export type HeadOpts = {
   questions: Questions
   /** 가장 새 측정 주 */
@@ -249,9 +285,9 @@ export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts):
   const note = mixNote(talk)
   return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p>${note ? `<p class="small">${note}</p>` : ''}<p class="small soft">${sourceLine(o.week)}</p>`
     + (praise ? `<p class="said">${quote(praise, o.questions)}</p>` : '')
-    + (buts.length ? `<p class="but-h">다만</p>` : '')
-    + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> <span class="small soft">${recNoun(talk)} ${num(talk.recAnswers)}편 중 ${num(c.said)}편`
-      + `${talk.newThisWeek.includes(c.topic) ? ' · 4주 안에서 이번 주에 처음 나옴' : ''}</span></p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
+    + (buts.length ? `<p class="but-h"><span class="tag">다만</span></p>` : '')
+    + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> ${saidMark(talk, c.said)}`
+      + `${talk.newThisWeek.includes(c.topic) ? '<span class="small soft"> · 4주 안에서 이번 주에 처음 나옴</span>' : ''}</p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
     + `<button class="btn" type="button" data-copy="${esc(askText(ko, buts.map(c => c.topic)))}">분양처·보호소에 물을 말로 복사</button>`
     + (o.more ? `<p class="small mt-8"><a class="tap" href="${esc(o.more)}">${esc(ko)}의 주의점 주제 전부와 질문별 수 보기</a></p>` : '')
     + `</div>`

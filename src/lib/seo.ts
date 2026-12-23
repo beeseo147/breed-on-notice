@@ -5,8 +5,10 @@ import { countLine, josa, num, recNoun, recWhile, saidCaveats } from './render.t
 export const NAME = '그 품종은 공고 중'
 /** 부제 */
 export const SUB = 'AI가 권한 그 품종, 오늘 보호소에서는'
-/** 하는 일 한 줄 */
-export const ONE_LINE = '강아지 사진 한 장을 고르면, AI가 그 품종을 권하며 붙인 “다만”과 오늘 보호소에 있는 닮은 개를 사진과 나란히 보여 줍니다.'
+/** 누가 언제 여는가 */
+export const WHO = '강아지를 처음 키우려는 분이 품종을 정하기 전에 엽니다.'
+/** 하는 일 한 줄(누가 언제 여는지를 앞에 둔다) */
+export const ONE_LINE = `${WHO} 사진 한 장으로 AI가 그 품종에 붙인 “다만”과 오늘 보호소의 닮은 개를 나란히 봅니다.`
 
 /** noindex: 검색에 내지 않는 쪽(404). path와 og는 base 아래의 경로 */
 export type PageMeta = { title: string; description: string; path: string; og: string; noindex?: boolean }

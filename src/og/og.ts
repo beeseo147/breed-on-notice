@@ -4,9 +4,8 @@ import { createRequire } from 'node:module'
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 
-const PAPER = '#f2eee3'
-const INK = '#1d1c1a'
-const STAMP = '#a82a1e'
+const PAPER = '#f4f5f0'
+const INK = '#171a18'
 
 const require = createRequire(import.meta.url)
 const font = (name: string, weight: 400 | 700, file: string) =>
@@ -33,7 +32,7 @@ export async function ogPng(o: OgInput): Promise<Buffer> {
     box(
       { flex: 1, flexDirection: 'column', justifyContent: 'space-between', margin: 36, padding: '36px 48px', border: `3px solid ${INK}`, borderTopWidth: 10 },
       box({ alignItems: 'center', fontSize: 30 },
-        box({ padding: '2px 12px', marginRight: 20, border: `4px solid ${STAMP}`, color: STAMP, fontFamily: 'Gowun Batang', fontWeight: 700 }, '공고'),
+        box({ padding: '2px 12px', marginRight: 20, border: `4px solid ${INK}`, fontFamily: 'Gowun Batang', fontWeight: 700 }, '공고'),
         box({}, o.over)),
       box({ fontFamily: 'Gowun Batang', fontWeight: 700, fontSize: size, lineHeight: 1.25, wordBreak: 'keep-all' }, o.title),
       box({ flexDirection: 'column', fontSize: 30, lineHeight: 1.45 },

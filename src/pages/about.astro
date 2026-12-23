@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { DogsFile, ModelFile } from '../lib/types.ts'
-import { answersOf, pageMeta } from '../lib/seo.ts'
+import { answersOf, pageMeta, WHO } from '../lib/seo.ts'
 import { BUT_MIN, GENRANK, headCaveats, md, num, pageBreeds, pickLine, quote, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf } from '../lib/render.ts'
 import { caution, negatedCaution, negative, rules } from '../lib/talk.ts'
 
@@ -27,7 +27,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
 ---
 <Base meta={pageMeta('about', site)}>
   <h1 class="title">자료와 재는 법</h1>
-  <p class="sub">이 화면의 수와 문장이 어디서 왔고, 어디까지 믿을 수 있는지 적습니다.</p>
+  <p class="sub">{WHO} 이 화면의 수와 문장이 어디서 왔고, 어디까지 믿을 수 있는지 적습니다.</p>
 
   <section class="sec prose" aria-labelledby="a-data">
     <h2 class="sec-h" id="a-data">자료 둘</h2>

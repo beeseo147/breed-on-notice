@@ -1,7 +1,7 @@
-// 화면의 스크립트. 모든 쪽: 기억해 두기, 달력, 물을 말 복사, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
+// 화면의 스크립트. 모든 쪽: 기억해 두기와 아래 막대, 달력, 물을 말 복사, 공유, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
 import { rankDogs } from '../lib/likeness.ts'
 import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
-import { centers, dogRow, esc, firstPick, freshLines, groupDogs, josa, keptLine, moreLabel, num, orderDogs, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
+import { centers, dogRow, emptyGroup, esc, firstPick, freshLines, groupDogs, josa, keptLine, moreLabel, num, orderDogs, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
 import { recheckIcs } from './ics.ts'
 import { newSince, pickAfterPhoto, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
 
@@ -60,6 +60,24 @@ function syncKept(id: string) {
 }
 for (const k of saved.kept) syncKept(k.id)
 
+// ── 기억해 둔 개로 가는 막대(한 마리라도 있으면 화면 아래에)와 그 목록
+const savedBar = $('saved-bar'), savedCount = $('saved-count'), savedDialog = $<HTMLDialogElement>('saved-dialog'), savedList = $('saved-list')
+function syncBar() {
+  if (!savedBar || !savedCount) return
+  const n = saved.kept.length
+  savedBar.hidden = !n
+  document.body.classList.toggle('has-bar', n > 0)
+  if (n) savedCount.textContent = savedLabel(n)
+}
+syncBar()
+/** 목록과 지금 상태. 자료를 받지 못하면 이름만 낸다 */
+async function openSaved() {
+  if (!savedDialog || !savedList) return
+  const byId = await getData().then(([file]) => new Map(file.dogs.map(d => [d.id, d])), () => null)
+  savedList.innerHTML = saved.kept.map(k => `<li><span>${byId ? keptLine(k, byId.get(k.id), day) : `${esc(k.kind)}(${esc(k.org)}): 지금 상태를 불러오지 못했습니다`}</span>${keepButton(k, true)}</li>`).join('')
+  savedDialog.showModal()
+}
+
 function download(name: string, text: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
@@ -87,12 +105,20 @@ function copy(el: HTMLElement) {
 }
 
 document.addEventListener('click', e => {
-  const el = (e.target as Element).closest<HTMLElement>('[data-keep],[data-ics],[data-copy]')
+  const el = (e.target as Element).closest<HTMLElement>('[data-keep],[data-ics],[data-copy],[data-share],[data-saved],[data-close]')
   if (!el) return
   const d = el.dataset
   if (d.keep) {
     save(toggleKept(saved, { id: d.keep, kind: d.kind ?? '', org: d.org ?? '' }))
     syncKept(d.keep)
+    syncBar()
+  } else if ('saved' in d) void openSaved()
+  else if ('close' in d) el.closest('dialog')?.close()
+  else if (d.share && !d.copy) {
+    // 공유하는 것은 이 사이트의 그 품종 결과 주소와 글 한 줄이다(사진 파일은 보내지 않는다). 기기 공유 창이 없으면 글과 주소를 복사한다
+    const url = new URL(base + (d.b ? `?b=${encodeURIComponent(d.b)}` : ''), location.href).href
+    if (navigator.share) navigator.share({ title: document.title, text: d.share, url }).catch(() => { /* 공유 창을 닫은 것 */ })
+    else { d.copy = `${d.share}\n${url}`; copy(el) }
   } else if (d.ics) {
     download(`gonggo-${d.ics}.ics`, recheckIcs({ id: d.ics, kind: d.kind ?? '', org: d.org ?? '', end: d.end ?? day }, day))
     el.textContent = '달력 파일을 내려받았습니다'
@@ -100,7 +126,7 @@ document.addEventListener('click', e => {
 })
 
 // ── 첫 화면
-function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select: HTMLSelectElement, status: HTMLElement, bar: HTMLProgressElement, result: HTMLElement, again: HTMLElement) {
+function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: HTMLElement, dialog: HTMLDialogElement, status: HTMLElement, bar: HTMLProgressElement, result: HTMLElement, again: HTMLElement) {
   const PAGE = 6
   /** 내 사진의 점수와 주소(지난번 결과를 다시 볼 때는 사진이 없다) */
   let mine: { like: [string, number][]; url: string | null } | null = null
@@ -119,7 +145,22 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
     if (percent !== undefined) bar.value = percent
   }
   const located = (d: Dog) => { const s = shelters[d.shelter]; return !!s && s.lat !== null && s.lng !== null }
-  const rows = (dogs: Dog[]) => dogs.map(d => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: mine?.url ?? undefined, lost: !!region && !located(d) })).join('')
+  /** big: 맨 앞의 한 마리를 크게 보인다 */
+  const rows = (dogs: Dog[], big = false) => dogs.map((d, i) => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: mine?.url ?? undefined, lost: !!region && !located(d), big: big && i === 0 })).join('')
+  /** 고른 품종의 칩에 형광 면과 "고름"을 보인다. 칩에 없는 품종이면 [다른 품종]에 그 이름을 적는다 */
+  function markPicked(ko: string) {
+    let onChip = false
+    for (const c of chips.querySelectorAll<HTMLElement>('[data-pick]')) {
+      const on = c.dataset.pick === picked
+      onChip ||= on
+      if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current')
+    }
+    const other = chips.querySelector<HTMLElement>('[data-other]'), name = $('other-on')
+    if (other && name) {
+      if (onChip) other.removeAttribute('aria-current'); else other.setAttribute('aria-current', 'true')
+      name.textContent = onChip ? '' : ` · ${ko} 고름`
+    }
+  }
   const moreButton = (i: number, shown: number) => (lists[i].length > shown
     ? `<button class="btn mt-8" type="button" data-more="${i}" data-shown="${shown}">${moreLabel(lists[i].length, shown, 2 * PAGE)}</button>` : '')
   /** 고른 품종과 사진으로 개 묶음 둘을 낸다. 품종만 골랐으면 그 품종 하나에 점수 1을 준 묶음으로 견준다 */
@@ -142,10 +183,12 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
     lists = [orderDogs(g.recorded, shelters, region || null, center), region ? orderDogs(g.alike, shelters, region, center) : g.alike]
 
     const near = region && `${esc(region)} 보호소들의 가운데에서 가까운 순`
-    // 개가 없는 묶음에는 순서를 말하는 줄을 내지 않는다
+    // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 가장 닮은 개, 품종만 골랐으면 기록된 첫 개
+    const featured = mine ? (lists[1].length ? 1 : 0) : (lists[0].length ? 0 : 1)
+    // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
     const group = (i: number, title: string, note: string, empty: string) => `<section class="grp"><h3 class="grp-h">${title}</h3>`
-      + (lists[i].length ? `<p class="small soft">${note}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE))}</ul>${moreButton(i, PAGE)}` : `<p class="mt-8">${empty}</p>`) + `</section>`
-    const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}</button>`
+      + (lists[i].length ? `<p class="small soft">${note}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(empty, picked !== 'mix')) + `</section>`
+    const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
 
     result.innerHTML = (mine ? `<div class="guess">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="96" height="96">` : ''}`
       + `<p class="mt-8">폰이 보기에는 이 셋에 가깝습니다. <span class="small soft">단정하지 않습니다. 아니면 바꿔 주세요.</span></p><div class="btn-row">`
@@ -157,23 +200,23 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
       + `<span class="small soft">고르면 가까운 순 · 위치 권한은 묻지 않습니다</span></p>`
       + `<p class="small soft">${statusNote}</p>`
       + (picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${num(lists[0].length)}마리`,
-        near ? `${near} · 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤` : '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)', `오늘은 ${ko}${josa(head.ko, '으로', '로')} 기록된 개가 없습니다.`))
+        near ? `${near} · 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤` : '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 개가 없습니다.`))
       + (picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
         // 사진 점수의 후보가 아닌 품종은 견줄 점수가 없다. "닮은 개가 없다"고 하지 않는다
         : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(영어 이름을 자동으로 찾지 못했거나 공고가 10마리 미만).</p>`
         : group(1, `${mine ? '내 사진을' : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
-          `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, '오늘은 닮은 개가 없습니다.'))
+          `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, `오늘 받은 공고 가운데 닮음 점수가 ${heads.likeMin} 이상인 개가 없습니다.`))
       + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
     result.hidden = false
     const sample = $('sample')
     if (sample) sample.hidden = true
-    select.value = picked
+    markPicked(head.ko)
     say('')
     if (move) {
+      // 움직임은 이것 하나다. 움직임 줄이기 설정이면 바로 옮긴다
       result.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-      // 자판으로 품종 목록을 넘겨 보는 중이면 초점을 뺏지 않는다(넘길 때마다 결과가 바뀐다)
       const title = result.querySelector<HTMLElement>('.slip-name')
-      if (title && !select.matches(':focus-visible')) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
+      if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
     }
     history.replaceState(null, '', `?b=${encodeURIComponent(picked)}`)
     save({ ...saved, region, last: { breed: picked, like: mine?.like ?? null, at: file.fetchedAt, week: heads.week, seen: [...g.recorded, ...g.alike].map(d => d.id) } })
@@ -195,7 +238,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
       const lines = freshLines(head.ko, last.like !== null, last.breed === 'mix' && last.like ? null : newSince(last, g.recorded, file.fetchedAt), newSince(last, g.alike, file.fetchedAt))
       if (lines.length) html += `<p class="mt-8">${lines.join(' · ')} <span class="small soft">지난번 자료 ${stamp(last.at)}</span></p>`
       if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 4주 안에서 이번 주에 처음 나온 “다만”: ${esc(head.fresh.join(', '))}</p>`
-      html += `<p class="small soft mt-8">지난번에 본 품종: ${esc(head.ko)}</p><button class="btn" type="button" data-again>${esc(head.ko)} 결과 다시 보기</button>`
+      html += `<button class="btn" type="button" data-again>지난번에 본 ${esc(head.ko)} 결과 다시 보기</button>`
     }
     again.innerHTML = `<div class="again">${html}</div>`
     again.hidden = false
@@ -226,7 +269,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
         return
       }
       say('사진 읽기에 실패했습니다(모델을 받지 못했거나 이 기기에서 돌리지 못했습니다). 아래에서 품종을 골라 주세요.')
-      select.focus()
+      chips.querySelector<HTMLElement>('[data-pick]')?.focus()
     } finally { image.close() }
   }
 
@@ -236,7 +279,14 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
     fileInput.value = ''   // 같은 사진을 다시 골라도 change가 나게
     if (file) void onPhoto(file)
   })
-  select.addEventListener('change', () => { if (select.value) { picks++; picked = select.value; void show() } })
+  // [다른 품종]의 목록: 이름으로 거른다
+  const search = $<HTMLInputElement>('breed-search'), none = $('breed-none')
+  search?.addEventListener('input', () => {
+    const q = search.value.trim()
+    let found = 0
+    for (const li of dialog.querySelectorAll<HTMLElement>('#breed-list li')) { li.hidden = !(li.dataset.name ?? '').includes(q); found += Number(!li.hidden) }
+    if (none) none.hidden = found > 0
+  })
   result.addEventListener('change', e => {
     if ((e.target as HTMLElement).id !== 'region') return
     region = (e.target as HTMLSelectElement).value
@@ -247,15 +297,19 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
     if (!el) return
     const d = el.dataset
     if ('reload' in d) location.reload()   // 쪽을 다시 열면 다른 방식(WASM)으로 올린다
-    else if (d.pick) { picks++; picked = d.pick; void show() }
+    else if (d.pick) {
+      e.preventDefault()   // 칩은 스크립트가 없을 때 품종 쪽으로 가는 링크다
+      if (dialog.open) dialog.close()
+      picks++; picked = d.pick; void show()
+    }
     else if (d.more) {
       const i = Number(d.more), shown = Number(d.shown), list = result.querySelector(`[data-list="${i}"]`)!
       list.insertAdjacentHTML('beforeend', rows(lists[i].slice(shown, shown + 2 * PAGE)))
       list.children[shown]?.querySelector('a')?.focus()   // 단추가 사라지므로 새로 나온 첫 줄로 초점을 옮긴다
       el.outerHTML = moreButton(i, shown + 2 * PAGE)
     } else if ('other' in d) {
-      select.scrollIntoView({ block: 'center' })
-      select.focus()
+      dialog.showModal()
+      search?.focus()
     } else if (saved.last) {
       picks++
       picked = saved.last.breed
@@ -265,7 +319,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
   })
 
   pickPhoto.disabled = false
-  select.disabled = false
+  for (const b of chips.querySelectorAll<HTMLButtonElement>('button')) b.disabled = false
   // 주소에 품종이 있으면(?b=) 그 품종의 결과를 바로 연다. 다시 온 사람의 맨 위 줄을 먼저 만든다(show가 지난번 기록을 바꾼다).
   void showAgain().then(() => {
     const asked = new URLSearchParams(location.search).get('b')
@@ -273,6 +327,6 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
   })
 }
 
-const pickPhoto = $<HTMLButtonElement>('pick-photo'), fileInput = $<HTMLInputElement>('photo-file'), select = $<HTMLSelectElement>('breed-select')
+const pickPhoto = $<HTMLButtonElement>('pick-photo'), fileInput = $<HTMLInputElement>('photo-file'), chips = $('chips'), dialog = $<HTMLDialogElement>('breed-dialog')
 const status = $('status'), bar = $<HTMLProgressElement>('load-bar'), result = $('result'), again = $('again')
-if (pickPhoto && fileInput && select && status && bar && result && again) home(pickPhoto, fileInput, select, status, bar, result, again)
+if (pickPhoto && fileInput && chips && dialog && status && bar && result && again) home(pickPhoto, fileInput, chips, dialog, status, bar, result, again)
