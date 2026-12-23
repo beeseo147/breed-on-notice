@@ -1,0 +1,260 @@
+// 화면의 줄을 글자(HTML)로 만든다. 빌드(첫 HTML)와 브라우저(결과)가 같은 함수를 쓴다. DOM과 Node API를 쓰지 않는다.
+// 자료에서 온 글은 모두 여기서 이스케이프한다.
+import type { Breed, BreedTalk, Dog, Fact, Shelter, SiteData, TalkLine, Topic } from './types.ts'
+
+export const GENRANK = 'https://www.genrank.com/ko-kr/c/animals-dogs'
+export const SHELTER_SOURCE = '국가동물보호정보시스템(농림축산검역본부)'
+export const SHELTER_HOME = 'https://www.animal.go.kr/'
+export const noticeUrl = (id: string) =>
+  `https://www.animal.go.kr/front/awtis/public/publicDtl.do?desertionNo=${encodeURIComponent(id)}&menuNo=1000000055`
+
+/** 사이트 안 주소. base는 `/` 또는 `/저장소 이름/` */
+export const href = (base: string, path: string) => base.replace(/\/?$/, '/') + path
+/** 품종 쪽을 만드는 품종: GenRank가 10편 이상 권한 품종 */
+export const pageBreeds = (site: SiteData): Breed[] => site.breeds.filter(b => (site.talk[b.key]?.recAnswers ?? 0) >= 10)
+
+const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ESC[c])
+/** 바깥으로 나가는 링크. 결과 화면(내 사진)이 사라지지 않게 새 창으로 연다 */
+const out = (url: string, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="${esc(url)}" target="_blank" rel="noopener"`
+
+/** 사실 한 줄: 문장 속의 질문 글을 그 질문의 GenRank 원본으로 잇는다. 문장에 없는 질문은 뒤에 붙인다 */
+export function factHtml(fact: Fact): string {
+  let html = esc(fact.text)
+  const rest: string[] = []
+  for (const l of fact.links) {
+    const a = `${out(l.url)}>${esc(l.label)}</a>`
+    if (html.includes(esc(l.label))) html = html.replace(esc(l.label), () => a)
+    else rest.push(a)
+  }
+  return html + (rest.length ? ` (질문 원본: ${rest.join(', ')})` : '')
+}
+
+/** 끝 글자의 받침으로 조사를 고른다. 한글로 끝나지 않으면 둘 다 적는다 */
+export function josa(word: string, withFinal: string, without: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  if (!(code >= 0 && code <= 11171)) return `${withFinal}(${without})`
+  const final = code % 28
+  return final === 0 || (withFinal === '으로' && final === 8) ? without : withFinal
+}
+
+/** `2026-12-20` → `12월 20일` */
+export const md = (day: string) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`
+/** 한국 시각의 오늘 `YYYY-MM-DD` */
+export const today = (now = Date.now()) => new Date(now + 9 * 36e5).toISOString().slice(0, 10)
+/** 받은 시각(ISO) → `12월 24일 04:12`(한국 시각). 읽지 못하면 받은 글 그대로 */
+export function stamp(iso: string): string {
+  const t = Date.parse(iso)
+  if (Number.isNaN(t)) return iso
+  const kst = new Date(t + 9 * 36e5).toISOString()
+  return `${md(kst.slice(0, 10))} ${kst.slice(11, 16)}`
+}
+const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
+
+/** 공고 종료일은 소유자를 찾는 기간의 끝이다. 끝이나 위험처럼 쓰지 않는다 */
+export function statusText(dog: Pick<Dog, 'state' | 'end'>, day: string): string {
+  if (dog.state === 'protect') return '입양 문의 가능'
+  const left = days(day, dog.end)
+  return left > 0 ? `공고 ${left}일 남음` : left === 0 ? '공고 오늘까지' : '공고 종료일이 지났습니다. 보호소에 확인하세요'
+}
+
+export function dogFacts(dog: Pick<Dog, 'born' | 'puppy' | 'kg' | 'sex'>): string {
+  return [
+    dog.born ? `${dog.born}년생${dog.puppy ? '(60일 미만)' : ''}` : dog.puppy ? '60일 미만' : '',
+    dog.kg ? `${dog.kg}kg` : '',
+    dog.sex === 'M' ? '수컷' : dog.sex === 'F' ? '암컷' : '',
+  ].filter(Boolean).join(' · ')
+}
+
+/** 카카오맵의 공개 링크: 좌표가 있으면 길찾기, 없으면 주소로 찾기 */
+export function mapUrl(s: Pick<Shelter, 'name' | 'addr' | 'lat' | 'lng'>): string {
+  return s.lat !== null && s.lng !== null
+    ? `https://map.kakao.com/link/to/${encodeURIComponent(s.name.replaceAll(',', ' '))},${s.lat},${s.lng}`
+    : `https://map.kakao.com/link/search/${encodeURIComponent(s.addr)}`
+}
+
+export type RowOpts = {
+  /** 오늘(한국 날짜) */
+  day: string
+  /** 보호소 사진을 보일지(SHOW_PHOTOS=0이면 false) */
+  photos: boolean
+  kept?: boolean
+  /** 내 사진의 주소. 있으면 보호소 사진과 나란히 둔다 */
+  mine?: string
+}
+
+/** 개 한 줄. 사진과 이름은 공고 원문으로 간다 */
+export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): string {
+  const notice = noticeUrl(dog.id)
+  const photo = !o.photos ? `${out(notice, 'ph ph-none')}>공고 원문에서 사진 보기</a>`
+    : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}" width="96" height="96" loading="lazy" decoding="async"></a>`
+    : `${out(notice, 'ph ph-none')}>사진이 없습니다. 공고 원문 보기</a>`
+  const facts = dogFacts(dog)
+  const when = dog.state === 'notice' ? `${md(dog.end)}까지` : `공고 ${md(dog.end)} 종료`
+  const more = [
+    dog.color, dog.neuter === 'Y' ? '중성화함' : dog.neuter === 'N' ? '중성화 안 함' : '',
+    dog.mark && `특징: ${dog.mark}`, dog.found && `발견: ${dog.found}`,
+  ].filter(Boolean).join(' · ')
+  const place = shelter && [
+    shelter.name, shelter.addr, shelter.open && shelter.close && `평일 ${shelter.open}~${shelter.close}`, shelter.closedDays && `휴무 ${shelter.closedDays}`,
+  ].filter(Boolean).join(' · ')
+  return `<li class="dog" data-id="${esc(dog.id)}">`
+    + `<div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
+    + `<div class="dog-tx"><p class="dog-name">${out(notice)}>${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
+    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}</p>`
+    + `<p class="dog-st">${statusText(dog, o.day)} <span class="small soft">${when}</span></p></div>`
+    + `<div class="dog-act btn-row">`
+    + (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}">보호소 전화</a>` : `<span class="small soft">전화는 공고 원문에서 확인</span>`)
+    + `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${o.kept ? 'true' : 'false'}">${o.kept ? '기억해 둠' : '기억해 두기'}</button></div>`
+    + `<details class="dog-more"><summary>길찾기 · 달력 · 특징</summary>`
+    + (more ? `<p class="small">${esc(more)}</p>` : '')
+    + (place ? `<p class="small">${esc(place)}</p>` : '')
+    + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')}>길찾기</a>` : ''}`
+    + (dog.state === 'notice' ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고가 끝나는 날 다시 확인을 달력에</button>` : '')
+    + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></li>`
+}
+
+/** 다시 왔을 때 맨 위의 한 줄: 기억해 둔 개의 지금 상태 */
+export function keptLine(kept: { id: string; kind: string; org: string }, dog: Dog | undefined, day: string): string {
+  const name = `${out(noticeUrl(kept.id), 'tap')}>${esc(kept.kind)}(${esc(kept.org)})</a>`
+  return dog ? `${name}: ${statusText(dog, day)}` : `${name}: 목록에서 내려갔습니다. 공고 원문에서 확인하세요`
+}
+
+/** 대표 문장: 가장 새 주의 것, 그 안에서는 짧은 것. 20자가 안 되는 토막(표의 칸, 이름만 적은 줄)은 뒤로 미룬다 */
+export function pickLine(lines: TalkLine[]): TalkLine | null {
+  const scrap = (l: TalkLine) => Number(l.text.length < 20)
+  return [...lines].sort((a, b) => b.week.localeCompare(a.week) || scrap(a) - scrap(b) || a.text.length - b.text.length)[0] ?? null
+}
+
+type Questions = SiteData['questions']
+/** AI의 문장 하나: 문장, 어느 AI, 측정 주, 질문 원본 링크 */
+export function quote(line: TalkLine, questions: Questions): string {
+  const q = questions.find(x => x.q === line.q)
+  return `<q>${esc(line.text)}</q><cite class="small soft">${esc(line.model)} · ${md(line.week)} 측정`
+    + (q ? ` · ${out(q.url, 'tap')}>GenRank 질문 원본</a>` : '') + `</cite>`
+}
+
+/** 권한 답의 수. "AI N곳이", "답 N편 중 M편"으로 적는다 */
+export const countLine = (t: BreedTalk) => `AI ${t.models}곳이 4주 동안 답 ${t.answers}편 중 ${t.recAnswers}편에서 권함`
+export const sourceLine = (week: string) => `출처: ${out(GENRANK, 'tap')}>GenRank.com</a> · ${md(week)} 측정 주`
+/** 화면에 낼 "다만": 권한 답 가운데 그 주의점을 말한 답이 있는 주제만. 자료가 적게 말해진 것부터 준다 */
+export const saidCaveats = (t: BreedTalk) => t.caveats.filter(c => c.said > 0 && c.lines.length > 0)
+
+// 주제마다 물을 말 한 줄(주제는 낱말 규칙이 가른 아홉 가지뿐이다. 품종마다 적는 글은 없다)
+const ASK: Record<Topic, string> = {
+  '미용': '미용은 얼마나 자주 해야 하나요?',
+  '털 빠짐': '털은 얼마나 빠지나요?',
+  '짖음': '짖음은 어느 정도인가요?',
+  '분리불안': '혼자 있을 때는 어떻게 지내나요?',
+  '운동량': '산책은 하루에 얼마나 필요한가요?',
+  '훈련': '기본 훈련은 어디까지 되어 있나요?',
+  '건강': '지금 건강 상태는 어떤가요? 앓은 병이 있나요?',
+  '크기': '지금 체중은 얼마이고, 다 자라면 얼마나 커지나요?',
+  '비용': '달마다 드는 비용은 어느 정도인가요?',
+}
+export function askText(ko: string, topics: Topic[]): string {
+  return [`${ko}에 대해 여쭙니다.`, ...topics.map(t => ASK[t]), '지금도 보호 중인가요? 방문은 언제 가능한가요?']
+    .map((line, i) => (i ? `${i}. ${line}` : line)).join('\n')
+}
+
+export type HeadOpts = {
+  questions: Questions
+  /** 가장 새 측정 주 */
+  week: string
+  /** 품종 쪽의 주소. 있으면 끝에 링크를 둔다 */
+  more?: string
+}
+
+/** 품종의 머리(쪽지): 권한 답 수, AI의 말 한 줄, 덜 말해진 "다만" 둘, 물을 말 복사 */
+export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts): string {
+  const name = `<h3 class="slip-name">${esc(ko)}</h3>`
+  if (!talk || !talk.recAnswers) {
+    return `<div class="slip">${name}<p class="mt-8">GenRank가 모은 4주치 AI 답에는 ${esc(ko)}${josa(ko, '을', '를')} 권한 답이 없습니다. 아래는 보호소의 기록입니다.</p>`
+      + `<p class="small soft">${sourceLine(o.week)}</p></div>`
+  }
+  const praise = pickLine(talk.praise)
+  const buts = saidCaveats(talk).slice(0, 2)
+  // 한 줄이 두 주제에 걸리면 둘째 "다만"에는 다른 줄을 고른다
+  const used = new Set<string>()
+  const lineOf = (lines: TalkLine[]) => {
+    const line = pickLine(lines.filter(l => !used.has(l.text))) ?? pickLine(lines)!
+    used.add(line.text)
+    return line
+  }
+  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p><p class="small soft">${sourceLine(o.week)}</p>`
+    + (praise ? `<p class="said">${quote(praise, o.questions)}</p>` : '')
+    + (buts.length ? `<p class="but-h">다만</p>` : '')
+    + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> <span class="small soft">권한 답 ${talk.recAnswers}편 중 ${c.said}편`
+      + `${talk.newThisWeek.includes(c.topic) ? ' · 이번 주에 처음 나옴' : ''}</span></p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
+    + `<button class="btn" type="button" data-copy="${esc(askText(ko, buts.map(c => c.topic)))}">분양처·보호소에 물을 말로 복사</button>`
+    + (o.more ? `<p class="small mt-8"><a class="tap" href="${esc(o.more)}">${esc(ko)}의 “다만” 전부와 질문별 수 보기</a></p>` : '')
+    + `</div>`
+}
+
+/** data/heads.json: 브라우저가 품종을 고른 뒤 받는 것. 머리는 빌드가 미리 그려 둔다(브라우저는 GenRank 자료 전체를 받지 않는다) */
+export type HeadsFile = { week: string; likeMin: number; heads: Record<string, { ko: string; rec: number; html: string; fresh: Topic[] }> }
+export function buildHeads(site: SiteData, base: string): HeadsFile {
+  const pages = new Set(pageBreeds(site).map(b => b.key))
+  const breeds = site.breeds.some(b => b.key === 'mix') ? site.breeds : [...site.breeds, { key: 'mix', ko: '믹스견' }]
+  return {
+    week: site.fact.week, likeMin: site.stats.likeMin,
+    heads: Object.fromEntries(breeds.map(b => [b.key, {
+      ko: b.ko, rec: site.talk[b.key]?.recAnswers ?? 0, fresh: site.talk[b.key]?.newThisWeek ?? [],
+      html: breedHead(b.ko, site.talk[b.key], { questions: site.questions, week: site.fact.week, more: pages.has(b.key) ? href(base, `breed/${b.key}/`) : undefined }),
+    }])),
+  }
+}
+
+/** 닮은 품종 셋 가운데 처음 펼칠 것: AI가 권한 답이 있는 첫 품종(머리가 GenRank의 말로 시작하게). 없으면 첫째. 셋의 순서는 바꾸지 않는다 */
+export function firstPick(like: [string, number][], heads: HeadsFile['heads']): string {
+  const three = like.slice(0, 3).map(([key]) => key).filter(key => heads[key])
+  return three.find(key => heads[key].rec > 0) ?? three[0] ?? like[0][0]
+}
+
+/**
+ * 개 묶음 둘: 그 품종으로 기록된 개, 닮은 개(기준 이상만. 기록된 개는 뺀다).
+ * ranked는 rankDogs의 결과(닮은 순). 믹스견이라고 했으면 사진이 있을 때는 닮은 개만, 없을 때는 믹스견으로 기록된 개만 낸다.
+ */
+export function groupDogs(dogs: Dog[], picked: string, ranked: { dog: Dog; score: number }[] | null, likeMin: number): { recorded: Dog[]; alike: Dog[] } {
+  const near = (ranked ?? []).filter(r => r.score >= likeMin).map(r => r.dog)
+  if (picked === 'mix') return ranked ? { recorded: [], alike: near } : { recorded: dogs.filter(d => d.breed === 'mix'), alike: [] }
+  return { recorded: dogs.filter(d => d.breed === picked), alike: near.filter(d => d.breed !== picked) }
+}
+
+/** 관할의 시도(`경기도 양평군` → `경기도`) */
+export const sidoOf = (org: string) => org.split(' ')[0]
+
+type Point = { lat: number; lng: number }
+/** 시도마다 그 시도 보호소 좌표의 평균. 위치 권한을 묻지 않고 "내 지역"에서 가까운 순을 내는 데 쓴다 */
+export function centers(dogs: Dog[], shelters: Record<string, Shelter>): Record<string, Point> {
+  const sum: Record<string, { lat: number; lng: number; n: number; seen: Set<string> }> = {}
+  for (const d of dogs) {
+    const s = shelters[d.shelter]
+    if (!s || s.lat === null || s.lng === null) continue
+    const c = sum[sidoOf(d.org)] ??= { lat: 0, lng: 0, n: 0, seen: new Set() }
+    if (c.seen.has(s.id)) continue
+    c.seen.add(s.id); c.lat += s.lat; c.lng += s.lng; c.n++
+  }
+  return Object.fromEntries(Object.entries(sum).map(([sido, c]) => [sido, { lat: c.lat / c.n, lng: c.lng / c.n }]))
+}
+
+const rad = (deg: number) => deg * Math.PI / 180
+function km(a: Point, b: Point): number {
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
+
+/**
+ * region이 없으면 공고 종료일이 이른 순, 있으면 그 시도에서 가까운 순(좌표가 없는 보호소는 같은 시도면 0km, 아니면 맨 뒤).
+ * center는 전체 개로 낸 그 시도의 가운데(묶음이 작으면 묶음만으로는 못 낸다)
+ */
+export function orderDogs(dogs: Dog[], shelters: Record<string, Shelter>, region: string | null, center = region ? centers(dogs, shelters)[region] : undefined): Dog[] {
+  const byEnd = (a: Dog, b: Dog) => a.end.localeCompare(b.end)
+  if (!region) return [...dogs].sort(byEnd)
+  const far = (d: Dog) => {
+    const s = shelters[d.shelter]
+    return center && s && s.lat !== null && s.lng !== null ? km(center, { lat: s.lat, lng: s.lng }) : sidoOf(d.org) === region ? 0 : Infinity
+  }
+  const dist = new Map(dogs.map(d => [d, far(d)]))
+  return [...dogs].sort((a, b) => (dist.get(a)! - dist.get(b)! || 0) || byEnd(a, b))
+}

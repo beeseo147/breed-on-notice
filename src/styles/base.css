@@ -1,0 +1,126 @@
+/* 바탕, 글, 단추, 쪽지(품종의 머리), 개 한 줄. 색과 크기는 tokens.css의 것만 쓴다. */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* display를 준 클래스에 hidden이 지지 않게 */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--fs-16)/var(--lh-body) var(--font-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: var(--rule-strong) solid var(--ink); outline-offset: 2px; }
+
+.page { max-width: var(--measure); margin: 0 auto; padding: 0 var(--sp-16) var(--sp-40); }
+.small { font-size: var(--fs-13); line-height: var(--lh-small); }
+.soft { color: var(--ink-soft); }
+.mt-8 { margin-top: var(--sp-8); }
+.mt-16 { margin-top: var(--sp-16); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 한 줄 글 안의 링크: 줄 높이는 그대로 두고 누르는 자리만 44px로 넓힌다 */
+.tap { display: inline-block; min-width: var(--touch); padding: 13px 4px; margin: -13px -4px; }
+
+/* 사이트 머리 */
+.top { display: flex; align-items: center; justify-content: space-between; min-height: var(--touch); border-bottom: var(--rule-w) solid var(--rule); }
+.top a { display: inline-flex; align-items: center; min-height: var(--touch); text-decoration: none; }
+.top-name { display: inline-flex; align-items: center; gap: var(--sp-8); font-weight: 700; }
+.seal { display: inline-block; padding: 0 var(--sp-4); border: var(--rule-strong) solid var(--stamp); border-radius: var(--radius); color: var(--stamp); font-size: var(--fs-13); font-weight: 700; line-height: 1.4; }
+.note { margin-top: var(--sp-8); padding: var(--sp-8) var(--sp-12); border: var(--rule-w) solid var(--ink); font-size: var(--fs-13); line-height: var(--lh-small); }
+
+/* 제목 */
+.title { margin-top: var(--sp-16); font: 700 var(--fs-28)/var(--lh-title) var(--font-said); }
+.sub { margin-top: var(--sp-4); }
+.sec { margin-top: var(--sp-40); }
+.sec-h { padding-top: var(--sp-8); border-top: var(--rule-strong) solid var(--ink); font: 700 var(--fs-20)/var(--lh-title) var(--font-said); }
+.grp-h { font-size: var(--fs-16); font-weight: 700; }
+
+/* 사실 한 줄 */
+.fact { margin-top: var(--sp-16); padding-left: var(--sp-12); border-left: var(--rule-strong) solid var(--ink); }
+.fact-text { font-family: var(--font-said); }
+.fact-text a { padding: 13px 0; }   /* 줄바꿈되는 긴 링크: 줄 높이는 그대로, 누르는 자리만 위아래로 */
+
+/* 단추 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--touch); min-width: var(--touch); padding: var(--sp-8) var(--sp-12);
+  border: var(--rule-w) solid var(--ink); border-radius: var(--radius);
+  background: transparent; color: var(--ink);
+  font: 700 var(--fs-13)/1.3 var(--font-body); text-align: center; text-decoration: none; cursor: pointer;
+}
+.btn[aria-pressed="true"], .btn-main { background: var(--ink); color: var(--paper); }
+.btn-main { width: 100%; min-height: 56px; font-size: var(--fs-16); }
+.btn:disabled { border-color: var(--rule); background: transparent; color: var(--ink-soft); cursor: default; }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-8); }
+select {
+  min-height: var(--touch); max-width: 100%; padding: 0 var(--sp-8);
+  border: var(--rule-w) solid var(--ink); border-radius: var(--radius);
+  background: var(--paper); color: var(--ink); font: var(--fs-16)/1.3 var(--font-body);
+}
+.status { margin-top: var(--sp-12); padding: var(--sp-8) var(--sp-12); border: var(--rule-w) dashed var(--ink); }
+.copybox { width: 100%; margin-top: var(--sp-8); padding: var(--sp-8); border: var(--rule-w) solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: var(--fs-13)/var(--lh-small) var(--font-body); }
+
+/* 쪽지: 품종의 머리. GenRank의 수와 말 */
+.slip { margin-top: var(--sp-16); padding: var(--sp-12); border: var(--rule-w) solid var(--ink); border-top-width: var(--rule-strong); }
+.slip-name { font: 700 var(--fs-20)/var(--lh-title) var(--font-said); }
+.slip-count { margin-top: var(--sp-4); font-weight: 700; }
+.said { margin-top: var(--sp-12); }
+.said q, .said-text { font-family: var(--font-said); quotes: "“" "”"; }
+cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); font-style: normal; }
+.but-h { margin-top: var(--sp-16); color: var(--stamp); font-weight: 700; }
+.but { margin-top: var(--sp-8); padding-left: var(--sp-12); border-left: var(--rule-strong) solid var(--stamp); }
+.but-topic { font-weight: 700; }
+.slip .btn { margin-top: var(--sp-12); }
+
+/* 견본과 내 사진: 나란한 두 사진 */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); margin-top: var(--sp-12); }
+.pair figcaption { margin-top: var(--sp-4); }
+.pair .ph { width: 100%; height: auto; aspect-ratio: 1; }
+
+/* 사진과 사진 자리의 글 */
+.ph { width: var(--photo); height: var(--photo); object-fit: cover; border: var(--rule-w) solid var(--rule); background: var(--paper); }
+.ph-none { display: flex; align-items: center; justify-content: center; padding: var(--sp-4); font-size: var(--fs-13); line-height: 1.3; text-align: center; }
+
+/* 닮은 품종 셋 */
+.guess { margin-top: var(--sp-12); }
+.guess .btn-row { margin-top: var(--sp-8); }
+
+/* 개 한 줄: 카드가 아니라 괘선으로 가른 줄 */
+.grp { margin-top: var(--sp-24); }
+.dogs { margin-top: var(--sp-8); }
+.dog { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-8) var(--sp-12); padding: var(--sp-12) 0; border-top: var(--rule-w) solid var(--rule); }
+.dog-ph { display: flex; gap: var(--sp-4); }
+.dog-name { font-weight: 700; line-height: var(--lh-title); }
+.dog-name a { display: inline-block; min-width: var(--touch); padding: 12px 0; margin: -12px 0; }
+.dog-facts { font-weight: 400; }
+.dog-st { margin-top: var(--sp-4); font-weight: 700; }
+.dog-st .small { display: block; font-weight: 400; }
+.dog-act, .dog-more { grid-column: 1 / -1; }
+.dog-more summary { display: flex; align-items: center; gap: var(--sp-8); min-height: var(--touch); font-size: var(--fs-13); cursor: pointer; }
+.dog-more summary::before { content: "+"; font-weight: 700; }
+.dog-more[open] summary::before { content: "−"; }
+.dog-more .btn-row { margin: var(--sp-8) 0; }
+
+/* 다시 왔을 때 맨 위 */
+.again { margin-top: var(--sp-12); padding: var(--sp-12); border: var(--rule-w) solid var(--ink); }
+.again li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); padding: var(--sp-4) 0; }
+.again .btn { margin-top: var(--sp-8); }
+
+/* 표와 목록(품종 쪽, 안내) */
+.rows li { padding: var(--sp-8) 0; border-top: var(--rule-w) solid var(--rule); }
+.rows li:first-child { border-top: 0; }
+.rows a { display: inline-block; min-width: var(--touch); padding: 12px 0; margin: -12px 0; }
+.links { display: flex; flex-wrap: wrap; gap: 0 var(--sp-16); margin-top: var(--sp-8); }
+.links a { display: inline-flex; align-items: center; min-width: var(--touch); min-height: var(--touch); }
+.prose p { margin-top: var(--sp-8); }
+.prose li { margin-top: var(--sp-4); padding-left: var(--sp-12); text-indent: calc(-1 * var(--sp-12)); }
+.prose li::before { content: "· "; }
+
+.foot { margin-top: var(--sp-40); padding-top: var(--sp-12); border-top: var(--rule-w) solid var(--rule); }
+.foot p { margin-top: var(--sp-4); }

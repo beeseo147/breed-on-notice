@@ -1,0 +1,197 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
+import {
+  askText, breedHead, buildHeads, centers, dogFacts, dogRow, esc, factHtml, firstPick, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, stamp, statusText,
+} from '../src/lib/render.ts'
+
+const dog = (over: Partial<Dog> = {}): Dog => ({
+  id: '441417202602204', kind: '믹스견', breed: 'mix', born: 2023, puppy: false, kg: 8.9, sex: 'M', neuter: 'U',
+  color: '흰색', mark: '온순함', found: '양평읍', start: '2026-12-23', end: '2027-01-02', state: 'notice',
+  shelter: 's1', org: '경기도 양평군', photo: 'https://example.org/a.jpg', like: [['q1', 0.9]], ...over,
+})
+const shelter = (over: Partial<Shelter> = {}): Shelter => ({
+  id: 's1', name: '양평군유기동물보호소', addr: '경기도 양평군 양평읍', tel: '031-000-0000', lat: 37.49, lng: 127.49,
+  open: '09:00', close: '18:00', closedDays: null, ...over,
+})
+const line = (over: Partial<TalkLine> = {}): TalkLine => ({
+  breed: 'q1', q: 'apt', week: '2026-12-20', model: 'Gemini', text: '털이 덜 빠져 초보자에게 맞습니다', topics: ['털 빠짐'], caveat: false, ...over,
+})
+const opts = { day: '2026-12-24', photos: true }
+
+test('상태 문구: 남은 날, 오늘까지, 보호 중, 지난 공고', () => {
+  assert.equal(statusText(dog(), '2026-12-24'), '공고 9일 남음')
+  assert.equal(statusText(dog({ end: '2026-12-24' }), '2026-12-24'), '공고 오늘까지')
+  assert.equal(statusText(dog({ state: 'protect', end: '2026-12-01' }), '2026-12-24'), '입양 문의 가능')
+  assert.match(statusText(dog({ end: '2026-12-20' }), '2026-12-24'), /보호소에 확인/)
+})
+
+test('개 한 줄: 사진과 이름은 공고 원문으로, 전화와 기억해 두기 단추', () => {
+  const html = dogRow(dog(), shelter(), opts)
+  assert.equal(html.split(noticeUrl('441417202602204').replaceAll('&', '&amp;')).length - 1, 2)
+  assert.match(html, /href="tel:0310000000"[^>]*>보호소 전화</)
+  assert.match(html, /data-keep="441417202602204"[^>]*aria-pressed="false"[^>]*>기억해 두기</)
+  assert.match(html, /공고 9일 남음/)
+  assert.match(html, /2023년생 · 8\.9kg · 수컷/)
+  assert.match(html, /경기도 양평군/)
+  assert.match(html, /data-ics="441417202602204"/)
+  assert.match(html, /map\.kakao\.com\/link\/to\//)
+})
+
+test('개 한 줄: 전화가 없으면 전화 단추가 없다', () => {
+  const html = dogRow(dog(), shelter({ tel: null }), opts)
+  assert.doesNotMatch(html, /tel:/)
+  assert.match(html, /전화는 공고 원문에서 확인/)
+  assert.doesNotMatch(dogRow(dog(), undefined, opts), /tel:/)
+})
+
+test('개 한 줄: 사진이 없거나 사진을 끈 빌드에서는 사진 자리에 글', () => {
+  const none = dogRow(dog({ photo: null }), shelter(), opts)
+  assert.doesNotMatch(none, /<img/)
+  assert.match(none, /사진이 없습니다/)
+  const off = dogRow(dog(), shelter(), { ...opts, photos: false })
+  assert.doesNotMatch(off, /<img/)
+  assert.match(off, /공고 원문에서 사진 보기/)
+})
+
+test('개 한 줄: 내 사진이 있으면 나란히, 보호 중이면 달력 단추가 없다, 좌표가 없으면 주소로 찾는다', () => {
+  assert.match(dogRow(dog(), shelter(), { ...opts, mine: 'blob:x' }), /<img class="ph" src="blob:x" alt="내 사진"/)
+  assert.doesNotMatch(dogRow(dog({ state: 'protect' }), shelter(), opts), /data-ics/)
+  assert.match(dogRow(dog(), shelter({ lat: null, lng: null }), opts), /map\.kakao\.com\/link\/search\//)
+})
+
+test('자료에서 온 글은 이스케이프한다', () => {
+  assert.equal(esc(`<a href="x">'&`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;')
+  assert.doesNotMatch(dogRow(dog({ mark: '<script>x</script>' }), shelter(), opts), /<script>/)
+})
+
+test('나이·체중 글: 60일 미만, 모르는 값은 뺀다', () => {
+  assert.equal(dogFacts(dog({ born: 2026, puppy: true, kg: null, sex: 'Q' })), '2026년생(60일 미만)')
+  assert.equal(dogFacts(dog({ born: null, kg: 3.6, sex: 'F' })), '3.6kg · 암컷')
+})
+
+test('조사와 받은 시각', () => {
+  assert.equal(josa('푸들', '을', '를'), '을')
+  assert.equal(josa('시추', '을', '를'), '를')
+  assert.equal(josa('푸들', '으로', '로'), '로')
+  assert.equal(josa('믹스견', '으로', '로'), '으로')
+  assert.equal(josa('Poodle', '을', '를'), '을(를)')
+  assert.equal(stamp('2026-12-23T19:12:00.000Z'), '12월 24일 04:12')
+})
+
+test('대표 문장은 새 주의 것, 그 안에서는 짧은 것. 토막은 뒤로 미룬다', () => {
+  const fit = '털이 덜 빠져 처음 키우는 사람에게 맞습니다'
+  const picked = pickLine([line({ text: '긴 문장입니다 '.repeat(5) }), line({ text: fit }), line({ text: '3 푸들 11.5%' }), line({ week: '2026-12-13', text: '지난 주의 문장은 새 주의 문장이 있으면 고르지 않습니다' })])
+  assert.equal(picked?.text, fit)
+  assert.equal(pickLine([line({ text: '토막' })])?.text, '토막')
+  assert.equal(pickLine([]), null)
+})
+
+
+const talk: BreedTalk = {
+  breed: 'q1', recAnswers: 93, answers: 144, models: 6,
+  byQuestion: [{ q: 'apt', text: '아파트에서 키우기 좋은 강아지', rec: 21, answers: 24, url: 'https://www.genrank.com/ko-kr/q/apt' }],
+  praise: [line()],
+  caveats: [
+    { topic: '비용', said: 0, lines: [] },
+    { topic: '분리불안', said: 4, lines: [line({ caveat: true, model: 'Claude', text: '혼자 두면 불안해할 수 있습니다', topics: ['분리불안'] })] },
+    { topic: '미용', said: 35, lines: [line({ caveat: true, text: '미용 비용이 듭니다', topics: ['미용'] })] },
+    { topic: '짖음', said: 40, lines: [line({ caveat: true, text: '짖음이 있습니다', topics: ['짖음'] })] },
+  ],
+  newThisWeek: ['미용'],
+}
+const headOpts = { questions: [{ q: 'apt', text: '아파트에서 키우기 좋은 강아지', url: 'https://www.genrank.com/ko-kr/q/apt' }], week: '2026-12-20' }
+
+test('품종의 머리: 권한 답 수, AI의 말 한 줄, 덜 말해진 "다만" 둘, 원본 링크와 측정 주', () => {
+  const html = breedHead('푸들', talk, headOpts)
+  assert.match(html, /AI 6곳이 4주 동안 답 144편 중 93편에서 권함/)
+  assert.match(html, /털이 덜 빠져 초보자에게 맞습니다/)
+  assert.match(html, /Gemini · 12월 20일 측정/)
+  assert.match(html, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/apt"/)
+  assert.match(html, /출처: <a [^>]*>GenRank\.com<\/a>/)
+  assert.match(html, /권한 답 93편 중 4편/)
+  assert.match(html, /권한 답 93편 중 35편/)
+  assert.match(html, /이번 주에 처음 나옴/)
+  assert.doesNotMatch(html, /짖음이 있습니다/)   // 셋째는 품종 쪽에서
+  assert.doesNotMatch(html, /중 0편/)
+  assert.ok(html.indexOf('불안해할') < html.indexOf('미용 비용'))
+  assert.match(html, /data-copy="푸들에 대해 여쭙니다\./)
+})
+
+test('품종의 머리: 한 줄이 두 주제에 걸려도 "다만" 둘에 같은 문장을 두 번 쓰지 않는다', () => {
+  const both = line({ caveat: true, text: '곱슬털이 엉키기 쉬워 정기 미용이 필요하고 털 관리가 듭니다', topics: ['미용', '털 빠짐'] })
+  const other = line({ caveat: true, text: '털이 빠지는 시기에는 빗질을 자주 해 주어야 합니다', topics: ['털 빠짐'] })
+  const html = breedHead('푸들', { ...talk, caveats: [{ topic: '미용', said: 1, lines: [both] }, { topic: '털 빠짐', said: 2, lines: [both, other] }] }, headOpts)
+  assert.equal(html.split(both.text).length - 1, 1)
+  assert.match(html, /빗질을 자주/)
+})
+
+test('품종의 머리: 권한 답이 없으면 수를 지어내지 않는다', () => {
+  const html = breedHead('진도견', undefined, headOpts)
+  assert.match(html, /진도견을 권한 답이 없습니다/)
+  assert.doesNotMatch(html, /data-copy/)
+})
+
+test('물을 말: 주의점마다 한 줄', () => {
+  const text = askText('푸들', ['미용', '분리불안'])
+  assert.equal(text.split('\n').length, 4)
+  assert.match(text, /1\. 미용은/)
+  assert.match(text, /3\. 지금도 보호 중인가요/)
+})
+
+test('개 묶음: 기록된 개와 닮은 개를 가르고, 기준에 못 미치면 닮았다고 하지 않는다', () => {
+  const a = dog({ id: '1', breed: 'q1' }), b = dog({ id: '2' }), c = dog({ id: '3' })
+  const ranked = [{ dog: a, score: 1 }, { dog: b, score: 0.85 }, { dog: c, score: 0.5 }]
+  const g = groupDogs([a, b, c], 'q1', ranked, 0.8)
+  assert.deepEqual(g.recorded.map(d => d.id), ['1'])
+  assert.deepEqual(g.alike.map(d => d.id), ['2'])
+  // 믹스견이라고 했으면: 사진이 있을 때는 닮은 개만, 없을 때는 믹스견으로 기록된 개
+  assert.deepEqual(groupDogs([a, b, c], 'mix', ranked, 0.8), { recorded: [], alike: [a, b] })
+  assert.deepEqual(groupDogs([a, b, c], 'mix', null, 0.8), { recorded: [b, c], alike: [] })
+})
+
+test('순서: 처음에는 공고 종료일이 이른 순, 지역을 고르면 가까운 순', () => {
+  const far = dog({ id: 'far', end: '2026-12-25', org: '제주특별자치도', shelter: 'j' })
+  const near = dog({ id: 'near', end: '2027-01-05', org: '경기도 양평군', shelter: 's1' })
+  const noCoord = dog({ id: 'nc', end: '2027-01-09', org: '경기도 가평군', shelter: 'g' })
+  const shelters = { s1: shelter(), j: shelter({ id: 'j', lat: 33.4, lng: 126.5 }), g: shelter({ id: 'g', lat: null, lng: null }) }
+  const all = [near, far, noCoord]
+  assert.deepEqual(orderDogs(all, shelters, null).map(d => d.id), ['far', 'near', 'nc'])
+  const c = centers(all, shelters)
+  assert.ok(Math.abs(c['경기도'].lat - 37.49) < 1e-9)
+  assert.deepEqual(orderDogs(all, shelters, '경기도').map(d => d.id), ['near', 'nc', 'far'])
+  assert.deepEqual(orderDogs(all, shelters, '제주특별자치도').map(d => d.id), ['far', 'near', 'nc'])
+})
+
+test('기억해 둔 개: 지금 상태, 목록에서 내려갔으면 공고 원문으로', () => {
+  const kept = { id: '441417202602204', kind: '믹스견', org: '경기도 양평군' }
+  assert.match(keptLine(kept, dog(), '2026-12-24'), /믹스견\(경기도 양평군\)<\/a>: 공고 9일 남음/)
+  const gone = keptLine(kept, undefined, '2026-12-24')
+  assert.match(gone, /목록에서 내려갔습니다\. 공고 원문에서 확인하세요/)
+  assert.match(gone, /publicDtl\.do\?desertionNo=441417202602204/)
+})
+
+test('사실 한 줄: 문장 속의 질문 글이 원본 링크가 되고, 문장에 없는 질문은 뒤에 붙는다', () => {
+  const html = factHtml({ text: '‘많이 키우는 품종’에 대한 답 26편 중 24편이 믹스견을 품종으로 꼽았습니다.', week: '2026-12-20',
+    links: [{ label: '많이 키우는 품종', url: 'https://www.genrank.com/ko-kr/q/a' }, { label: '훈련이 쉬운 품종', url: 'https://www.genrank.com/ko-kr/q/b' }] })
+  assert.match(html, /^‘<a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/a"[^>]*>많이 키우는 품종<\/a>’에 대한 답 26편 중 24편/)
+  assert.match(html, /\(질문 원본: <a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/b"[^>]*>훈련이 쉬운 품종<\/a>\)$/)
+})
+
+test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진의 첫 선택은 AI가 권한 답이 있는 품종', () => {
+  const site = {
+    breeds: [{ key: 'q1', ko: '푸들', en: 'poodle', names: [] }, { key: 'q2', ko: '풍산개', en: 'Pungsan', names: [] }],
+    talk: { q1: talk }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20' }, sample: null,
+    stats: { notice: 1, protect: 0, mix: 0, fetchedAt: '2026-12-23T19:12:00.000Z', fixture: false, likeMin: 0.8 }, aiNote: '',
+  }
+  const file = buildHeads(site, '/base/')
+  assert.deepEqual(Object.keys(file.heads), ['q1', 'q2', 'mix'])
+  assert.equal(file.heads.q1.rec, 93)
+  assert.equal(file.heads.q2.rec, 0)
+  assert.match(file.heads.q1.html, /href="\/base\/breed\/q1\/"/)
+  assert.doesNotMatch(file.heads.q2.html, /\/breed\//)
+  assert.deepEqual(file.heads.q1.fresh, ['미용'])
+  assert.equal(firstPick([['q2', 0.5], ['q1', 0.3], ['zz', 0.1]], file.heads), 'q1')
+  assert.equal(firstPick([['q2', 0.5], ['mix', 0.3]], file.heads), 'q2')
+  assert.equal(firstPick([['zz', 0.5]], file.heads), 'zz')
+})

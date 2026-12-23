@@ -1,0 +1,89 @@
+---
+// 첫 화면: 하는 일, 사실 한 줄, 단추 하나, 견본(나란한 두 사진과 그 품종의 머리). 결과는 src/client/app.ts가 #result에 그린다.
+import { readFileSync } from 'node:fs'
+import Base from '../layouts/Base.astro'
+import data from '../data/site.json'
+import type { Dog, DogsFile, SiteData } from '../lib/types.ts'
+import { NAME, ONE_LINE, pageMeta, SUB } from '../lib/seo.ts'
+import { breedHead, factHtml, GENRANK, href, josa, md, noticeUrl, pageBreeds, SHELTER_HOME, SHELTER_SOURCE, stamp, statusText, today } from '../lib/render.ts'
+
+const site = data as unknown as SiteData
+const file = JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile
+const base = import.meta.env.BASE_URL
+const photos = process.env.SHOW_PHOTOS !== '0'
+const day = today()
+const n = (x: number) => x.toLocaleString('ko-KR')
+const s = site.stats
+const byName = (a: { ko: string }, b: { ko: string }) => a.ko.localeCompare(b.ko, 'ko')
+const options = site.breeds.filter(b => b.key !== 'mix').sort(byName)
+const sample = site.sample
+const sampleBreed = sample && site.breeds.find(b => b.key === sample.dog.breed)
+const pair: [Dog, string][] = sample && sampleBreed
+  ? [[sample.dog, `${sampleBreed.ko}${josa(sampleBreed.ko, '으로', '로')} 기록된 개`], [sample.twin, '사진이 닮은 믹스견']] : []
+const pages = pageBreeds(site).sort(byName)
+const recorded = (key: string) => file.dogs.filter(d => d.breed === key).length
+const headOpts = { questions: site.questions, week: site.fact.week }
+---
+<Base meta={pageMeta('home', site)} home>
+  <div id="again" hidden></div>
+
+  <h1 class="title">{NAME}</h1>
+  <p class="sub">{SUB}</p>
+  <p class="small mt-8">{ONE_LINE}</p>
+
+  <div class="fact">
+    <p class="fact-text" set:html={factHtml(site.fact)} />
+    <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주 · 질문을 누르면 원본이 열립니다</p>
+    <p class="small mt-8">오늘 보호소의 개 {n(s.notice + s.protect)}마리: 공고 중 {n(s.notice)}마리, 공고가 끝나 보호 중 {n(s.protect)}마리. 그 가운데 믹스견 {n(s.mix)}마리.</p>
+    <p class="small soft">사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(s.fetchedAt)}</p>
+  </div>
+
+  <div class="mt-16">
+    <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
+    <input type="file" id="photo-file" accept="image/*" hidden>
+    <p class="small soft mt-8">사진은 폰 밖으로 나가지 않습니다 · 사진이 없으면 품종 고르기</p>
+    <p class="field mt-8">
+      <label class="small" for="breed-select">품종 고르기</label>
+      <select id="breed-select" disabled>
+        <option value="">품종을 고르세요</option>
+        {options.map(b => <option value={b.key}>{b.ko}</option>)}
+        <option value="mix">믹스견</option>
+      </select>
+    </p>
+    <noscript><p class="note">사진 읽기와 품종 고르기는 자바스크립트를 켜야 쓸 수 있습니다. 아래 견본과 품종별 쪽은 그대로 볼 수 있습니다.</p></noscript>
+  </div>
+
+  <p class="status" id="status" role="status" hidden></p>
+  <section id="result" aria-label="고른 품종의 결과" hidden></section>
+
+  {sample && sampleBreed && (
+    <section class="sec" id="sample" aria-labelledby="sample-h">
+      <h2 class="sec-h" id="sample-h">견본: {sampleBreed.ko}{josa(sampleBreed.ko, '과', '와')} 닮은 믹스견</h2>
+      <div class="pair">
+        {pair.map(([d, label]) => (
+          <figure>
+            {photos && d.photo
+              ? <a href={noticeUrl(d.id)} target="_blank" rel="noopener"><img class="ph" src={d.photo} alt={`보호소 사진: ${d.kind}, ${d.org}`} width="176" height="176"></a>
+              : <a class="ph ph-none" href={noticeUrl(d.id)} target="_blank" rel="noopener">공고 원문에서 사진 보기</a>}
+            <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener">{label}</a> · {d.org} · {statusText(d, day)}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="small soft mt-8">오늘 자료에서 사진이 가장 닮은 짝입니다(닮음 점수 {sample.score}, 1이 가장 닮음). 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
+      <Fragment set:html={breedHead(sampleBreed.ko, site.talk[sampleBreed.key], { ...headOpts, more: pages.includes(sampleBreed) ? href(base, `breed/${sampleBreed.key}/`) : undefined })} />
+      <p class="small soft mt-8">사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(s.fetchedAt)}</p>
+    </section>
+  )}
+
+  {pages.length > 0 && (
+    <section class="sec" aria-labelledby="breeds-h">
+      <h2 class="sec-h" id="breeds-h">AI가 10편 이상 권한 품종 {pages.length}개</h2>
+      <p class="small soft mt-8">가나다순. 품종마다 AI가 붙인 “다만” 전부와 그 품종으로 기록된 개를 볼 수 있습니다.</p>
+      <ul class="rows mt-8">
+        {pages.map(b => (
+          <li><a href={href(base, `breed/${b.key}/`)}>{b.ko}</a> <span class="small soft">답 {site.talk[b.key].answers}편 중 {site.talk[b.key].recAnswers}편에서 권함 · 오늘 기록된 개 {n(recorded(b.key))}마리</span></li>
+        ))}
+      </ul>
+    </section>
+  )}
+</Base>

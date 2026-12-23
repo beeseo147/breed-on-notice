@@ -1,0 +1,245 @@
+// 화면의 스크립트. 모든 쪽: 기억해 두기, 달력, 물을 말 복사, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
+import { rankDogs } from '../lib/likeness.ts'
+import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
+import { centers, dogRow, esc, firstPick, groupDogs, josa, keptLine, orderDogs, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, today, type HeadsFile } from '../lib/render.ts'
+import { recheckIcs } from './ics.ts'
+import { newSince, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
+
+const { base = '/', photos: photoFlag, at = '' } = document.body.dataset
+const photos = photoFlag !== '0'
+const day = today()
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null
+
+// ── 기기 저장소
+let saved: Saved = readSaved((() => { try { return localStorage.getItem(STORE_KEY) } catch { return null } })())
+function save(next: Saved) {
+  saved = next
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(next)) } catch { /* 저장이 막힌 브라우저에서는 이번 화면에서만 기억한다 */ }
+}
+
+// ── 자료 받기(고른 뒤에만). 실패는 담아 두지 않아서 다시 누르면 다시 받는다
+const fetched = new Map<string, Promise<unknown>>()
+function get<T>(path: string): Promise<T> {
+  let p = fetched.get(path) as Promise<T> | undefined
+  if (!p) {
+    p = fetch(base + path).then(r => { if (!r.ok) throw new Error(`${path} ${r.status}`); return r.json() as Promise<T> })
+    p.catch(() => fetched.delete(path))
+    fetched.set(path, p)
+  }
+  return p
+}
+const getData = () => Promise.all([get<DogsFile>('data/dogs.json'), get<HeadsFile>('data/heads.json')])
+
+// ── 자료가 낡음: 받은 지 36시간이 넘었으면 받은 시각과 함께 알린다
+const stale = $('stale')
+if (stale && Date.now() - Date.parse(at) > 36 * 36e5) {
+  stale.textContent = `자료가 낡았습니다. 보호소 자료를 받은 시각은 ${stamp(at)}입니다. 가기 전에 공고 원문과 전화로 확인하세요.`
+  stale.hidden = false
+}
+
+// ── 불러오지 못한 보호소 사진: 사진 자리에 글(공고 원문 링크 안에 있다)
+function noPhoto(img: HTMLImageElement) {
+  if (!img.classList.contains('ph') || img.alt === '내 사진') return
+  const text = document.createElement('span')
+  text.className = 'ph ph-none'
+  text.textContent = '사진을 불러오지 못했습니다. 공고 원문 보기'
+  img.replaceWith(text)
+}
+document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) noPhoto(e.target) }, true)
+for (const img of document.querySelectorAll<HTMLImageElement>('img.ph')) if (img.complete && !img.naturalWidth) noPhoto(img)
+
+// ── 기억해 두기, 달력, 복사
+const keepButton = (k: Kept, on: boolean) =>
+  `<button class="btn" type="button" data-keep="${esc(k.id)}" data-kind="${esc(k.kind)}" data-org="${esc(k.org)}" aria-pressed="${on}">${on ? '기억해 둠' : '기억해 두기'}</button>`
+function syncKept(id: string) {
+  const on = saved.kept.some(k => k.id === id)
+  for (const b of document.querySelectorAll<HTMLElement>(`[data-keep="${CSS.escape(id)}"]`)) {
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? '기억해 둠' : '기억해 두기'
+  }
+}
+for (const k of saved.kept) syncKept(k.id)
+
+function download(name: string, text: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+/** 물을 말: 글을 그 자리에 보여 주고 클립보드에도 넣는다(복사가 막힌 브라우저에서는 보이는 글을 직접 고른다) */
+function copy(el: HTMLElement) {
+  const text = el.dataset.copy ?? ''
+  if (!el.nextElementSibling?.classList.contains('copybox')) {
+    const box = document.createElement('textarea')
+    box.className = 'copybox'
+    box.readOnly = true
+    box.rows = text.split('\n').length + 1
+    box.value = text
+    box.setAttribute('aria-label', '물을 말')
+    el.after(box)
+  }
+  navigator.clipboard?.writeText(text).then(() => { el.textContent = '복사했습니다' }, () => (el.nextElementSibling as HTMLTextAreaElement).select())
+}
+
+document.addEventListener('click', e => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-keep],[data-ics],[data-copy]')
+  if (!el) return
+  const d = el.dataset
+  if (d.keep) {
+    save(toggleKept(saved, { id: d.keep, kind: d.kind ?? '', org: d.org ?? '' }))
+    syncKept(d.keep)
+  } else if (d.ics) {
+    download(`gonggo-${d.ics}.ics`, recheckIcs({ id: d.ics, kind: d.kind ?? '', org: d.org ?? '', end: d.end ?? day }, day))
+    el.textContent = '달력 파일을 내려받았습니다'
+  } else copy(el)
+})
+
+// ── 첫 화면
+function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select: HTMLSelectElement, status: HTMLElement, result: HTMLElement, again: HTMLElement) {
+  const PAGE = 6
+  /** 내 사진의 점수와 주소(지난번 결과를 다시 볼 때는 사진이 없다) */
+  let mine: { like: [string, number][]; url: string | null } | null = null
+  let picked = ''
+  let region = saved.region
+  let lists: Dog[][] = [[], []]
+  let shelters: DogsFile['shelters'] = {}
+
+  const say = (text: string) => { status.textContent = text; status.hidden = !text }
+  const rows = (dogs: Dog[]) => dogs.map(d => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: mine?.url ?? undefined })).join('')
+  const moreButton = (i: number, shown: number) => (lists[i].length > shown
+    ? `<button class="btn mt-8" type="button" data-more="${i}" data-shown="${shown}">${lists[i].length - shown}마리 더 보기</button>` : '')
+  /** 고른 품종과 사진으로 개 묶음 둘을 낸다. 품종만 골랐으면 그 품종 하나에 점수 1을 준 묶음으로 견준다 */
+  const groups = (breed: string, like: [string, number][] | null, file: DogsFile, likeMin: number) =>
+    groupDogs(file.dogs, breed, like ? rankDogs(like, file.dogs) : breed === 'mix' ? null : rankDogs([[breed, 1]], file.dogs), likeMin)
+
+  async function show() {
+    say('보호소 자료를 받는 중입니다.')
+    let file: DogsFile, heads: HeadsFile
+    try { [file, heads] = await getData() } catch { return say('자료를 불러오지 못했습니다. 연결을 확인하고 품종을 다시 골라 주세요.') }
+    const head = heads.heads[picked]
+    if (!head) return say('이 품종의 자료가 없습니다. 다른 품종을 골라 주세요.')
+    const ko = esc(head.ko)
+    shelters = file.shelters
+    const sidos = [...new Set(file.dogs.map(d => sidoOf(d.org)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'))
+    if (!sidos.includes(region)) region = ''
+    const g = groups(picked, mine?.like ?? null, file, heads.likeMin)
+    const center = region ? centers(file.dogs, file.shelters)[region] : undefined
+    lists = [orderDogs(g.recorded, shelters, region || null, center), region ? orderDogs(g.alike, shelters, region, center) : g.alike]
+
+    const near = region && `${esc(region)}에서 가까운 순`
+    const group = (i: number, title: string, note: string, empty: string) => `<section class="grp"><h3 class="grp-h">${title}</h3><p class="small soft">${note}</p>`
+      + (lists[i].length ? `<ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE))}</ul>${moreButton(i, PAGE)}` : `<p class="mt-8">${empty}</p>`) + `</section>`
+    const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}</button>`
+
+    result.innerHTML = (mine ? `<div class="guess">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="96" height="96">` : ''}`
+      + `<p class="mt-8">폰이 보기에는 이 셋에 가깝습니다. <span class="small soft">단정하지 않습니다. 아니면 바꿔 주세요.</span></p><div class="btn-row">`
+      + mine.like.slice(0, 3).filter(([key]) => heads.heads[key]).map(([key]) => pickButton(key, heads.heads[key].ko)).join('')
+      + pickButton('mix', '믹스견이에요') + `<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>` : '')
+      + head.html
+      + `<p class="field mt-16"><label class="small" for="region">내 지역</label><select id="region"><option value="">고르지 않음</option>`
+      + sidos.map(s => `<option${s === region ? ' selected' : ''}>${esc(s)}</option>`).join('') + `</select>`
+      + `<span class="small soft">고르면 가까운 순으로 늘어놓습니다. 위치 권한은 묻지 않습니다.</span></p>`
+      + (picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${lists[0].length}마리`,
+        `${near || '공고 종료일이 이른 순'} · 공고가 끝나면 입양을 문의할 수 있습니다.`, `오늘은 ${ko}${josa(head.ko, '으로', '로')} 기록된 개가 없습니다.`))
+      + (picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
+        : group(1, `${mine ? '내 사진을' : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${lists[1].length}마리`,
+          `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, '오늘은 닮은 개가 없습니다.'))
+      + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
+    result.hidden = false
+    const sample = $('sample')
+    if (sample) sample.hidden = true
+    select.value = picked
+    say('')
+    history.replaceState(null, '', `?b=${encodeURIComponent(picked)}`)
+    save({ ...saved, region, last: { breed: picked, like: mine?.like ?? null, at: file.fetchedAt, week: heads.week, seen: [...g.recorded, ...g.alike].map(d => d.id) } })
+  }
+
+  /** 다시 왔을 때 맨 위: 기억해 둔 개의 지금 상태, 지난번 이후 새로 들어온 닮은 개, 이번 주 새로 붙은 "다만" */
+  async function showAgain() {
+    const last = saved.last
+    if (!saved.kept.length && !last) return
+    let file: DogsFile, heads: HeadsFile
+    try { [file, heads] = await getData() } catch { return }
+    const byId = new Map(file.dogs.map(d => [d.id, d]))
+    let html = saved.kept.length ? `<p class="grp-h">기억해 둔 개 ${saved.kept.length}마리</p><ul>`
+      + saved.kept.map(k => `<li><span>${keptLine(k, byId.get(k.id), day)}</span>${keepButton(k, true)}</li>`).join('') + `</ul>` : ''
+    const head = last && heads.heads[last.breed]
+    if (last && head) {
+      const g = groups(last.breed, last.like, file, heads.likeMin)
+      const fresh = newSince(last, [...g.recorded, ...g.alike].map(d => d.id), file.fetchedAt)
+      if (fresh !== null) html += `<p class="mt-8">지난번 이후 새로 들어온 닮은 개 ${fresh}마리 <span class="small soft">${esc(head.ko)} · 지난번 자료 ${stamp(last.at)}</span></p>`
+      if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 이번 주 새로 붙은 “다만”: ${esc(head.fresh.join(', '))}</p>`
+      html += `<button class="btn" type="button" data-again>${esc(head.ko)} 결과 다시 보기</button>`
+    }
+    again.innerHTML = `<div class="again">${html}</div>`
+    again.hidden = false
+  }
+
+  async function onPhoto(file: File) {
+    if (file.size >= 12 * 1024 * 1024) return say('사진이 12MB를 넘습니다. 더 작은 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
+    let image: ImageBitmap
+    // 모델이 보는 크기(224px)로 줄여 읽는다. 읽지 못하는 형식이면 여기서 던진다
+    try { image = await createImageBitmap(file, { resizeWidth: 224, resizeHeight: 224, resizeQuality: 'high' }) } catch {
+      return say('이 사진을 읽지 못했습니다(HEIC 같은 형식일 수 있습니다). JPG나 PNG 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
+    }
+    say('사진 읽는 도구를 준비하는 중입니다. 그동안 아래에서 품종을 골라 볼 수 있습니다.')
+    try {
+      const [{ recognize }, model] = await Promise.all([import('./recognize.ts'), get<ModelFile>('data/model.json')])
+      const like = await recognize(image, model, say)
+      if (!like) return say('강아지를 알아보지 못했습니다. 강아지가 잘 보이는 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
+      if (mine?.url) URL.revokeObjectURL(mine.url)
+      mine = { like, url: URL.createObjectURL(file) }
+      picked = await getData().then(([, heads]) => firstPick(like, heads.heads), () => like[0][0])
+      await show()
+    } catch {
+      say('사진 읽기에 실패했습니다(모델을 받지 못했거나 이 기기에서 돌리지 못했습니다). 아래에서 품종을 골라 주세요.')
+      select.focus()
+    } finally { image.close() }
+  }
+
+  pickPhoto.addEventListener('click', () => fileInput.click())
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0]
+    fileInput.value = ''   // 같은 사진을 다시 골라도 change가 나게
+    if (file) void onPhoto(file)
+  })
+  select.addEventListener('change', () => { if (select.value) { picked = select.value; void show() } })
+  result.addEventListener('change', e => {
+    if ((e.target as HTMLElement).id !== 'region') return
+    region = (e.target as HTMLSelectElement).value
+    void show().then(() => $('region')?.focus())
+  })
+  document.addEventListener('click', e => {
+    const el = (e.target as Element).closest<HTMLElement>('[data-pick],[data-more],[data-other],[data-again]')
+    if (!el) return
+    const d = el.dataset
+    if (d.pick) { picked = d.pick; void show() }
+    else if (d.more) {
+      const i = Number(d.more), shown = Number(d.shown), list = result.querySelector(`[data-list="${i}"]`)!
+      list.insertAdjacentHTML('beforeend', rows(lists[i].slice(shown, shown + 2 * PAGE)))
+      list.children[shown]?.querySelector('a')?.focus()   // 단추가 사라지므로 새로 나온 첫 줄로 초점을 옮긴다
+      el.outerHTML = moreButton(i, shown + 2 * PAGE)
+    } else if ('other' in d) {
+      select.scrollIntoView({ block: 'center' })
+      select.focus()
+    } else if (saved.last) {
+      picked = saved.last.breed
+      mine = saved.last.like ? { like: saved.last.like, url: null } : null
+      void show()
+    }
+  })
+
+  pickPhoto.disabled = false
+  select.disabled = false
+  // 주소에 품종이 있으면(?b=) 그 품종의 결과를 바로 연다. 다시 온 사람의 맨 위 줄을 먼저 만든다(show가 지난번 기록을 바꾼다).
+  void showAgain().then(() => {
+    const asked = new URLSearchParams(location.search).get('b')
+    if (asked && !picked) { picked = asked; void show() }
+  })
+}
+
+const pickPhoto = $<HTMLButtonElement>('pick-photo'), fileInput = $<HTMLInputElement>('photo-file'), select = $<HTMLSelectElement>('breed-select')
+const status = $('status'), result = $('result'), again = $('again')
+if (pickPhoto && fileInput && select && status && result && again) home(pickPhoto, fileInput, select, status, result, again)

@@ -1,0 +1,36 @@
+/* 그 품종은 공고 중 — 게시판에 붙은 공고 쪽지. 종이색, 먹색, 도장색 하나. 여기 없는 색·크기·간격은 쓰지 않는다. */
+:root {
+  --paper: #f2eee3;      /* 누런 게시판 종이 */
+  --ink: #1d1c1a;        /* 글자, 선, 주 단추 (종이 위 14.69:1) */
+  --ink-soft: #5c574d;   /* 보조 글자 (6.19:1) */
+  --rule: #8f8875;       /* 괘선 (3.05:1) */
+  --stamp: #a82a1e;      /* 공고 도장색 하나: 도장, "다만" 표시 (6.01:1). 남은 날짜에는 쓰지 않는다 */
+
+  /* 글꼴: AI의 말과 제목은 바탕체(붙여 둔 글), 값과 단추는 돋움체(읽는 자료) */
+  --font-said: "Gowun Batang", "Nanum Myeongjo", serif;
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 글자 크기 13·16·20·28 */
+  --fs-13: 0.8125rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-28: 1.75rem;
+  --lh-body: 1.6;
+  --lh-small: 1.5;
+  --lh-title: 1.3;
+
+  /* 간격 4px 배수 */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-40: 40px;
+
+  --rule-w: 1px;
+  --rule-strong: 2px;    /* 쪽지 머리 선, 초점 윤곽 */
+  --radius: 2px;
+  --touch: 44px;         /* 누르는 자리의 최소 높이·너비 */
+  --photo: 96px;         /* 개 한 줄의 사진 한 장 */
+  --measure: 720px;      /* 본문 최대 폭 */
+}

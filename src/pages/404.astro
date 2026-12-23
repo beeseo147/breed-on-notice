@@ -1,0 +1,26 @@
+---
+// 없는 주소: 첫 화면과 품종 쪽으로 잇는다.
+import Base from '../layouts/Base.astro'
+import data from '../data/site.json'
+import type { SiteData } from '../lib/types.ts'
+import { NAME } from '../lib/seo.ts'
+import { href, pageBreeds } from '../lib/render.ts'
+
+const site = data as unknown as SiteData
+const base = import.meta.env.BASE_URL
+const pages = pageBreeds(site).sort((a, b) => a.ko.localeCompare(b.ko, 'ko'))
+const meta = { title: `없는 주소입니다 | ${NAME}`, description: '주소가 바뀌었거나 그 품종의 쪽이 이번 주에는 없습니다. 첫 화면에서 품종을 골라 주세요.', path: '404.html', og: 'og/home.png', noindex: true }
+---
+<Base meta={meta}>
+  <h1 class="title">없는 주소입니다</h1>
+  <p class="sub">주소가 바뀌었거나, 그 품종을 권한 AI 답이 이번 4주에는 10편에 못 미쳐 쪽이 없습니다.</p>
+  <p class="mt-16"><a class="btn" href={base}>첫 화면에서 사진이나 품종 고르기</a></p>
+  {pages.length > 0 && (
+    <section class="sec" aria-labelledby="breeds-h">
+      <h2 class="sec-h" id="breeds-h">품종 쪽 {pages.length}개</h2>
+      <ul class="links">
+        {pages.map(b => <li><a href={href(base, `breed/${b.key}/`)}>{b.ko}</a></li>)}
+      </ul>
+    </section>
+  )}
+</Base>

@@ -1,0 +1,67 @@
+---
+// 모든 쪽의 틀: 검색·공유용 머리, 글꼴과 스타일, 사이트 머리, 자료의 출처.
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
+import '@fontsource/gowun-batang/400.css'
+import '@fontsource/gowun-batang/700.css'
+import '../styles/tokens.css'
+import '../styles/base.css'
+import data from '../data/site.json'
+import type { SiteData } from '../lib/types.ts'
+import { NAME, type PageMeta } from '../lib/seo.ts'
+import { GENRANK, href, md, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../lib/render.ts'
+
+interface Props {
+  meta: PageMeta
+  /** 첫 화면이면 머리의 사이트 이름에 링크를 걸지 않는다 */
+  home?: boolean
+}
+const { meta, home = false } = Astro.props
+const site = data as unknown as SiteData
+const base = import.meta.env.BASE_URL
+const absolute = (path: string) => new URL(href(base, path), Astro.site).href
+// 보호소 사진은 빌드 환경 변수 하나로 끈다(SHOW_PHOTOS=0)
+const photos = process.env.SHOW_PHOTOS !== '0'
+---
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{meta.title}</title>
+<meta name="description" content={meta.description}>
+<meta name="robots" content={meta.noindex ? 'noindex' : 'index,follow'}>
+{!meta.noindex && <link rel="canonical" href={absolute(meta.path)}>}
+<link rel="sitemap" href={href(base, 'sitemap-index.xml')}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content={NAME}>
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content={meta.title}>
+<meta property="og:description" content={meta.description}>
+<meta property="og:url" content={absolute(meta.path)}>
+<meta property="og:image" content={absolute(meta.og)}>
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-base={base} data-photos={photos ? '1' : '0'} data-at={site.stats.fetchedAt}>
+<div class="page">
+  <header class="top">
+    {home
+      ? <span class="top-name"><span class="seal" aria-hidden="true">공고</span>{NAME}</span>
+      : <a class="top-name" href={base}><span class="seal" aria-hidden="true">공고</span>{NAME}</a>}
+    <a href={href(base, 'about/')}>자료와 재는 법</a>
+  </header>
+  {site.stats.fixture && <p class="note">견본 자료로 만든 화면입니다. 보호소에서 받은 오늘 자료가 아니므로 공고와 마릿수는 실제와 다릅니다.</p>}
+  <p class="note" id="stale" hidden></p>
+  <main>
+    <slot />
+  </main>
+  <footer class="foot small soft">
+    <p>출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주(매주 갱신)</p>
+    <p>사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(site.stats.fetchedAt)}(매일 갱신)</p>
+    <p>공고 종료일은 소유자를 찾는 기간이 끝나는 날입니다. 공고가 끝나면 입양을 문의할 수 있습니다.</p>
+  </footer>
+</div>
+<script>
+  import '../client/app.ts'
+</script>
+</body>
+</html>
