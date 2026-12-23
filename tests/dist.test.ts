@@ -1,0 +1,94 @@
+// 빌드 결과(dist/)를 본다. dist가 없으면 건너뛴다(npm test에 함께 있어도 된다). 다른 폴더의 빌드는 DIST_DIR로 알려 준다.
+// 마릿수·품종 같은 그날의 값은 고정하지 않고 그 빌드가 실은 자료(dist/data/*.json)와 맞춰 본다. 날마다 바뀌어도 배포가 멈추지 않아야 한다.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { pickSample } from '../scripts/build-data.ts'
+import { noticeUrl, today, type HeadsFile } from '../src/lib/render.ts'
+import { KEY_PATTERN } from '../src/lib/secrets.ts'
+import type { BreedTalk, DogsFile } from '../src/lib/types.ts'
+
+const dist = resolve(import.meta.dirname, '..', process.env.DIST_DIR ?? 'dist')
+const skip = !existsSync(join(dist, 'index.html')) && 'dist가 없다(npm run build 뒤에 본다)'
+const read = (path: string) => readFileSync(join(dist, path), 'utf8')
+const files = (ext: RegExp) => readdirSync(dist, { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/')).filter(f => ext.test(f))
+const heads = () => (JSON.parse(read('data/heads.json')) as HeadsFile).heads
+const dogsFile = () => JSON.parse(read('data/dogs.json')) as DogsFile
+const attr = (html: string, re: RegExp) => re.exec(html)?.[1] ?? ''
+const titleOf = (html: string) => attr(html, /<title>(.*?)<\/title>/)
+const canonicalOf = (html: string) => attr(html, /<link rel="canonical" href="([^"]*)"/)
+const imageOf = (html: string) => attr(html, /<meta property="og:image" content="([^"]*)"/)
+
+test('싣지 않기로 한 것이 없다: 키, 대표자 이름, 동물등록번호 칸, 휴대전화 번호, 인용 주소', { skip }, () => {
+  // 앞이 숫자나 소수점이면 사진 파일 이름, 유기번호, 점수의 일부다
+  const mobile = /(?<![\d.])01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?!\d)/
+  assert.ok(mobile.test('(010-' + '1234-5678)') && !mobile.test('files/2026/12/202612010123456789.jpg'))
+  for (const f of files(/\.(html|json|xml|txt|js|css)$/)) {
+    const text = read(f)
+    // 찾은 값은 오류 글에 옮기지 않는다
+    for (const [what, re] of [['키', KEY_PATTERN], ['대표자 이름', /careOwnerNm/], ['등록번호', /rfidCd/]] as const) assert.ok(!re.test(text), `${f}: ${what}`)
+    if (!/\.(js|css)$/.test(f)) assert.ok(!mobile.test(text) && !text.includes('"citations"'), `${f}: 휴대전화 번호 또는 인용 주소`)
+  }
+})
+
+test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 견본의 글과 두 사진', { skip }, () => {
+  const html = read('index.html')
+  assert.match(attr(html, /<p class="fact-text"[^>]*>([\s\S]*?)<\/p>/), /답 \d+편 중 \d+편/)
+  for (const s of ['https://www.genrank.com/ko-kr/q/', 'GenRank.com', '국가동물보호정보시스템(농림축산검역본부)', '받은 시각', '<meta name="description"']) assert.ok(html.includes(s), s)
+
+  // 그날 자료에서 견본이 나오면 그 두 마리가 첫 HTML에 있어야 한다. 사진 점수가 없는 빌드에는 견본이 없다
+  const talk = Object.fromEntries(Object.entries(heads()).map(([key, h]) => [key, { recAnswers: h.rec } as BreedTalk]))
+  const sample = pickSample(dogsFile().dogs, talk, Number(today().slice(0, 4)))
+  assert.equal(html.includes('id="sample"'), sample !== null)
+  if (!sample) return
+  const part = html.slice(html.indexOf('id="sample"'))
+  for (const dog of [sample.dog, sample.twin]) {
+    assert.ok(part.includes(noticeUrl(dog.id).replaceAll('&', '&amp;')) || part.includes(noticeUrl(dog.id).replaceAll('&', '&#38;')), dog.id)
+    if (html.includes('data-photos="1"')) assert.ok(part.includes(`src="${dog.photo}"`), dog.id)
+  }
+  assert.ok(part.includes('혈통이 아닙니다') && part.includes('class="slip"'))
+})
+
+test('품종 쪽: 10편 이상 권한 품종마다 한 장, 그날 기록된 마릿수가 첫 HTML에 있다', { skip }, () => {
+  const pages = Object.entries(heads()).filter(([, h]) => h.rec >= 10)
+  assert.ok(pages.length > 0)
+  assert.deepEqual(readdirSync(join(dist, 'breed')).sort(), pages.map(([key]) => key).sort())
+  const { dogs } = dogsFile()
+  for (const [key, { ko, rec }] of pages) {
+    const html = read(`breed/${key}/index.html`)
+    assert.ok(titleOf(html).startsWith(ko), key)
+    assert.ok(html.includes(`편 중 ${rec}편에서 권함`), key)
+    assert.ok(html.includes(`기록된 개 ${dogs.filter(d => d.breed === key).length}마리`), key)
+  }
+  const titles = files(/\.html$/).map(f => titleOf(read(f)))
+  assert.ok(!titles.includes('') && new Set(titles).size === titles.length, '쪽마다 제목이 달라야 한다')
+})
+
+// 배포 주소를 주고 낸 빌드에서만 본다. 빌드와 검사에 같은 SITE_URL, BASE_PATH를 준다.
+const { SITE_URL, BASE_PATH } = process.env
+test('배포 주소: 대표 주소·공유 그림·사이트맵·안쪽 링크가 그 주소 아래에 있고 파일이 있다',
+  { skip: skip || (!SITE_URL || !BASE_PATH) && 'SITE_URL과 BASE_PATH가 없다(배포 작업에서 본다)' }, () => {
+    const origin = new URL(BASE_PATH!, SITE_URL).href       // 'https://<계정>.github.io/<저장소>/'
+    const check = (url: string, from: string) => {
+      const { href, pathname } = new URL(url, origin)
+      assert.ok(href.startsWith(origin), `${from}: 배포 주소 밖 ${url}`)
+      const file = decodeURIComponent(pathname.slice(new URL(origin).pathname.length))
+      assert.ok(existsSync(join(dist, file === '' || file.endsWith('/') ? file + 'index.html' : file)), `${from}: 파일이 없다 ${url}`)
+    }
+    const listed = [...read('sitemap-0.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1])
+    for (const url of listed) check(url, 'sitemap')
+    const indexed: string[] = []
+    for (const f of files(/\.html$/)) {
+      const html = read(f)
+      check(imageOf(html), f)
+      if (!html.includes('content="noindex"')) {
+        check(canonicalOf(html), f)
+        indexed.push(canonicalOf(html))
+      }
+      for (const [, url] of html.matchAll(/<(?:a|link|script|img)\b[^>]*?\s(?:href|src)="([^"]+)"/g)) {
+        if (!/^(?:https?:|tel:|data:|#)/.test(url)) check(url.replaceAll('&amp;', '&'), f)
+      }
+    }
+    assert.deepEqual(listed.sort(), indexed.sort())         // 색인할 쪽은 모두, 404는 빼고
+  })
