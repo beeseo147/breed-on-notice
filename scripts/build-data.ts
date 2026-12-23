@@ -39,13 +39,15 @@ export function loadGenrank(kinds: string[]) {
 }
 
 /**
- * 사진을 견줄 후보 품종: 영어 이름이 있고, 공고에 10마리 이상 나왔거나 GenRank가 3편 이상 권한 품종. 믹스견은 후보가 아니다.
+ * 사진을 견줄 후보 품종: 영어 이름이 있고, 공고에 10마리 이상 나왔거나 GenRank가 10편 이상 권한 품종. 믹스견은 후보가 아니다.
  * 마릿수로 거르는 까닭: 공고에 몇 마리뿐인 품종까지 후보로 두면 그 이름이 믹스견을 끌어간다
  * (2026-12-23: 기록된 개가 5마리인 풍산개가 믹스견의 42%에서 첫째였고, 진돗개 71마리 중 44마리의 첫째를 가져갔다).
+ * 답의 수로 거르는 까닭도 같다: 몇 편만 권했고 공고에는 없는 품종이 닮은 품종의 첫째를 가져간다
+ * (3편이 문턱일 때 4편이 권한 포르투갈 워터 도그가 검은 푸들 사진의 첫째였다. 10편으로 올리자 후보 33 → 17개, 첫째가 맞는 개 71.9% → 75.6%).
  */
 export function pickCandidates(breeds: Breed[], noticed: Map<string, number>, talk: Map<string, BreedTalk>): Breed[] {
   return breeds.filter(b => b.en && b.key !== 'mix'
-    && ((noticed.get(b.key) ?? 0) >= 10 || (talk.get(b.key)?.recAnswers ?? 0) >= 3))
+    && ((noticed.get(b.key) ?? 0) >= 10 || (talk.get(b.key)?.recAnswers ?? 0) >= 10))
 }
 
 /** 원본 → DogsFile. 지울 것은 여기서 한 번 더 지운다(고정 자료처럼 받는 자리를 거치지 않은 것도 들어온다). */

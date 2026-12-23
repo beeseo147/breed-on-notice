@@ -75,11 +75,11 @@ test('그림 벡터를 글자로 바꿨다가 되돌린다', () => {
   assert.deepEqual([...decodeVec(encodeVec(vec))], [...vec])
 })
 
-test('후보 품종: 영어 이름이 있고 공고에 10마리 이상이거나 3편 이상 권한 품종. 믹스견은 아니다', () => {
+test('후보 품종: 영어 이름이 있고 공고에 10마리 이상이거나 10편 이상 권한 품종. 믹스견은 아니다', () => {
   const breed = (key: string, en: string | null = key) => ({ key, ko: key, en, names: [] }) as Breed
-  const breeds = [breed('많이 나옴'), breed('아홉 마리'), breed('권함'), breed('두 편'), breed('이름 없음', null), breed('mix')]
+  const breeds = [breed('많이 나옴'), breed('아홉 마리'), breed('권함'), breed('아홉 편'), breed('이름 없음', null), breed('mix')]
   const noticed = new Map([['많이 나옴', 10], ['아홉 마리', 9], ['이름 없음', 50], ['mix', 2976]])
-  const talk = new Map(Object.entries({ 권함: { recAnswers: 3 }, '두 편': { recAnswers: 2 }, '이름 없음': { recAnswers: 9 }, mix: { recAnswers: 29 } })) as unknown as Map<string, BreedTalk>
+  const talk = new Map(Object.entries({ 권함: { recAnswers: 10 }, '아홉 편': { recAnswers: 9 }, '이름 없음': { recAnswers: 90 }, mix: { recAnswers: 29 } })) as unknown as Map<string, BreedTalk>
   assert.deepEqual(pickCandidates(breeds, noticed, talk).map(b => b.key), ['많이 나옴', '권함'])
 })
 
