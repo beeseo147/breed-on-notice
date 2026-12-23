@@ -65,13 +65,29 @@ const had = dogs.filter(d => cache.vec[d.id]).length
 const todo = dogs.filter(d => d.photo && !cache.vec[d.id])
 const processor = await AutoProcessor.from_pretrained(MODEL)
 const vision = await SiglipVisionModel.from_pretrained(MODEL, { dtype: DTYPE })
-let made = 0, failed = 0
-for (const dog of todo) {
+/** 사진 한 장을 메모리로 받는다. 못 받으면(404, 시간 초과, 너무 큼) null. */
+async function download(photo: string): Promise<Blob | null> {
   try {
-    const response = await fetch(dog.photo!, { signal: AbortSignal.timeout(20_000) })
-    if (!response.ok) throw new Error()
+    const response = await fetch(photo, { signal: AbortSignal.timeout(20_000) })
+    if (!response.ok) return null
     const blob = await response.blob()
-    if (blob.size > 20e6) throw new Error()
+    return blob.size > 20e6 ? null : blob
+  } catch {
+    return null
+  }
+}
+
+// 받기는 한 번에 AHEAD장까지 나란히, 셈은 차례로 한다. waiting에는 받는 중이거나 받아 둔 사진이 AHEAD장까지만 있다
+// (셈이 밀리면 받기가 기다린다). 사진 서버에 무리가 가지 않게 4를 넘기지 않는다.
+// GitHub 서버에서는 한 장 받는 데 1초가 넘어 차례로 받으면 3,400장에 50분이 넘었다.
+const AHEAD = 4
+const waiting: Promise<Blob | null>[] = []
+let next = 0, made = 0, failed = 0
+for (const dog of todo) {
+  while (waiting.length < AHEAD && next < todo.length) waiting.push(download(todo[next++].photo!))
+  const blob = await waiting.shift()!
+  try {
+    if (!blob) throw new Error()
     // 모델이 보는 크기로 여기서 줄인다. 맡겨 두면 라이브러리가 Node에서는 뭉개지 않고 점만 뽑아 줄여서(sharp.affine),
     // 제대로 줄이는 브라우저(createImageBitmap, src/client/app.ts)와 다른 그림이 모델에 들어간다.
     // 2026-12-23 같은 사진 60장: 두 길의 like 닮음 평균 0.88 → 줄이는 방법을 맞추면 0.97 이상.
@@ -80,7 +96,7 @@ for (const dog of todo) {
     cache.vec[dog.id] = encodeVec(pooler_output.data as ArrayLike<number>)
     if (++made % 200 === 0) save()
   } catch {
-    failed++   // 한 장 실패(404, 그림이 아님, 시간 초과)는 건너뛴다. 내일 다시 받아 본다.
+    failed++   // 한 장 실패(못 받음, 그림이 아님)는 건너뛴다. 내일 다시 받아 본다.
   }
 }
 save()
