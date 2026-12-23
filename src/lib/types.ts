@@ -17,6 +17,7 @@ export interface TalkLine {
   text: string          // 문장 원문(마크다운 기호만 걷어 냄)
   topics: Topic[]
   caveat: boolean       // 주의할 점이 붙은 줄인가
+  table?: boolean       // 표에서 가져온 인용인가
 }
 
 export interface BreedTalk {
