@@ -41,9 +41,10 @@ a { color: inherit; text-underline-offset: 3px; }
 .grp-h { font-size: var(--fs-16); font-weight: 700; }
 
 /* 사실 한 줄 */
-.fact { margin-top: var(--sp-16); padding-left: var(--sp-12); border-left: var(--rule-strong) solid var(--ink); }
-.fact-text { font-family: var(--font-said); }
-.fact-text a { padding: 13px 0; }   /* 줄바꿈되는 긴 링크: 줄 높이는 그대로, 누르는 자리만 위아래로 */
+.fact { margin-top: var(--sp-12); padding-left: var(--sp-12); border-left: var(--rule-strong) solid var(--ink); }
+.fact-text { font-family: var(--font-said); line-height: 1.45; }
+.pick { margin-top: var(--sp-12); }
+.fact a:not(.tap) { padding: 15px 0; }   /* 줄바꿈되는 긴 링크: 줄 높이는 그대로, 누르는 자리만 위아래로 */
 
 /* 단추 */
 .btn {
@@ -121,6 +122,10 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .prose p { margin-top: var(--sp-8); }
 .prose li { margin-top: var(--sp-4); padding-left: var(--sp-12); text-indent: calc(-1 * var(--sp-12)); }
 .prose li::before { content: "· "; }
+.rules { width: 100%; margin-top: var(--sp-8); border-collapse: collapse; }
+.rules th, .rules td { padding: var(--sp-8) 0; border-top: var(--rule-w) solid var(--rule); text-align: left; vertical-align: top; }
+.rules th { padding-right: var(--sp-12); font-weight: 700; white-space: nowrap; }
+.rules code { font-size: var(--fs-13); line-height: var(--lh-small); word-break: break-all; }
 
 .foot { margin-top: var(--sp-40); padding-top: var(--sp-12); border-top: var(--rule-w) solid var(--rule); }
 .foot p { margin-top: var(--sp-4); }

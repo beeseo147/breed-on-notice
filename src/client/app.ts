@@ -171,7 +171,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, select:
       const fresh = newSince(last, [...g.recorded, ...g.alike].map(d => d.id), file.fetchedAt)
       if (fresh !== null) html += `<p class="mt-8">지난번 이후 새로 들어온 닮은 개 ${fresh}마리 <span class="small soft">${esc(head.ko)} · 지난번 자료 ${stamp(last.at)}</span></p>`
       if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 이번 주 새로 붙은 “다만”: ${esc(head.fresh.join(', '))}</p>`
-      html += `<button class="btn" type="button" data-again>${esc(head.ko)} 결과 다시 보기</button>`
+      html += `<p class="small soft mt-8">지난번에 본 품종: ${esc(head.ko)}</p><button class="btn" type="button" data-again>${esc(head.ko)} 결과 다시 보기</button>`
     }
     again.innerHTML = `<div class="again">${html}</div>`
     again.hidden = false

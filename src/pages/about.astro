@@ -5,7 +5,8 @@ import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { ModelFile, SiteData } from '../lib/types.ts'
 import { answersOf, pageMeta } from '../lib/seo.ts'
-import { GENRANK, md, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../lib/render.ts'
+import { BUT_MIN, GENRANK, md, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../lib/render.ts'
+import { caution, negatedCaution, negative, rules } from '../lib/talk.ts'
 
 const site = data as unknown as SiteData
 // 사진 점수를 만들지 않은 빌드(키가 없는 빌드)에는 model.json이 없다
@@ -34,8 +35,19 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
   <section class="sec prose" aria-labelledby="a-topic">
     <h2 class="sec-h" id="a-topic">“다만”을 가르는 규칙</h2>
     <p>AI의 답을 줄 단위로 나누고, 한 품종만 말하는 줄을 그 품종의 말로 모읍니다. 여러 품종을 늘어놓기만 한 줄은 뺍니다.</p>
-    <p>주제(미용, 털 빠짐, 짖음, 분리불안, 운동량, 훈련, 건강, 크기, 비용)는 줄에 든 낱말로 가릅니다. 예를 들어 ‘빗질’이 든 줄은 미용, ‘짖’이 든 줄은 짖음, ‘산책’이 든 줄은 운동량입니다. ‘다만’, ‘주의’, ‘필요’ 같은 낱말이 든 마디가 있으면 그 줄을 주의점으로 봅니다.</p>
-    <p>“권한 답 N편 중 M편”의 M은 줄의 수가 아니라, 그 품종을 권한 답 가운데 그 주제의 주의점을 말한 답의 수입니다. 낱말 규칙이라 놓치거나 잘못 잡는 줄이 있습니다. 규칙의 원문은 <a class="tap" href={`${REPO}src/lib/talk.ts`} target="_blank" rel="noopener">src/lib/talk.ts</a>에 있습니다.</p>
+    <p>주제는 줄에 든 낱말로 가르고, 주의하라는 말이 든 마디가 있으면 그 줄을 주의점으로 봅니다. 아래가 규칙의 원문(정규식)입니다. 품종마다 따로 적은 글은 없습니다.</p>
+    <table class="rules">
+      <caption class="vh">주제와 주의점을 가르는 낱말 규칙</caption>
+      <thead><tr><th scope="col">가르는 것</th><th scope="col">낱말 규칙</th></tr></thead>
+      <tbody>
+        {Object.entries(rules).map(([topic, re]) => <tr><th scope="row">{topic}</th><td><code>{re.source}</code></td></tr>)}
+        <tr><th scope="row">주의점</th><td><code>{caution.source}</code></td></tr>
+        <tr><th scope="row">주의점에서<br>빼는 말</th><td><code>{negatedCaution.source}</code></td></tr>
+        <tr><th scope="row">권하지<br>않는다는 말</th><td><code>{negative.source}</code><br><span class="small soft">이 말이 든 줄만 있는 품종은 그 답이 권한 것으로 세지 않습니다.</span></td></tr>
+      </tbody>
+    </table>
+    <p>“권한 답 N편 중 M편”의 M은 줄의 수가 아니라, 그 품종을 권한 답 가운데 그 주제의 주의점을 말한 답의 수입니다. 낱말 규칙이라 놓치거나 잘못 잡는 줄이 있습니다. 규칙이 사는 곳: <a class="tap" href={`${REPO}src/lib/talk.ts`} target="_blank" rel="noopener">src/lib/talk.ts</a></p>
+    <p>첫 화면과 결과의 쪽지에는 권한 답 {BUT_MIN}편 이상이 말한 주의점 가운데 적게 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 전부 싣습니다.</p>
   </section>
 
   <section class="sec prose" aria-labelledby="a-like">

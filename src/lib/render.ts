@@ -139,6 +139,14 @@ export const countLine = (t: BreedTalk) => `AI ${t.models}곳이 4주 동안 답
 export const sourceLine = (week: string) => `출처: ${out(GENRANK, 'tap')}>GenRank.com</a> · ${md(week)} 측정 주`
 /** 화면에 낼 "다만": 권한 답 가운데 그 주의점을 말한 답이 있는 주제만. 자료가 적게 말해진 것부터 준다 */
 export const saidCaveats = (t: BreedTalk) => t.caveats.filter(c => c.said > 0 && c.lines.length > 0)
+/** 결과의 머리에 내는 "다만"의 문턱: 권한 답 가운데 이만큼은 말한 주제만 낸다(한두 편짜리 곁가지를 맨 위에 두지 않는다). 품종 쪽에는 전부 싣는다 */
+export const BUT_MIN = 3
+/** 머리의 "다만": 문턱을 넘은 주제 가운데 적게 말해진 것부터 둘. 넘은 주제가 없으면 가장 많이 말해진 것 하나 */
+export function headCaveats(t: BreedTalk): BreedTalk['caveats'] {
+  const said = saidCaveats(t)
+  const enough = said.filter(c => c.said >= BUT_MIN)
+  return enough.length ? enough.slice(0, 2) : said.length ? [said.reduce((a, b) => (b.said > a.said ? b : a))] : []
+}
 
 // 주제마다 물을 말 한 줄(주제는 낱말 규칙이 가른 아홉 가지뿐이다. 품종마다 적는 글은 없다)
 const ASK: Record<Topic, string> = {
@@ -165,7 +173,7 @@ export type HeadOpts = {
   more?: string
 }
 
-/** 품종의 머리(쪽지): 권한 답 수, AI의 말 한 줄, 덜 말해진 "다만" 둘, 물을 말 복사 */
+/** 품종의 머리(쪽지): 권한 답 수, AI의 말 한 줄, "다만" 한두 줄(headCaveats), 물을 말 복사 */
 export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts): string {
   const name = `<h3 class="slip-name">${esc(ko)}</h3>`
   if (!talk || !talk.recAnswers) {
@@ -173,7 +181,7 @@ export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts):
       + `<p class="small soft">${sourceLine(o.week)}</p></div>`
   }
   const praise = pickLine(talk.praise)
-  const buts = saidCaveats(talk).slice(0, 2)
+  const buts = headCaveats(talk)
   // 한 줄이 두 주제에 걸리면 둘째 "다만"에는 다른 줄을 고른다
   const used = new Set<string>()
   const lineOf = (lines: TalkLine[]) => {

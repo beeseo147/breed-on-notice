@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askText, breedHead, buildHeads, centers, dogFacts, dogRow, esc, factHtml, firstPick, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, stamp, statusText,
+  askText, breedHead, buildHeads, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, stamp, statusText,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -121,9 +121,21 @@ test('품종의 머리: 권한 답 수, AI의 말 한 줄, 덜 말해진 "다만
 test('품종의 머리: 한 줄이 두 주제에 걸려도 "다만" 둘에 같은 문장을 두 번 쓰지 않는다', () => {
   const both = line({ caveat: true, text: '곱슬털이 엉키기 쉬워 정기 미용이 필요하고 털 관리가 듭니다', topics: ['미용', '털 빠짐'] })
   const other = line({ caveat: true, text: '털이 빠지는 시기에는 빗질을 자주 해 주어야 합니다', topics: ['털 빠짐'] })
-  const html = breedHead('푸들', { ...talk, caveats: [{ topic: '미용', said: 1, lines: [both] }, { topic: '털 빠짐', said: 2, lines: [both, other] }] }, headOpts)
+  const html = breedHead('푸들', { ...talk, caveats: [{ topic: '미용', said: 3, lines: [both] }, { topic: '털 빠짐', said: 4, lines: [both, other] }] }, headOpts)
   assert.equal(html.split(both.text).length - 1, 1)
   assert.match(html, /빗질을 자주/)
+})
+
+test('머리의 "다만": 권한 답 3편 이상이 말한 주제만, 그중 적게 말해진 것부터 둘. 없으면 가장 많이 말해진 것 하나', () => {
+  const c = (topic: BreedTalk['caveats'][number]['topic'], said: number) => ({ topic, said, lines: [line({ caveat: true, text: `${topic}에 대해 주의할 점을 말한 문장입니다 ${said}`, topics: [topic] })] })
+  assert.equal(BUT_MIN, 3)
+  assert.deepEqual(headCaveats({ ...talk, caveats: [c('크기', 1), c('비용', 2), c('짖음', 3), c('분리불안', 5), c('미용', 42)] }).map(x => x.topic), ['짖음', '분리불안'])
+  assert.deepEqual(headCaveats({ ...talk, caveats: [c('크기', 1), c('건강', 2), c('운동량', 1)] }).map(x => x.topic), ['건강'])
+  assert.deepEqual(headCaveats({ ...talk, caveats: [{ topic: '비용', said: 0, lines: [] }] }), [])
+  const html = breedHead('푸들', { ...talk, caveats: [c('크기', 1), c('짖음', 3)] }, headOpts)
+  assert.doesNotMatch(html, /크기에 대해/)
+  assert.match(html, /권한 답 93편 중 3편/)
+  assert.match(html, /data-copy="푸들에 대해 여쭙니다\.&#10;1\. 짖음은|data-copy="푸들에 대해 여쭙니다\.\n1\. 짖음은/)
 })
 
 test('품종의 머리: 권한 답이 없으면 수를 지어내지 않는다', () => {

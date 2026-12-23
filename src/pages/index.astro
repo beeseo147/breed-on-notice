@@ -33,12 +33,12 @@ const headOpts = { questions: site.questions, week: site.fact.week }
 
   <div class="fact">
     <p class="fact-text" set:html={factHtml(site.fact)} />
-    <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주 · 질문을 누르면 원본이 열립니다</p>
-    <p class="small mt-8">오늘 보호소의 개 {n(s.notice + s.protect)}마리: 공고 중 {n(s.notice)}마리, 공고가 끝나 보호 중 {n(s.protect)}마리. 그 가운데 믹스견 {n(s.mix)}마리.</p>
-    <p class="small soft">사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(s.fetchedAt)}</p>
+    <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주</p>
+    <p class="small">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
+      <span class="soft">사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}</span></p>
   </div>
 
-  <div class="mt-16">
+  <div class="pick">
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
     <p class="small soft mt-8">사진은 폰 밖으로 나가지 않습니다 · 사진이 없으면 품종 고르기</p>

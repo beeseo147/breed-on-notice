@@ -49,7 +49,7 @@ export function recentAnswers(answers: Answer[], window = 4) {
   return answers.filter(a => Date.parse(a.week) >= start).sort((a, b) => b.week.localeCompare(a.week))
 }
 
-const rules: Record<Topic, RegExp> = {
+export const rules: Record<Topic, RegExp> = {
   미용: /미용(?!비)|빗질|털(?:은|을|이)? (?:꾸준히 )?관리|털관리|엉[키킴킬킨켜]|그루밍|브러싱/,
   '털 빠짐': /털 ?빠|털이 (?:잘 |거의 |덜 |많이 |적게 |비교적 |안 )*빠|털 ?날림|털갈이|알레르기/,
   짖음: /짖/,
@@ -61,9 +61,9 @@ const rules: Record<Topic, RegExp> = {
   비용: /비용|만 ?원|병원비|미용비|관리비|지출/,
 }
 const topics = Object.keys(rules) as Topic[]
-const caution = /다만|하지만|그러나|단,|주의|필요|필수|어렵|어려|취약|부담|조심|단점|유의|위험|예방|약[한해하합함]|신경|해야|줘야|주어야|감안|까다[롭로]|중요|쉽게 엉|심[한합하해함]|손이 (?:꽤 |많이 )?[가갑]|[을릴길킬질들될날] 수 있|생기기 쉽/
-const negatedCaution = /필요(?:하지 않|[가는도]? ?없)|어렵지 않|부담[이은도]? (?:적|없)/g
-const negative = /부적합|비추천|추천하지 않|권하지 않|적합하지 않|추천하지 못/
+export const caution = /다만|하지만|그러나|단,|주의|필요|필수|어렵|어려|취약|부담|조심|단점|유의|위험|예방|약[한해하합함]|신경|해야|줘야|주어야|감안|까다[롭로]|중요|쉽게 엉|심[한합하해함]|손이 (?:꽤 |많이 )?[가갑]|[을릴길킬질들될날] 수 있|생기기 쉽/
+export const negatedCaution = /필요(?:하지 않|[가는도]? ?없)|어렵지 않|부담[이은도]? (?:적|없)/g
+export const negative = /부적합|비추천|추천하지 않|권하지 않|적합하지 않|추천하지 못/
 
 function clean(line: string) {
   return line.replace(/^\s*(?:[-+*•]|\d+[.)])\s+/u, '')

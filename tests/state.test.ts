@@ -49,6 +49,5 @@ test('개인지 가르기: "개 사진" 물음에 가까우면 1에 가깝고, �
   const gate = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
   assert.ok(dogScore([0.9, 0.1, 0], gate, 100) > 0.99)
   assert.ok(dogScore([0.1, 0.9, 0], gate, 100) < 0.01)
-  assert.equal(dogScore([0.1, 0.9, 0], undefined, 100), 1)
   assert.equal(dogScore([0.1, 0.9, 0], [], 100), 1)
 })

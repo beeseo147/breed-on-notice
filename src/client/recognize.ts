@@ -3,19 +3,19 @@
 import { likeFromVector } from '../lib/likeness.ts'
 import type { ModelFile } from '../lib/types.ts'
 
-/** model.json의 gate: 개인지 가르는 물음의 글 벡터. 첫 줄이 "개 사진"이다(scripts/profile-photos.ts) */
-type Model = ModelFile & { gate?: number[][] }
 type Say = (text: string) => void
 type Embed = (image: ImageBitmap) => Promise<ArrayLike<number>>
 
 /** "개 사진" 물음의 점수가 이보다 낮으면 품종을 내지 않는다. 시험(research/24): 개가 아닌 사진 0.01 이하, 개 사진 0.25 이상 */
 const DOG_MIN = 0.1
+/** DOG_MIN을 잰 softmax 배율. 품종 점수의 배율(model.json의 scale)이 바뀌어도 개를 가르는 선은 그대로 둔다 */
+const GATE_SCALE = 100
 /** 모델이 보는 크기. 사진은 읽을 때부터 이 크기로 줄여 받는다(폰의 메모리를 아낀다) */
 const SIDE = 224
 
 let ready: Promise<Embed> | undefined
 
-async function load(model: Model, say: Say): Promise<Embed> {
+async function load(model: ModelFile, say: Say): Promise<Embed> {
   const T = await import('@huggingface/transformers')
   T.env.allowLocalModels = false
   const processor = await T.AutoProcessor.from_pretrained(model.model)
@@ -35,9 +35,9 @@ async function load(model: Model, say: Say): Promise<Embed> {
   }
 }
 
-/** "개 사진" 물음의 점수(0~1). gate가 없으면 1 */
-export function dogScore(vec: ArrayLike<number>, gate: number[][] | undefined, scale: number): number {
-  if (!gate?.length) return 1
+/** "개 사진" 물음(gate의 첫 줄)의 점수(0~1). 물음이 비었으면 가르지 않는다(1) */
+export function dogScore(vec: ArrayLike<number>, gate: number[][], scale: number): number {
+  if (!gate.length) return 1
   let norm = 0
   for (let i = 0; i < vec.length; i++) norm += vec[i] * vec[i]
   const cos = gate.map(g => g.reduce((s, x, i) => s + x * vec[i], 0) / Math.sqrt(norm))
@@ -47,13 +47,13 @@ export function dogScore(vec: ArrayLike<number>, gate: number[][] | undefined, s
 }
 
 /** 닮은 품종 점수 상위 5. 개가 아닌 사진이면 null. 모델을 받지 못했거나 돌리지 못하면 던진다(부르는 쪽이 품종 고르기로 안내한다) */
-export async function recognize(image: ImageBitmap, model: Model, say: Say): Promise<[string, number][] | null> {
+export async function recognize(image: ImageBitmap, model: ModelFile, say: Say): Promise<[string, number][] | null> {
   ready ??= load(model, say)
   let embed: Embed
   try { embed = await ready } catch (e) { ready = undefined; throw e }   // 다시 누르면 다시 받는다
   say('사진을 보는 중입니다.')
   const vec = await embed(image)
-  if (dogScore(vec, model.gate, model.scale) < DOG_MIN) return null
+  if (dogScore(vec, model.gate, GATE_SCALE) < DOG_MIN) return null
   const like = likeFromVector(vec, model)
   if (!like.length) throw new Error('후보 품종이 없습니다')
   return like
