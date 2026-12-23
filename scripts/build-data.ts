@@ -1,0 +1,108 @@
+// .cache의 개·보호소·사진 벡터 + data/genrank + data/names.json → public/data/dogs.json, src/data/site.json
+// 실행: npm run data. 받은 보호소 자료가 없으면(키가 없는 빌드) tests/fixtures로 만들고 stats.fixture로 밝힌다.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { pickFact } from '../src/lib/fact.ts'
+import { LIKE_MIN, likeFromVector, likeness } from '../src/lib/likeness.ts'
+import { breedOf, buildBreeds, type WikiBreed } from '../src/lib/names.ts'
+import { scrubDog, scrubShelter, toDog, toShelter, type Raw } from '../src/lib/shelter.ts'
+import { AI_NOTE, buildTalk, loadAnswers } from '../src/lib/talk.ts'
+import type { BreedTalk, Dog, DogsFile, ModelFile, SiteData } from '../src/lib/types.ts'
+
+export const readJson = <T>(path: string): T | null =>
+  existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : null
+
+/** .cache/profiles.json: 사진의 그림 벡터(유기번호 → base64 float32). 후보 품종이 바뀌어도 사진을 다시 받지 않으려고 점수가 아니라 벡터를 둔다. */
+export type Profiles = { model: string; vec: Record<string, string> }
+export const encodeVec = (v: ArrayLike<number>) => Buffer.from(Float32Array.from(v).buffer).toString('base64')
+export const decodeVec = (s: string) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer, b.byteOffset, b.length / 4) }
+
+export type ShelterCache = { fetchedAt: string; notice: Raw[]; protect: Raw[]; shelters: Raw[]; fixture: boolean }
+
+export function loadShelter(): ShelterCache {
+  const dogs = readJson<Pick<ShelterCache, 'fetchedAt' | 'notice' | 'protect'>>('.cache/shelter/dogs.json')
+  if (!dogs) {
+    const notice = readJson<Raw[]>('tests/fixtures/shelter.json') ?? []
+    return { fetchedAt: new Date().toISOString(), notice, protect: [], shelters: [], fixture: true }
+  }
+  const shelters = readJson<{ shelters: Raw[] }>('.cache/shelter/shelters.json')?.shelters ?? []
+  return { ...dogs, shelters, fixture: false }
+}
+
+/** GenRank 답과 품종 목록. kinds는 보호소 공고에 실제로 나온 품종 이름이다. */
+export function loadGenrank(kinds: string[]) {
+  const answers = loadAnswers()
+  const names = [...new Set(answers.flatMap(a => a.entities))]
+  const breeds = buildBreeds(names, kinds, readJson<WikiBreed[]>('data/names.json') ?? [])
+  return { answers, breeds, talk: buildTalk(answers, breeds) }
+}
+
+/** 원본 → DogsFile. 지울 것은 여기서 한 번 더 지운다(고정 자료처럼 받는 자리를 거치지 않은 것도 들어온다). */
+export function buildDogs(
+  src: Pick<ShelterCache, 'fetchedAt' | 'notice' | 'protect' | 'shelters'>,
+  breedOfKind: (kind: string) => string | null,
+  likeOf: (id: string) => Dog['like'],
+): DogsFile {
+  const info = new Map(src.shelters.map(s => [s.careRegNo, scrubShelter(s)]))
+  const dogs = new Map<string, Dog>(), shelters: DogsFile['shelters'] = {}
+  for (const state of ['notice', 'protect'] as const) {
+    for (const original of src[state]) {
+      const raw = scrubDog(original)
+      const dog = toDog(raw, state, null, [])
+      if (!dog.id || dogs.has(dog.id)) continue
+      dogs.set(dog.id, { ...dog, breed: breedOfKind(dog.kind), like: likeOf(dog.id) })
+      shelters[dog.shelter] ??= toShelter(raw, info.get(raw.careRegNo))
+    }
+  }
+  return { fetchedAt: src.fetchedAt, dogs: [...dogs.values()], shelters }
+}
+
+/**
+ * 견본: GenRank가 10편 이상 권한 품종으로 기록된 다 자란 개와, 그 개를 가장 닮은 믹스견. 닮음 점수가 가장 높은 짝을 고른다.
+ * 견본의 머리가 그 품종의 말이므로, 사진의 첫째 품종이 기록된 품종과 같은 개만 본다.
+ */
+export function pickSample(dogs: Dog[], talk: Record<string, BreedTalk>, year: number): SiteData['sample'] {
+  const shown = (d: Dog) => d.photo !== null && d.like.length > 0
+  const mixes = dogs.filter(d => d.breed === 'mix' && shown(d))
+  let best: SiteData['sample'] = null
+  for (const dog of dogs) {
+    if (!shown(dog) || !dog.breed || dog.breed === 'mix' || (talk[dog.breed]?.recAnswers ?? 0) < 10) continue
+    if (dog.born === null || dog.born > year - 1 || dog.puppy || dog.like[0][0] !== dog.breed) continue
+    for (const twin of mixes) {
+      const score = Math.round(likeness(dog.like, twin.like) * 1000) / 1000
+      if (!best || score > best.score) best = { dog, twin, score }
+    }
+  }
+  return best
+}
+
+if (import.meta.main) {
+  const shelter = loadShelter()
+  const kinds = [...new Set([...shelter.notice, ...shelter.protect].map(d => String(d.kindNm ?? '').trim()))]
+  const { answers, breeds, talk } = loadGenrank(kinds)
+  const keyOf = new Map(kinds.map(kind => [kind, breedOf(kind, breeds)]))
+
+  const model = readJson<ModelFile>('public/data/model.json')
+  const profiles = readJson<Profiles>('.cache/profiles.json')
+  const vec = model && profiles?.model === `${model.model} ${model.dtype}` ? profiles.vec : {}
+  const file = buildDogs(shelter, kind => keyOf.get(kind) ?? null,
+    id => vec[id] ? likeFromVector(decodeVec(vec[id]), model!) : [])
+
+  const talkOf = Object.fromEntries(talk)
+  const questions = new Map(answers.map(a => [a.q, { q: a.q, text: a.qText, url: a.qUrl }]))
+  const count = (test: (d: Dog) => boolean) => file.dogs.filter(test).length
+  const site: SiteData = {
+    breeds, talk: talkOf, questions: [...questions.values()], fact: pickFact(answers, breeds),
+    sample: pickSample(file.dogs, talkOf, new Date(Date.now() + 9 * 3600e3).getUTCFullYear()),   // 올해(KST)
+    stats: {
+      notice: count(d => d.state === 'notice'), protect: count(d => d.state === 'protect'), mix: count(d => d.breed === 'mix'),
+      fetchedAt: file.fetchedAt, fixture: shelter.fixture, likeMin: LIKE_MIN,
+    },
+    aiNote: AI_NOTE,
+  }
+  mkdirSync('public/data', { recursive: true })
+  mkdirSync('src/data', { recursive: true })
+  writeFileSync('public/data/dogs.json', JSON.stringify(file))
+  writeFileSync('src/data/site.json', JSON.stringify(site))
+  console.log(`${shelter.fixture ? '견본 자료: ' : ''}개 ${file.dogs.length}마리(사진 점수 ${count(d => d.like.length > 0)}), 보호소 ${Object.keys(file.shelters).length}곳, 품종 ${breeds.length}개`
+    + `, 견본 ${site.sample ? `${site.sample.dog.kind} ${site.sample.score}` : '없음'}`)
+}

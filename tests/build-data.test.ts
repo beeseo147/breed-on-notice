@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { buildDogs, decodeVec, encodeVec, pickSample } from '../scripts/build-data.ts'
+import type { Raw } from '../src/lib/shelter.ts'
+import type { BreedTalk, Dog } from '../src/lib/types.ts'
+
+const fixture: Raw[] = JSON.parse(readFileSync('tests/fixtures/shelter.json', 'utf8'))
+const MOBILE = ['010', '1234', '5678'].join('-')
+const CHIP = '410' + '1'.repeat(12)
+
+test('고정 자료로 만든 dogs.json에 대표자·등록번호·휴대전화 번호가 없고, 점수가 없는 개는 like가 빈다', () => {
+  const dirty = {
+    ...fixture[0], desertionNo: '1', careRegNo: 'S1', careOwnerNm: '홍길동', rfidCd: CHIP, careTel: MOBILE,
+    specialMark: `연락 ${MOBILE} 등록번호(${CHIP})`, careAddr: `어디 1 ${MOBILE.replaceAll('-', ' ')}`, adptnTxt: `문의 ${MOBILE}`,
+  }
+  const file = buildDogs({
+    fetchedAt: '2026-12-23T06:00:00.000Z',
+    notice: [...fixture, dirty],
+    protect: [{ ...fixture[1], desertionNo: '2' }, fixture[0]],   // 두 목록에 다 나온 개는 한 번만 싣는다
+    shelters: [{ careRegNo: 'S1', careTel: '02-123-4567', lat: 37.5, lng: 127, careOwnerNm: '홍길동' }],
+  }, kind => kind === '믹스견' ? 'mix' : kind === '기타' ? null : 'q1', id => id === '1' ? [['q1', 1]] : [])
+
+  const text = JSON.stringify(file)
+  assert.ok(!/careOwnerNm|rfidCd|adptnTxt|홍길동/.test(text))
+  assert.ok(!/(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/.test(text))
+  assert.ok(!text.includes(CHIP))
+
+  assert.equal(file.dogs.length, fixture.length + 2)
+  assert.equal(new Set(file.dogs.map(d => d.id)).size, file.dogs.length)
+  assert.deepEqual(file.dogs.filter(d => d.like.length).map(d => d.id), ['1'])
+  assert.ok(file.dogs.every(d => Array.isArray(d.like) && d.photo?.startsWith('https://') && file.shelters[d.shelter]))
+  assert.deepEqual(file.dogs.filter(d => d.state === 'protect').map(d => d.id), ['2'])
+  assert.deepEqual(file.shelters.S1, {
+    id: 'S1', name: String(fixture[0].careNm), addr: '어디 1', tel: '02-123-4567',
+    lat: 37.5, lng: 127, open: null, close: null, closedDays: null,
+  })
+  // 고정 자료의 깨진 체중 셋과 60일 미만 셋
+  const byId = Object.fromEntries(file.dogs.map(d => [d.id, d]))
+  assert.deepEqual(['413588202600553', '450650202603081', '441416202600938'].map(id => byId[id].kg), [12, 28, 3.6])
+  assert.equal(file.dogs.filter(d => d.puppy).length, 3)
+  assert.equal(byId['447521202600814'].breed, null)   // 품종 칸이 '기타'
+})
+
+test('견본은 많이 권한 품종으로 기록된 다 자란 개와 그 개를 가장 닮은 믹스견이다', () => {
+  const dog = (id: string, breed: string, like: Dog['like'], more: Partial<Dog> = {}) =>
+    ({ id, breed, like, born: 2022, puppy: false, photo: 'https://a/' + id, ...more }) as Dog
+  const talk = { q1: { recAnswers: 12 }, q9: { recAnswers: 3 }, mix: { recAnswers: 29 } } as unknown as Record<string, BreedTalk>
+  const dogs = [
+    dog('어린 개', 'q1', [['q1', 1]], { born: 2026 }),
+    dog('60일 미만', 'q1', [['q1', 1]], { puppy: true }),
+    dog('적게 권한 품종', 'q9', [['q9', 1]]),
+    dog('사진이 다른 품종', 'q1', [['q2', 0.9], ['q1', 0.1]]),
+    dog('사진 없음', 'q1', [['q1', 1]], { photo: null }),
+    dog('견본', 'q1', [['q1', 0.9], ['q2', 0.1]]),
+    dog('덜 닮은 믹스', 'mix', [['q2', 1]]),
+    dog('닮은 믹스', 'mix', [['q1', 0.8], ['q2', 0.2]], { born: 2026, puppy: true }),
+    dog('사진 없는 믹스', 'mix', [['q1', 0.9], ['q2', 0.1]], { photo: null }),
+    dog('점수 없는 믹스', 'mix', []),
+  ]
+  const sample = pickSample(dogs, talk, 2026)
+  assert.deepEqual([sample?.dog.id, sample?.twin.id, sample?.score], ['견본', '닮은 믹스', 0.991])
+  assert.equal(pickSample(dogs.map(d => ({ ...d, like: [] })), talk, 2026), null)   // 사진 점수가 없는 빌드
+  assert.equal(pickSample(dogs, talk, 2022), null)                                  // 다 자란 개가 없다
+})
+
+test('그림 벡터를 글자로 바꿨다가 되돌린다', () => {
+  const vec = Float32Array.from([0.25, -1.5, 3, 0])
+  assert.deepEqual([...decodeVec(encodeVec(vec))], [...vec])
+})
