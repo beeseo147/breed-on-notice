@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
-import type { ModelFile, SiteData } from '../lib/types.ts'
+import type { DogsFile, ModelFile, SiteData } from '../lib/types.ts'
 import { answersOf, pageMeta } from '../lib/seo.ts'
 import { BUT_MIN, GENRANK, md, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../lib/render.ts'
 import { caution, negatedCaution, negative, rules } from '../lib/talk.ts'
@@ -12,6 +12,8 @@ const site = data as unknown as SiteData
 // 사진 점수를 만들지 않은 빌드(키가 없는 빌드)에는 model.json이 없다
 const model = existsSync('public/data/model.json') ? JSON.parse(readFileSync('public/data/model.json', 'utf8')) as ModelFile : null
 const s = site.stats
+// 개마다 남긴 닮은 품종 점수의 수(자료에서 센다)
+const kept = Math.max(0, ...(JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs.map(d => d.like.length))
 const n = (x: number) => x.toLocaleString('ko-KR')
 const photos = process.env.SHOW_PHOTOS !== '0'
 const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
@@ -52,7 +54,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
 
   <section class="sec prose" aria-labelledby="a-like">
     <h2 class="sec-h" id="a-like">닮음을 재는 법과 한계</h2>
-    <p>매일 자료를 받을 때 보호소 사진마다 그림 모델{model && `(${model.model})`}로 “어느 품종 이름에 가까운가”의 점수를 내고 위에서 다섯 개를 남깁니다. {model ? `지금 후보 품종은 ${model.breeds.length}개이고, 믹스견은 후보가 아닙니다.` : '이 빌드는 사진 점수를 만들지 않아서 사진 읽기가 되지 않습니다. 품종 고르기는 그대로 됩니다.'}</p>
+    <p>매일 자료를 받을 때 보호소 사진마다 그림 모델{model && `(${model.model})`}로 “어느 품종 이름에 가까운가”의 점수를 내고 {kept > 0 ? `위에서 ${kept}개를` : '높은 것 몇 개를'} 남깁니다. {model ? `지금 후보 품종은 ${model.breeds.length}개이고, 믹스견은 후보가 아닙니다.` : '이 빌드는 사진 점수를 만들지 않아서 사진 읽기가 되지 않습니다. 품종 고르기는 그대로 됩니다.'}</p>
     <p>사진을 고르면 같은 모델이 폰 안에서 그 사진의 점수를 냅니다. 두 점수 묶음이 얼마나 같은 모양인지(코사인, 0~1)가 닮음 점수이고, {s.likeMin} 이상인 개만 “닮은 개”라고 부릅니다. 품종만 골랐을 때는 그 품종 하나에 점수 1을 준 묶음으로 견줍니다.</p>
     <ul>
       <li>닮음은 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</li>

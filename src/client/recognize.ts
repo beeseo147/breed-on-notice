@@ -1,12 +1,15 @@
 // 사진 읽기. [강아지 사진 고르기]를 누른 뒤에만 불러온다(@huggingface/transformers와 모델 파일을 그때 받는다).
-// 사진은 폰 안에서만 다룬다: 그림 벡터 → model.json의 글 벡터와 코사인 → softmax → 상위 5(likeFromVector, 보호소 사진과 같은 셈).
+// 사진은 폰 안에서만 다룬다: 그림 벡터 → model.json의 글 벡터와 코사인 → softmax → 위에서 몇 개(likeFromVector, 보호소 사진과 같은 셈).
 import { likeFromVector } from '../lib/likeness.ts'
 import type { ModelFile } from '../lib/types.ts'
 
 type Say = (text: string) => void
 type Embed = (image: ImageBitmap) => Promise<ArrayLike<number>>
 
-/** "개 사진" 물음의 점수가 이보다 낮으면 품종을 내지 않는다. 시험(research/24): 개가 아닌 사진 0.01 이하, 개 사진 0.25 이상 */
+/**
+ * "개 사진" 물음의 점수가 이보다 낮으면 품종을 내지 않는다.
+ * 잰 값(2026-12-23, 배율 100): 개가 아닌 사진 3장은 0.005 이하, 보호소의 개 사진 3,392장은 1%째가 0.26이고 0.1 미만이 7장(0.2%)이다.
+ */
 const DOG_MIN = 0.1
 /** DOG_MIN을 잰 softmax 배율. 품종 점수의 배율(model.json의 scale)이 바뀌어도 개를 가르는 선은 그대로 둔다 */
 const GATE_SCALE = 100
@@ -46,7 +49,7 @@ export function dogScore(vec: ArrayLike<number>, gate: number[][], scale: number
   return e[0] / e.reduce((a, b) => a + b, 0)
 }
 
-/** 닮은 품종 점수 상위 5. 개가 아닌 사진이면 null. 모델을 받지 못했거나 돌리지 못하면 던진다(부르는 쪽이 품종 고르기로 안내한다) */
+/** 닮은 품종 점수(likeFromVector가 남기는 만큼). 개가 아닌 사진이면 null. 모델을 받지 못했거나 돌리지 못하면 던진다(부르는 쪽이 품종 고르기로 안내한다) */
 export async function recognize(image: ImageBitmap, model: ModelFile, say: Say): Promise<[string, number][] | null> {
   ready ??= load(model, say)
   let embed: Embed
