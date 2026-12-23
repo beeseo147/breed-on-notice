@@ -4,7 +4,8 @@ import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { AutoProcessor, AutoTokenizer, env, RawImage, SiglipTextModel, SiglipVisionModel } from '@huggingface/transformers'
 import { breedOf } from '../src/lib/names.ts'
 import { toDog } from '../src/lib/shelter.ts'
-import { encodeVec, loadGenrank, loadShelter, readJson, type Profiles } from './build-data.ts'
+import type { ModelFile } from '../src/lib/types.ts'
+import { encodeVec, loadGenrank, loadShelter, pickCandidates, readJson, type Profiles } from './build-data.ts'
 
 // 브라우저(src/client/recognize.ts)도 같은 모델·같은 dtype의 그림 쪽을 써야 점수의 모양을 견줄 수 있다.
 const MODEL = 'Xenova/siglip-base-patch16-224', DTYPE = 'q4f16', SCALE = 100
@@ -19,10 +20,14 @@ const dogs = [...shelter.notice, ...shelter.protect].map(raw => toDog(raw, 'noti
 const kinds = [...new Set(dogs.map(d => d.kind))]
 const { breeds, talk } = loadGenrank(kinds)
 
-// 후보 품종: 영어 이름이 있고, 공고에 실제로 나왔거나 GenRank가 3편 이상 권한 품종. 믹스견은 후보가 아니다.
-const present = new Set(kinds.map(kind => breedOf(kind, breeds)))
-const candidates = breeds.filter(b => b.en && b.key !== 'mix'
-  && (present.has(b.key) || (talk.get(b.key)?.recAnswers ?? 0) >= 3))
+// 후보 품종. 공고에 나온 마릿수는 품종 이름을 묶은 뒤에 센다(푸들과 미니어쳐 푸들은 한 품종).
+const keyOf = new Map(kinds.map(kind => [kind, breedOf(kind, breeds)]))
+const noticed = new Map<string, number>()
+for (const dog of dogs) {
+  const key = keyOf.get(dog.kind)
+  if (key) noticed.set(key, (noticed.get(key) ?? 0) + 1)
+}
+const candidates = pickCandidates(breeds, noticed, talk)
 
 const tokenizer = await AutoTokenizer.from_pretrained(MODEL)
 const text = await SiglipTextModel.from_pretrained(MODEL, { dtype: DTYPE })
@@ -42,7 +47,7 @@ mkdirSync('public/data', { recursive: true })
 writeFileSync('public/data/model.json', JSON.stringify({
   model: MODEL, dtype: DTYPE, scale: SCALE, breeds: candidates.map(b => b.key),
   vectors: vectors.slice(0, candidates.length), gate: vectors.slice(candidates.length),
-}))
+} satisfies ModelFile))
 
 const name = `${MODEL} ${DTYPE}`
 const saved = readJson<Profiles>('.cache/profiles.json')

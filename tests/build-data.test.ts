@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildDogs, decodeVec, encodeVec, pickSample } from '../scripts/build-data.ts'
+import { buildDogs, decodeVec, encodeVec, pickCandidates, pickSample } from '../scripts/build-data.ts'
 import type { Raw } from '../src/lib/shelter.ts'
-import type { BreedTalk, Dog } from '../src/lib/types.ts'
+import type { Breed, BreedTalk, Dog } from '../src/lib/types.ts'
 
 const fixture: Raw[] = JSON.parse(readFileSync('tests/fixtures/shelter.json', 'utf8'))
 const MOBILE = ['010', '1234', '5678'].join('-')
@@ -67,4 +67,12 @@ test('견본은 많이 권한 품종으로 기록된 다 자란 개와 그 개�
 test('그림 벡터를 글자로 바꿨다가 되돌린다', () => {
   const vec = Float32Array.from([0.25, -1.5, 3, 0])
   assert.deepEqual([...decodeVec(encodeVec(vec))], [...vec])
+})
+
+test('후보 품종: 영어 이름이 있고 공고에 10마리 이상이거나 3편 이상 권한 품종. 믹스견은 아니다', () => {
+  const breed = (key: string, en: string | null = key) => ({ key, ko: key, en, names: [] }) as Breed
+  const breeds = [breed('많이 나옴'), breed('아홉 마리'), breed('권함'), breed('두 편'), breed('이름 없음', null), breed('mix')]
+  const noticed = new Map([['많이 나옴', 10], ['아홉 마리', 9], ['이름 없음', 50], ['mix', 2976]])
+  const talk = new Map(Object.entries({ 권함: { recAnswers: 3 }, '두 편': { recAnswers: 2 }, '이름 없음': { recAnswers: 9 }, mix: { recAnswers: 29 } })) as unknown as Map<string, BreedTalk>
+  assert.deepEqual(pickCandidates(breeds, noticed, talk).map(b => b.key), ['많이 나옴', '권함'])
 })

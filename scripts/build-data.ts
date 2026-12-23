@@ -6,7 +6,7 @@ import { LIKE_MIN, likeFromVector, likeness } from '../src/lib/likeness.ts'
 import { breedOf, buildBreeds, type WikiBreed } from '../src/lib/names.ts'
 import { scrubDog, scrubShelter, toDog, toShelter, type Raw } from '../src/lib/shelter.ts'
 import { AI_NOTE, buildTalk, loadAnswers } from '../src/lib/talk.ts'
-import type { BreedTalk, Dog, DogsFile, ModelFile, SiteData } from '../src/lib/types.ts'
+import type { Breed, BreedTalk, Dog, DogsFile, ModelFile, SiteData } from '../src/lib/types.ts'
 
 export const readJson = <T>(path: string): T | null =>
   existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : null
@@ -34,6 +34,16 @@ export function loadGenrank(kinds: string[]) {
   const names = [...new Set(answers.flatMap(a => a.entities))]
   const breeds = buildBreeds(names, kinds, readJson<WikiBreed[]>('data/names.json') ?? [])
   return { answers, breeds, talk: buildTalk(answers, breeds) }
+}
+
+/**
+ * 사진을 견줄 후보 품종: 영어 이름이 있고, 공고에 10마리 이상 나왔거나 GenRank가 3편 이상 권한 품종. 믹스견은 후보가 아니다.
+ * 마릿수로 거르는 까닭: 공고에 몇 마리뿐인 품종까지 후보로 두면 그 이름이 믹스견을 끌어간다
+ * (2026-12-23: 기록된 개가 5마리인 풍산개가 믹스견의 42%에서 첫째였고, 진돗개 71마리 중 44마리의 첫째를 가져갔다).
+ */
+export function pickCandidates(breeds: Breed[], noticed: Map<string, number>, talk: Map<string, BreedTalk>): Breed[] {
+  return breeds.filter(b => b.en && b.key !== 'mix'
+    && ((noticed.get(b.key) ?? 0) >= 10 || (talk.get(b.key)?.recAnswers ?? 0) >= 3))
 }
 
 /** 원본 → DogsFile. 지울 것은 여기서 한 번 더 지운다(고정 자료처럼 받는 자리를 거치지 않은 것도 들어온다). */

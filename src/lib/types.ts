@@ -64,7 +64,7 @@ export interface Shelter {
 /** public/data/dogs.json */
 export interface DogsFile { fetchedAt: string; dogs: Dog[]; shelters: Record<string, Shelter> }
 /** public/data/model.json — 브라우저가 내 사진의 점수를 만들 때 쓴다 */
-export interface ModelFile { model: string; dtype: string; scale: number; breeds: string[]; vectors: number[][] }
+export interface ModelFile { model: string; dtype: string; scale: number; breeds: string[]; vectors: number[][]; gate: number[][] }   // gate: 개인지 가르는 물음의 글 벡터(첫 줄이 개 사진)
 
 /** src/data/site.json — 빌드가 읽는다 */
 export interface SiteData {

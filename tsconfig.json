@@ -3,6 +3,7 @@
     "strict": true,
     "types": ["node"],
     "noEmit": true,
+    "skipLibCheck": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "allowImportingTsExtensions": true,
