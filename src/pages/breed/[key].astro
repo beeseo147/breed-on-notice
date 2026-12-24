@@ -6,7 +6,7 @@ import Base from '../../layouts/Base.astro'
 import data from '../../data/site.json'
 import type { Breed, DogsFile, TalkLine } from '../../lib/types.ts'
 import { pageMeta } from '../../lib/seo.ts'
-import { absentLine, askText, countLine, dogRow, foundLine, saidMark, josa, mixNote, num, orderDogs, pageBreeds, quote, recordedOf, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, statusNote, today, siteOf } from '../../lib/render.ts'
+import { absentLine, askText, countLine, dogRow, foundLine, href, saidMark, josa, mixNote, num, orderDogs, pageBreeds, quote, recordedOf, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, statusNote, today, siteOf } from '../../lib/render.ts'
 
 export function getStaticPaths() {
   const dogs = (JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs
@@ -81,7 +81,7 @@ const actual = [
     <h2 class="sec-h" id="q-h">질문별 꼽은 답 수</h2>
     <ul class="rows mt-8">
       {talk.byQuestion.map(q => (
-        <li><a href={q.url} target="_blank" rel="noopener">{q.text}</a> <span class="small soft">답 {q.answers}편 중 {q.rec}편</span></li>
+        <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small soft">답 {q.answers}편 중 {q.rec}편 · <a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 질문 원본</a></span></li>
       ))}
     </ul>
   </section>}

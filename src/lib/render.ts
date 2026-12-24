@@ -38,7 +38,7 @@ export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ESC[c])
 const out = (url: string, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="${esc(url)}" target="_blank" rel="noopener"`
 
 /** 사실 한 줄: 문장 속의 질문 글을 그 질문의 GenRank 원본으로 잇는다. 문장에 없는 질문은 뒤에 붙인다 */
-export function factHtml(fact: Fact): string {
+export function factHtml(fact: Pick<Fact, 'text' | 'links'>): string {
   let html = esc(fact.text)
   const rest: string[] = []
   for (const l of fact.links) {
@@ -178,6 +178,20 @@ export function keptLine(kept: { id: string; kind: string; org: string }, dog: D
 export function pickLine(lines: TalkLine[]): TalkLine | null {
   const scrap = (l: TalkLine) => Number(l.text.length < 20)
   return [...lines].sort((a, b) => Number(fromTable(a)) - Number(fromTable(b)) || b.week.localeCompare(a.week) || scrap(a) - scrap(b) || a.text.length - b.text.length)[0] ?? null
+}
+
+/** 질문 하나의 답 수와, 그 답이 꼽은 품종(많이 꼽힌 순, 같으면 가나다순) */
+export function askedBreeds(site: SiteData, q: string): { answers: number; rows: { breed: Breed; rec: number }[] } {
+  const of = (b: Breed) => site.talk[b.key]?.byQuestion.find(x => x.q === q)
+  return {
+    answers: site.breeds.map(of).find(Boolean)?.answers ?? 0,
+    rows: site.breeds.map(breed => ({ breed, rec: of(breed)?.rec ?? 0 })).filter(r => r.rec > 0).sort((a, b) => b.rec - a.rec || a.breed.ko.localeCompare(b.breed.ko, 'ko')),
+  }
+}
+/** 질문 쪽의 머리 한 줄: 답이 몇 편이고 어떤 품종을 많이 꼽았는가 */
+export function questionLine(site: SiteData, q: string): string {
+  const { answers, rows } = askedBreeds(site, q)
+  return `4주 동안의 AI 답 ${num(answers)}편이 품종 ${num(rows.length)}개를 꼽음` + (rows.length ? `: ${rows.slice(0, 3).map(r => `${r.breed.ko} ${num(r.rec)}편`).join(', ')}` : '')
 }
 
 type Questions = SiteData['questions']

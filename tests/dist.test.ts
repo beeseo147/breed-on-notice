@@ -32,7 +32,7 @@ test('싣지 않기로 한 것이 없다: 키, 대표자 이름, 동물등록번
   }
 })
 
-test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 견본의 글과 두 사진', { skip }, () => {
+test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 오늘의 짝의 글과 두 사진', { skip }, () => {
   const html = read('index.html')
   assert.match(attr(html, /<p class="fact-text"[^>]*>([\s\S]*?)<\/p>/), /답 \d+편 중 \d+편/)
   for (const s of ['https://www.genrank.com/ko-kr/q/', 'GenRank.com', '국가동물보호정보시스템(농림축산검역본부)', '받은 시각', '<meta name="description"']) assert.ok(html.includes(s), s)
@@ -58,7 +58,7 @@ test('품종 쪽: 답에 1편 이상 나왔거나 오늘 기록된 개가 있는
   const { dogs } = dogsFile()
   const recorded = (key: string) => dogs.filter(d => d.breed === key).length
   const pages = Object.entries(heads()).filter(([key, h]) => h.rec >= 1 || recorded(key) > 0)
-  const answers = Number(/답 (\d+)편 중 \d+편/.exec(read('index.html'))?.[1])
+  const answers = Number(/답 (\d+)편 중 [\d,]+편에서 꼽음/.exec(Object.values(heads()).find(h => h.rec > 0)?.html ?? '')?.[1])
   assert.ok(pages.some(([, h]) => h.rec >= 10) && answers > 0)
   assert.deepEqual(readdirSync(join(dist, 'breed')).sort(), pages.map(([key]) => key).sort())
   const home = read('index.html')
@@ -80,6 +80,27 @@ test('품종 쪽: 답에 1편 이상 나왔거나 오늘 기록된 개가 있는
   }
   const titles = files(/\.html$/).map(f => titleOf(read(f)))
   assert.ok(!titles.includes('') && new Set(titles).size === titles.length, '쪽마다 제목이 달라야 한다')
+})
+
+test('질문 쪽: 질문마다 한 장, 원본 링크와 품종 표의 수가 품종 쪽과 같고 첫 화면에서 이어진다', { skip }, () => {
+  const { dogs } = dogsFile(), home = read('index.html')
+  const slugs = readdirSync(join(dist, 'question'))
+  assert.ok(slugs.length > 0)
+  const perBreed = new Map<string, number>()
+  for (const q of slugs) {
+    const html = read(`question/${q}/index.html`), text = attr(html, /<h1[^>]*>(.*?)<\/h1>/)
+    assert.ok(text && titleOf(html).startsWith(text), q)
+    assert.ok(html.includes(`https://www.genrank.com/ko-kr/q/${q}"`) && html.includes('측정 주') && home.includes(`question/${q}/"`), q)
+    const rows = [...html.matchAll(/breed\/([^/"]+)\/"[^>]*>[^<]*<\/a><\/th><td[^>]*>([\d,]+)편<\/td><td[^>]*>([\d,]+)마리/g)]
+    assert.ok(rows.length > 0, q)
+    for (const [, raw, rec, count] of rows) {
+      const key = decodeURIComponent(raw)
+      perBreed.set(key, (perBreed.get(key) ?? 0) + Number(rec.replaceAll(',', '')))
+      assert.equal(count, num(dogs.filter(d => d.breed === key).length), `${q}: ${key}`)
+    }
+  }
+  // 질문마다의 수를 더하면 품종의 꼽은 답 수다
+  for (const [key, h] of Object.entries(heads())) assert.equal(perBreed.get(key) ?? 0, h.rec, key)
 })
 
 test('걸 수 없는 전화와 (0, 0) 길찾기가 없다, 쓰이지 않는 실행기 사본을 싣지 않는다', { skip }, () => {

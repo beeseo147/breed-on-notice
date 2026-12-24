@@ -32,7 +32,10 @@ export interface BreedTalk {
 }
 
 /** 화면 맨 위의 사실 한 줄(자료에서 자동으로 고른다) */
-export interface Fact { text: string; links: { label: string; url: string }[]; week: string }
+export interface Fact {
+  text: string; links: { label: string; url: string }[]; week: string
+  bars: { label: string; n: number; of: number; unit: string }[]   // 문장의 수를 그린 막대: of 가운데 n
+}
 
 export interface Dog {
   id: string                            // 유기번호

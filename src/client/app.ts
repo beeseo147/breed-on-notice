@@ -212,8 +212,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       + inOrder(!!mine, recordedGroup, alikeGroup)
       + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
     result.hidden = false
-    const sample = $('sample')
-    if (sample) sample.hidden = true
+    for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) el.hidden = true
     markPicked(head.ko)
     say('')
     if (move) {

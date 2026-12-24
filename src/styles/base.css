@@ -97,11 +97,23 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .but-topic { font-weight: 700; }
 .slip .btn { margin-top: var(--sp-12); }
 
-/* 견본과 내 사진: 나란한 두 사진 */
+/* 오늘의 짝: 게시판에 붙은 쪽지 한 장. 고르기 단추 바로 아래에서 무엇이 나오는지 보여 준다 */
+.today { margin-top: var(--sp-16); padding: var(--sp-12); border: var(--rule-w) solid var(--ink); border-top-width: var(--rule-strong); }
+.today-h { font: 700 var(--fs-20)/var(--lh-title) var(--font-said); }
+
+/* 사실의 막대: 먹색 테두리 안을 형광 면으로 채운다 */
+.bars li { margin-top: var(--sp-16); }
+.bar-row { display: flex; align-items: center; gap: var(--sp-12); }
+.bar-pct { min-width: 72px; font: 700 var(--fs-28)/var(--lh-title) var(--font-said); }
+.bar-track { flex: 1; height: var(--sp-24); border: var(--rule-w) solid var(--ink); }
+.bar-fill { display: block; height: 100%; background: var(--mark); border-right: var(--rule-strong) solid var(--ink); }
+
+/* 나란한 두 사진 */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); margin-top: var(--sp-12); }
 .pair figcaption { margin-top: var(--sp-4); }
-.pair .btn { flex: 1 1 100%; }   /* 좁은 칸: 단추를 한 줄에 하나씩, 두 칸의 높이가 맞게 */
-.pair .ph { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.pair .btn-row { gap: var(--sp-4); }
+.pair .btn { flex: 1 1 auto; padding: var(--sp-8) var(--sp-4); }
+.pair .ph { width: 100%; height: auto; aspect-ratio: 1; }
 
 /* 사진과 사진 자리의 글 */
 .ph { width: var(--photo); height: var(--photo); object-fit: cover; border: var(--rule-w) solid var(--rule); background: var(--paper); }

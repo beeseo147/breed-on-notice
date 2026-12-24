@@ -1,11 +1,11 @@
 ---
-// 첫 화면: 하는 일 한 줄, 단추 하나, 품종 칩, 견본(나란한 두 사진과 그 품종의 머리), 사실 한 줄과 품종 표. 결과는 src/client/app.ts가 #result에 그린다.
+// 첫 화면: 하는 일 한 줄, 단추 하나, 오늘의 짝(나란한 두 사진), 품종 칩, 그 품종의 머리, 사실과 막대, 질문 목록, 품종 표. 결과는 src/client/app.ts가 #result에 그린다.
 import { readFileSync } from 'node:fs'
 import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { Dog, DogsFile } from '../lib/types.ts'
 import { answersOf, NAME, ONE_LINE, pageMeta } from '../lib/seo.ts'
-import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, topQuestion, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, recordedOf, SHELTER_HOME, stamp, statusText, today, siteOf, topBreeds } from '../lib/render.ts'
+import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, topQuestion, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, recordedOf, SHELTER_HOME, stamp, statusTag, today, siteOf, topBreeds } from '../lib/render.ts'
 
 const site = siteOf(data)
 const file = JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile
@@ -39,13 +39,43 @@ const topQ = (key: string) => topQuestion(site.talk[key])
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
     <p class="small soft mt-8">길에서 본 개, 친구네 개, 마음에 둔 품종의 사진 한 장이면 됩니다(12MB까지). 사진은 폰 밖으로 나가지 않습니다.</p>
-    <p class="small mt-8" id="chips-h">사진이 없으면 품종으로 · 수는 AI가 꼽은 답({n(answersOf(site))}편 중. <span class="nw">{span}, {weeks.length || 1}주 합계</span>)</p>
+    <p class="status" id="status" role="status" hidden></p>
+    <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
+
+    {sample && sampleBreed && (
+      <section class="today" id="sample" data-sample aria-labelledby="sample-h">
+        <h2 class="today-h" id="sample-h">오늘의 짝: {sampleBreed.ko}{josa(sampleBreed.ko, '과', '와')} 닮은 믹스견</h2>
+        <div class="pair">
+          {pair.map(([d, label]) => {
+            const [tag] = statusTag(d, day)
+            return (
+              <figure>
+                {photos && d.photo
+                  ? <a href={noticeUrl(d.id)} target="_blank" rel="noopener"><img class="ph" src={d.photo} alt={`보호소 사진: ${d.kind}, ${d.org}`} width="176" height="176"></a>
+                  : <a class="ph ph-none" href={noticeUrl(d.id)} target="_blank" rel="noopener">공고 원문에서 사진 보기</a>}
+                <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener">{label}</a><br>{d.org}<br><span class="tag">{tag}</span></figcaption>
+                <div class="btn-row mt-8" set:html={dogActs(d, file.shelters[d.shelter])} />
+              </figure>
+            )
+          })}
+        </div>
+        <p class="small mt-8">{s.fixture ? '견본 자료로 만든 짝입니다.' : `${stamp(s.fetchedAt)}에 받은 실제 공고 두 건입니다.`} 닮음 점수 {sample.score}(1이 가장 닮음). 사진을 고르면 내 사진으로 이렇게 찾습니다.</p>
+        <details class="fold small soft">
+          <summary>이 짝을 고른 법</summary>
+          <p>AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다. 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다.</p>
+        </details>
+        <p class="small soft">사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
+      </section>
+    )}
+
+    <h2 class="grp-h mt-16" id="chips-h">사진이 없으면 품종으로</h2>
+    <p class="small soft">수는 AI가 꼽은 답({n(answersOf(site))}편 중. <span class="nw">{span}, {weeks.length || 1}주 합계</span>)</p>
     <nav class="chips" id="chips" aria-labelledby="chips-h">
       <Fragment set:html={breedChips(site, base)} />
       <button class="chip" type="button" data-other disabled><span class="chip-box">다른 품종 {rest}개<span class="chip-on small" id="other-on"></span></span></button>
     </nav>
     <p class="small mt-8">기억해 둔 개는 다음에 열 때 맨 위에 지금 상태로 나옵니다.</p>
-    <noscript><p class="note">사진 읽기는 자바스크립트를 켜야 쓸 수 있습니다. 품종을 누르면 그 품종의 쪽으로 갑니다. 아래 견본과 품종 표는 그대로 볼 수 있습니다.</p></noscript>
+    <noscript><p class="note">사진 읽기는 자바스크립트를 켜야 쓸 수 있습니다. 품종을 누르면 그 품종의 쪽으로 갑니다. 아래 오늘의 짝과 품종 표는 그대로 볼 수 있습니다.</p></noscript>
   </div>
 
   <dialog class="sheet" id="breed-dialog" aria-labelledby="breed-dialog-h">
@@ -55,25 +85,10 @@ const topQ = (key: string) => topQuestion(site.talk[key])
     <ul id="breed-list" set:html={otherBreeds(site, base, recordedOf(file.dogs))} />
   </dialog>
 
-  <p class="status" id="status" role="status" hidden></p>
-  <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
   <section id="result" aria-label="고른 품종의 결과" hidden></section>
 
   {sample && sampleBreed && (
-    <section class="sec tight" id="sample" aria-labelledby="sample-h">
-      <h2 class="sec-h" id="sample-h">견본: {sampleBreed.ko}{josa(sampleBreed.ko, '과', '와')} 닮은 믹스견</h2>
-      <div class="pair">
-        {pair.map(([d, label]) => (
-          <figure>
-            {photos && d.photo
-              ? <a href={noticeUrl(d.id)} target="_blank" rel="noopener"><img class="ph" src={d.photo} alt={`보호소 사진: ${d.kind}, ${d.org}`} width="176" height="176"></a>
-              : <a class="ph ph-none" href={noticeUrl(d.id)} target="_blank" rel="noopener">공고 원문에서 사진 보기</a>}
-            <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener">{label}</a> · {d.org} · {statusText(d, day)}</figcaption>
-            <div class="btn-row mt-8" set:html={dogActs(d, file.shelters[d.shelter])} />
-          </figure>
-        ))}
-      </div>
-      <p class="small soft mt-8">AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다(닮음 점수 {sample.score}, 1이 가장 닮음). 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다. 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
+    <section class="sec tight" data-sample aria-label={`${sampleBreed.ko}에 AI가 한 말`}>
       <Fragment set:html={breedHead(sampleBreed.ko, site.talk[sampleBreed.key], { ...headOpts, more: pages.includes(sampleBreed) ? href(base, `breed/${sampleBreed.key}/`) : undefined })} />
     </section>
   )}
@@ -81,18 +96,33 @@ const topQ = (key: string) => topQuestion(site.talk[key])
   <p class="small soft wrap-link mt-16">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
     사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 새벽 바뀝니다.</p>
 
+  {site.fact.text && (
+    <section class="sec" aria-labelledby="fact-h">
+      <h2 class="sec-h" id="fact-h">믹스견은 어디에 있나: 보호소와 AI의 답</h2>
+      <ul class="bars">
+        {site.fact.bars.map(b => (
+          <li>
+            <p class="small">{b.label}</p>
+            <p class="bar-row"><b class="bar-pct">{Math.round(b.n / b.of * 100)}%</b><span class="bar-track" aria-hidden="true"><span class="bar-fill" style={`width:${b.n / b.of * 100}%`}></span></span></p>
+            <p class="small soft">{n(b.of)}{b.unit} 중 {n(b.n)}{b.unit}</p>
+          </li>
+        ))}
+      </ul>
+      <div class="fact">
+        <p class="fact-text" set:html={factHtml(site.fact)} />
+        <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주까지 4주</p>
+      </div>
+      <h3 class="grp-h mt-16">질문마다 AI가 꼽은 품종 보기</h3>
+      <ul class="rows">
+        {site.questions.map(q => <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small"><a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>)}
+      </ul>
+    </section>
+  )}
+
   {pages.length > 0 && (
     <section class="sec" aria-labelledby="breeds-h">
       <h2 class="sec-h" id="breeds-h">AI 답 {n(answersOf(site))}편에 10편 이상 나온 품종 {pages.length}개</h2>
-      <div class="fact">
-        <p class="fact-text" set:html={factHtml(site.fact)} />
-        <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주</p>
-      </div>
       <p class="small soft mt-8">4주({span} 측정 주) · 출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · 보호소 자료 받은 시각 {stamp(s.fetchedAt)}. 답의 수이며 품종의 순위가 아닙니다.</p>
-      <details class="fold small">
-        <summary>질문 {site.questions.length}개의 GenRank 원본 링크</summary>
-        <ul class="qs">{site.questions.map(q => <li><a href={q.url} target="_blank" rel="noopener">{q.text}</a></li>)}</ul>
-      </details>
       <table class="tbl">
         <caption class="vh">품종마다 AI가 꼽은 답의 수와 오늘 보호소에 그 품종으로 기록된 개의 수</caption>
         <thead><tr><th scope="col">품종</th><th scope="col">AI가 꼽은 답<br>({n(answersOf(site))}편 중)</th><th scope="col">오늘<br>기록된 개</th></tr></thead>

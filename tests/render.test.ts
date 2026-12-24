@@ -201,7 +201,7 @@ test('기억해 둔 개: 지금 상태, 목록에서 내려갔으면 공고 원�
 })
 
 test('사실 한 줄: 문장 속의 질문 글이 원본 링크가 되고, 문장에 없는 질문은 뒤에 붙는다', () => {
-  const html = factHtml({ text: '‘많이 키우는 품종’에 대한 답 26편 중 24편이 믹스견을 품종으로 꼽았습니다.', week: '2026-12-20',
+  const html = factHtml({ text: '‘많이 키우는 품종’에 대한 답 26편 중 24편이 믹스견을 품종으로 꼽았습니다.',
     links: [{ label: '많이 키우는 품종', url: 'https://www.genrank.com/ko-kr/q/a' }, { label: '훈련이 쉬운 품종', url: 'https://www.genrank.com/ko-kr/q/b' }] })
   assert.match(html, /^‘<a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/a"[^>]*>많이 키우는 품종<\/a>’에 대한 답 26편 중 24편/)
   assert.match(html, /\(질문 원본: <a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/b"[^>]*>훈련이 쉬운 품종<\/a>\)$/)
@@ -210,7 +210,7 @@ test('사실 한 줄: 문장 속의 질문 글이 원본 링크가 되고, 문�
 test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진의 첫 선택은 AI가 꼽은 답이 있는 품종', () => {
   const site = {
     breeds: [{ key: 'q1', ko: '푸들', en: 'poodle', names: [] }, { key: 'q2', ko: '풍산개', en: 'Pungsan', names: [] }],
-    talk: { q1: talk }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20' }, sample: null,
+    talk: { q1: talk }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20', bars: [] }, sample: null,
     stats: { notice: 1, protect: 0, mix: 0, fetchedAt: '2026-12-23T19:12:00.000Z', fixture: false, likeMin: 0.8 }, aiNote: '',
   }
   const file = buildHeads(site, '/base/', new Set(['q1']))
@@ -350,7 +350,7 @@ test('품종 칩: 10편 이상 나온 품종을 답이 많은 순으로, 이름�
   const t2 = (breed: string, rec: number): BreedTalk => ({ ...talk, breed, recAnswers: rec })
   const site = {
     breeds: [{ key: 'q1', ko: '푸들', en: 'poodle', names: [] }, { key: 'q2', ko: '풍산개', en: null, names: [] }, { key: 'q3', ko: '시추', en: 'Shih Tzu', names: [] }, { key: 'q4', ko: '아키타', en: null, names: [] }, { key: 'mix', ko: '믹스견', en: null, names: [] }],
-    talk: { q1: t2('q1', 93), q2: t2('q2', 4), q3: t2('q3', 1432), mix: t2('mix', 32) }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20' }, sample: null,
+    talk: { q1: t2('q1', 93), q2: t2('q2', 4), q3: t2('q3', 1432), mix: t2('mix', 32) }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20', bars: [] }, sample: null,
     stats: { notice: 1, protect: 0, mix: 0, fetchedAt: '2026-12-23T19:12:00.000Z', fixture: false, likeMin: 0.8 }, aiNote: '',
   }
   const chips = breedChips(site, '/base/')
@@ -419,7 +419,7 @@ test('가장 많이 나온 질문: 품종 표의 답 수를 그 질문의 원본
 
 test('사실 한 줄: 링크가 셋 이상이어도 문장 속의 질문마다 원본을 잇는다', () => {
   const links = ['아파트에서 키우기 좋은 강아지', '훈련이 가장 쉬운 강아지 품종은?', '국내에서 많이 키우는 강아지 품종 순위 알려줘'].map((label, i) => ({ label, url: 'https://www.genrank.com/ko-kr/q/q' + i }))
-  const html = factHtml({ text: links.map(l => `‘${l.label}’`).join(', ') + '에 대한 답 78편 중 60편이 푸들을 권했고, 오늘 보호소에는 푸들 79마리가 있습니다.', links, week: '2026-12-20' })
+  const html = factHtml({ text: links.map(l => `‘${l.label}’`).join(', ') + '에 대한 답 78편 중 60편이 푸들을 권했고, 오늘 보호소에는 푸들 79마리가 있습니다.', links })
   assert.equal(html.split('<a ').length - 1, 3)
   assert.match(html, /‘<a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/q2"[^>]*>국내에서 많이 키우는 강아지 품종 순위 알려줘<\/a>’/)
   assert.doesNotMatch(html, /질문 원본:/)

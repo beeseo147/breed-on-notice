@@ -1,6 +1,6 @@
 // 검색 결과와 공유 미리보기에 나가는 제목, 설명, 주소. 글은 이스케이프하지 않고 돌려준다(틀이 속성에 넣을 때 한다).
 import type { SiteData } from './types.ts'
-import { absentLine, countLine, josa, num, saidCaveats } from './render.ts'
+import { absentLine, countLine, josa, num, questionLine, saidCaveats } from './render.ts'
 
 export const NAME = '그 품종은 공고 중'
 /** 부제 */
@@ -16,8 +16,8 @@ export type PageMeta = { title: string; description: string; path: string; og: s
 /** 4주 창의 답 전체 수(품종마다 같은 값이다) */
 export const answersOf = (site: SiteData) => Object.values(site.talk)[0]?.answers ?? 0
 
-/** key는 품종 쪽의 Breed.key, recorded는 그 품종으로 기록된 개의 수 */
-export function pageMeta(kind: 'home' | 'breed' | 'about', site: SiteData, key?: string, recorded = 0): PageMeta {
+/** key는 품종 쪽의 Breed.key 또는 질문 쪽의 질문 slug, recorded는 그 품종으로 기록된 개의 수 */
+export function pageMeta(kind: 'home' | 'breed' | 'question' | 'about', site: SiteData, key?: string, recorded = 0): PageMeta {
   if (kind === 'breed') {
     const breed = site.breeds.find(b => b.key === key)!
     const talk = site.talk[breed.key]
@@ -28,6 +28,15 @@ export function pageMeta(kind: 'home' | 'breed' | 'about', site: SiteData, key?:
       description: `${said ? `${countLine(talk)}.` : absentLine(talk.answers)}${buts ? ` 꼽은 답에 붙은 주의점: ${buts}.` : ''} 오늘 보호소에 ${breed.ko}${josa(breed.ko, '으로', '로')} 기록된 개 ${num(recorded)}마리.`,
       path: `breed/${breed.key}/`,
       og: `og/breed/${breed.key}.png`,
+    }
+  }
+  if (kind === 'question') {
+    const { text } = site.questions.find(x => x.q === key)!
+    return {
+      title: `${text} AI가 꼽은 품종과 오늘의 보호소 | ${NAME}`,
+      description: `${questionLine(site, key!)}. 품종마다 오늘 보호소에 기록된 개의 수와 AI가 붙인 “다만”을 함께 봅니다.`,
+      path: `question/${key}/`,
+      og: `og/question/${key}.png`,
     }
   }
   if (kind === 'about') {
