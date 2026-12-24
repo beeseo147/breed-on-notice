@@ -195,7 +195,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       near ? `${near} · 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤` : '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 개가 없습니다.`)
     const alikeGroup = picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
       // 사진 점수의 후보가 아닌 품종은 견줄 점수가 없다. "닮은 개가 없다"고 하지 않는다
-      : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(영어 이름을 자동으로 찾지 못했거나 공고가 10마리 미만).</p>`
+      : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(영어 이름을 자동으로 찾지 못했거나, 공고가 10마리 미만이고 AI가 꼽은 답도 10편 미만).</p>`
       : group(1, `${mine ? (mine.url ? '내 사진을' : '지난번 사진을') : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
         `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, `오늘 받은 공고 가운데 닮음 점수가 ${heads.likeMin} 이상인 개가 없습니다.`)
 

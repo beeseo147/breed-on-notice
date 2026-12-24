@@ -15,13 +15,13 @@ function answers(q: string, count: number, mix: number, pick = '푸들', model =
 }
 const dogs = (n: number, key: string | null) => Array<string | null>(n).fill(key)
 
-test('GenRank의 수와 보호소의 수를 한 문장에: 10편 이상 권한 품종으로 기록된 개, 믹스견, 믹스견을 꼽은 답', () => {
+test('GenRank의 수와 보호소의 수를 한 문장에: 10편 이상 꼽은 품종으로 기록된 개, 믹스견, 믹스견을 꼽은 답', () => {
   // 푸들 11편(10편 이상), 말티즈 9편(미만), 믹스견 5편. 같은 답의 믹스견은 한 번만 센다
   const rows = [...answers('A', 13, 2), ...answers('B', 12, 3, '말티즈', 'anthropic/y')]
   const old = { ...rows[0], q: 'old', week: '2026-11-22' }   // 4주 창 밖
   const shelter = [...dogs(1234, 'mix'), ...dogs(200, poodle), ...dogs(100, maltese), ...dogs(66, null)]
   const fact = pickFact([...rows, old], breeds, shelter)
-  assert.equal(fact.text, 'AI 2곳이 1주 동안 10편 이상 권한 품종 1개로 기록된 개는 오늘 보호소의 개 1,600마리 가운데 200마리(13%)입니다.'
+  assert.equal(fact.text, 'AI 2곳이 1주 동안 10편 이상 꼽은 품종 1개로 기록된 개는 오늘 보호소의 개 1,600마리 가운데 200마리(13%)입니다.'
     + ' 믹스견은 1,234마리(77%)이고, 답 25편 중 5편이 믹스견을 꼽았습니다.')
   assert.equal(fact.week, fixture[0].week)
   assert.doesNotMatch(fact.text, /그래서|때문|탓|따라서|결과/)

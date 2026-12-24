@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { Dog, DogsFile } from '../lib/types.ts'
 import { answersOf, NAME, ONE_LINE, pageMeta } from '../lib/seo.ts'
-import { breedChips, breedHead, dogActs, factHtml, topQuestion, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, recordedOf, SHELTER_HOME, stamp, statusText, today, siteOf, topBreeds } from '../lib/render.ts'
+import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, topQuestion, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, recordedOf, SHELTER_HOME, stamp, statusText, today, siteOf, topBreeds } from '../lib/render.ts'
 
 const site = siteOf(data)
 const file = JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile
@@ -73,7 +73,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
           </figure>
         ))}
       </div>
-      <p class="small soft mt-8">AI가 10편 이상 꼽은 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다(닮음 점수 {sample.score}, 1이 가장 닮음). 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다. 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
+      <p class="small soft mt-8">AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다(닮음 점수 {sample.score}, 1이 가장 닮음). 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다. 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
       <Fragment set:html={breedHead(sampleBreed.ko, site.talk[sampleBreed.key], { ...headOpts, more: pages.includes(sampleBreed) ? href(base, `breed/${sampleBreed.key}/`) : undefined })} />
     </section>
   )}

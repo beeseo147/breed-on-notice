@@ -2,11 +2,11 @@ import { num } from './render.ts'
 import { buildTalk, recentAnswers, type Answer } from './talk.ts'
 import type { Breed, Fact } from './types.ts'
 
-/** "AI가 권한 품종"으로 세는 문턱. 품종 쪽을 만드는 문턱(render.ts의 pageBreeds)과 같다 */
+/** "AI가 꼽은 품종"으로 세는 문턱. 칩과 품종 표의 문턱(render.ts의 chipBreeds)과 같다 */
 export const TOP_MIN = 10
 
 /**
- * 첫 화면의 사실 한 줄: AI가 많이 권한 품종으로 기록된 개와 믹스견이 오늘 보호소에 각각 몇 마리인가, 답 가운데 몇 편이 믹스견을 꼽았는가.
+ * 첫 화면의 사실 한 줄: AI가 많이 꼽은 품종으로 기록된 개와 믹스견이 오늘 보호소에 각각 몇 마리인가, 답 가운데 몇 편이 믹스견을 꼽았는가.
  * dogBreeds는 오늘 보호소의 개마다의 품종(Breed.key, 믹스견은 'mix', 못 이으면 null). 수는 모두 여기서 센다.
  * 두 수를 나란히 놓을 뿐이다. 한쪽이 다른 쪽의 까닭이라고 말하지 않는다.
  */
@@ -33,7 +33,7 @@ export function pickFact(answers: Answer[], breeds: Breed[], dogBreeds: (string 
   const main = most(questions.filter(q => q !== mixTop), q => q.answers)
 
   return {
-    text: `AI ${count(a => a.model)}곳이 ${count(a => a.week)}주 동안 ${TOP_MIN}편 이상 권한 품종 ${top.size}개로 기록된 개는`
+    text: `AI ${count(a => a.model)}곳이 ${count(a => a.week)}주 동안 ${TOP_MIN}편 이상 꼽은 품종 ${top.size}개로 기록된 개는`
       + ` 오늘 보호소의 개 ${num(dogBreeds.length)}마리 가운데 ${share(key => key !== null && top.has(key))}입니다.`
       + ` 믹스견은 ${share(key => key === 'mix')}이고, 답 ${recent.length}편 중 ${mix?.recAnswers ?? 0}편이 믹스견을 꼽았습니다.`,
     links: [main, mixTop].filter(q => q !== undefined).map(q => ({ label: q.text, url: q.url })),
