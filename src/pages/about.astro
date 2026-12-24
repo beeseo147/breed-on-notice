@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { DogsFile, ModelFile } from '../lib/types.ts'
 import { answersOf, pageMeta, WHO } from '../lib/seo.ts'
-import { BUT_MIN, GENRANK, headCaveats, md, num, pageBreeds, pickLine, quote, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf } from '../lib/render.ts'
+import { BUT_MIN, GENRANK, headCaveats, md, num, pickLine, quote, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf, topBreeds } from '../lib/render.ts'
 import { caution, negatedCaution, negative, rules } from '../lib/talk.ts'
 
 const site = siteOf(data)
@@ -16,7 +16,7 @@ const s = site.stats
 const kept = Math.max(0, ...(JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs.map(d => d.like.length))
 const n = num
 // 보기: 답에 가장 많이 나온 품종의 실제 줄(주의점 한두 줄과 주의점이 아닌 한 줄). 손으로 고르지 않는다
-const top = pageBreeds(site).filter(b => b.key !== 'mix').sort((a, b) => site.talk[b.key].recAnswers - site.talk[a.key].recAnswers)[0]
+const top = topBreeds(site).find(b => b.key !== 'mix')
 const plain = top && pickLine(site.talk[top.key].praise)
 const examples = top ? [
   ...headCaveats(site.talk[top.key]).map(c => ({ line: pickLine(c.lines)!, verdict: `${c.topic}의 주의점으로 셉니다` })),
@@ -31,7 +31,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
 
   <section class="sec prose" aria-labelledby="a-data">
     <h2 class="sec-h" id="a-data">자료 둘</h2>
-    <p><strong>AI가 권한 품종과 한 말</strong> — 출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a>. 강아지 품종을 묻는 질문 {site.questions.length}개에 AI들이 한 답을 GenRank API로 매주 받습니다. 지금 화면은 {md(site.fact.week)} 측정 주까지의 4주, 답 {n(answersOf(site))}편입니다. “권한 답 N편”은 그 품종을 권한 답의 수이고, 답의 순서를 품질의 순위로 쓰지 않습니다.</p>
+    <p><strong>AI가 꼽은 품종과 한 말</strong> — 출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a>. 강아지 품종을 묻는 질문 {site.questions.length}개에 AI들이 한 답을 GenRank API로 매주 받습니다. 지금 화면은 {md(site.fact.week)} 측정 주까지의 4주, 답 {n(answersOf(site))}편입니다. “꼽은 답 N편”은 그 품종이 추천이나 순위의 목록에 든 답의 수입니다. 질문 가운데 많이 키우는 품종의 순위를 묻는 것처럼 권하는 질문이 아닌 것이 있어서 “권한”이 아니라 “꼽은”이라고 적습니다. 답의 순서를 품질의 순위로 쓰지 않습니다. GenRank의 이번 주 측정을 받지 못한 채 가장 새 측정 주가 9일 넘게 지나면 화면 위에 그 사실과 마지막 측정 주를 알립니다.</p>
     <p><strong>오늘 보호소의 개</strong> — 사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a>. 공공데이터포털의 구조동물 조회 API로 매일 새벽에 받습니다. 받은 시각 {stamp(s.fetchedAt)}, 공고 중 {n(s.notice)}마리와 공고가 끝나 보호 중 {n(s.protect)}마리이고 그 가운데 {n(s.mix)}마리가 믹스견으로 적혀 있습니다. 받은 지 36시간이 넘으면 화면 위에 “자료가 낡았습니다”라고 알립니다.</p>
     <p>두 자료 모두 사람이 손으로 채우는 표 없이 자동으로 받아 만듭니다. 품종 이름은 위키데이터의 이름표와 글자 규칙으로 잇고, 확실하지 않으면 잇지 않습니다.</p>
   </section>
@@ -56,12 +56,12 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
         {Object.entries(rules).map(([topic, re]) => <tr><th scope="row">{topic}</th><td><code>{re.source}</code></td></tr>)}
         <tr><th scope="row">주의점</th><td><code>{caution.source}</code></td></tr>
         <tr><th scope="row">주의점에서<br>빼는 말</th><td><code>{negatedCaution.source}</code></td></tr>
-        <tr><th scope="row">권하지<br>않는다는 말</th><td><code>{negative.source}</code><br><span class="small soft">이 말이 든 줄만 있는 품종은 그 답이 권한 것으로 세지 않습니다.</span></td></tr>
+        <tr><th scope="row">권하지<br>않는다는 말</th><td><code>{negative.source}</code><br><span class="small soft">이 말이 든 줄만 있는 품종은 그 답이 꼽은 것으로 세지 않습니다.</span></td></tr>
       </tbody>
     </table>
     </details>
-    <p>“권한 답 N편 중 M편”의 M은 줄의 수가 아니라, 그 품종을 권한 답 가운데 그 주제의 주의점을 말한 답의 수입니다. 낱말 규칙이라 놓치거나 잘못 잡는 줄이 있습니다. 규칙이 사는 곳: <a class="tap" href={`${REPO}src/lib/talk.ts`} target="_blank" rel="noopener">src/lib/talk.ts</a></p>
-    <p>첫 화면과 결과의 쪽지에는 권한 답 {BUT_MIN}편 이상이 말한 주의점 가운데 많이 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 주의점 주제를 많이 말해진 순으로 전부 싣습니다. 믹스견은 AI가 “권한” 것이 아니라 많이 키우는 품종을 묻는 답 등에서 “꼽은” 것이라 “꼽은 답”이라고 적습니다. “4주 안에서 이번 주에 처음 나옴”은 지금 보는 4주 가운데 가장 새 주에만 나온 주의점입니다.</p>
+    <p>“다만”은 AI가 그 품종을 꼽으며 붙인, 돌볼 때 주의할 점입니다. “꼽은 답 N편 중 M편”의 M은 줄의 수가 아니라, 그 품종을 꼽은 답 가운데 그 주제의 주의점을 말한 답의 수입니다. 낱말 규칙이라 놓치거나 잘못 잡는 줄이 있습니다. 규칙이 사는 곳: <a class="tap" href={`${REPO}src/lib/talk.ts`} target="_blank" rel="noopener">src/lib/talk.ts</a></p>
+    <p>첫 화면과 결과의 쪽지에는 꼽은 답 {BUT_MIN}편 이상이 말한 주의점 가운데 많이 말해진 것부터 둘을 냅니다({BUT_MIN}편 이상인 것이 없으면 가장 많이 말해진 것 하나). 품종 쪽에는 주의점 주제를 많이 말해진 순으로 전부 싣습니다. “4주 안에서 이번 주에 처음 나옴”은 지금 보는 4주 가운데 가장 새 주에만 나온 주의점입니다.</p>
   </section>
 
   <section class="sec prose" aria-labelledby="a-like">
@@ -86,6 +86,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
     <h2 class="sec-h" id="a-photo">사진을 다루는 법</h2>
     <ul>
       <li>사진은 어디로도 보내지 않습니다. 받는 것은 모델과 실행기뿐입니다. [강아지 사진 고르기]를 누르면 폰이 사진 읽는 모델{model && `(${model.model})`}을 huggingface.co에서, 모델을 돌리는 실행기(onnxruntime-web)를 cdn.jsdelivr.net에서 받아 폰 안에서 돌립니다(처음 한 번, 모델은 약 55MB). 이 두 서버에는 파일을 달라는 요청만 가고 사진은 가지 않습니다. 단추를 누르기 전에는 받지 않습니다.</li>
+      <li>사진에서 얻은 닮은 품종 점수(품종 이름과 점수 여덟 개)만 이 기기에 남깁니다. 다음에 열 때 사진을 다시 고르지 않아도 지난번 사진과 닮은 개를 보여 드리려는 것입니다. <button class="btn" type="button" data-forget>지우기</button></li>
       <li>기억해 둔 개와 마지막에 고른 품종은 이 기기의 저장소에만 남습니다. 회원 가입도 서버 저장도 없습니다. 위치 권한은 묻지 않습니다(“내 지역”은 시도를 고르는 것입니다. 고른 시도 보호소들의 가운데에서 가까운 순으로 늘어놓고, 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤에 둡니다).</li>
       <li>{photos
         ? '보호소 사진은 공고 API가 주는 주소에서 바로 불러와 보여 주고, 사진과 이름을 공고 원문에 잇습니다. 사진 파일을 이 사이트에 옮겨 두지 않습니다.'

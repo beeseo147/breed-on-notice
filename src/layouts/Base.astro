@@ -7,7 +7,7 @@ import '../styles/tokens.css'
 import '../styles/base.css'
 import data from '../data/site.json'
 import { NAME, type PageMeta } from '../lib/seo.ts'
-import { GENRANK, href, md, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf } from '../lib/render.ts'
+import { GENRANK, href, lateWeek, md, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf, today } from '../lib/render.ts'
 
 interface Props {
   meta: PageMeta
@@ -20,6 +20,8 @@ const base = import.meta.env.BASE_URL
 const absolute = (path: string) => new URL(href(base, path), Astro.site).href
 // 보호소 사진은 빌드 환경 변수 하나로 끈다(SHOW_PHOTOS=0)
 const photos = process.env.SHOW_PHOTOS !== '0'
+// 빌드하는 날에 GenRank의 가장 새 측정 주가 9일 넘게 앞이면 맨 위에 알린다
+const late = lateWeek(site.fact.week, today())
 ---
 <!doctype html>
 <html lang="ko">
@@ -50,6 +52,7 @@ const photos = process.env.SHOW_PHOTOS !== '0'
     <a href={href(base, 'about/')}>자료와 재는 법</a>
   </header>
   {site.stats.fixture && <p class="note">견본 자료로 만든 화면입니다. 보호소에서 받은 오늘 자료가 아니므로 공고와 마릿수는 실제와 다릅니다.</p>}
+  {late && <p class="note">{late}</p>}
   <p class="note" id="stale" hidden></p>
   <main>
     <slot />

@@ -1,10 +1,10 @@
 // 검색 결과와 공유 미리보기에 나가는 제목, 설명, 주소. 글은 이스케이프하지 않고 돌려준다(틀이 속성에 넣을 때 한다).
 import type { SiteData } from './types.ts'
-import { countLine, josa, num, recNoun, recWhile, saidCaveats } from './render.ts'
+import { absentLine, countLine, josa, num, saidCaveats } from './render.ts'
 
 export const NAME = '그 품종은 공고 중'
 /** 부제 */
-export const SUB = 'AI가 권한 그 품종, 오늘 보호소에서는'
+export const SUB = 'AI가 꼽은 그 품종, 오늘 보호소에서는'
 /** 누가 언제 여는가 */
 export const WHO = '강아지를 처음 키우려는 분이 품종을 정하기 전에 엽니다.'
 /** 하는 일 한 줄(누가 언제 여는지를 앞에 둔다) */
@@ -22,9 +22,10 @@ export function pageMeta(kind: 'home' | 'breed' | 'about', site: SiteData, key?:
     const breed = site.breeds.find(b => b.key === key)!
     const talk = site.talk[breed.key]
     const buts = saidCaveats(talk).map(c => `${c.topic} ${num(c.said)}편`).join(', ')
+    const said = talk.recAnswers > 0
     return {
-      title: `${breed.ko}: AI가 ${recWhile(talk)} 붙인 “다만”과 오늘의 보호소 | ${NAME}`,
-      description: `${countLine(talk)}.${buts ? ` ${recNoun(talk)}에 붙은 주의점: ${buts}.` : ''} 오늘 보호소에 ${breed.ko}${josa(breed.ko, '으로', '로')} 기록된 개 ${num(recorded)}마리.`,
+      title: said ? `${breed.ko}: AI가 꼽으며 붙인 “다만”과 오늘의 보호소 | ${NAME}` : `${breed.ko}: 오늘 보호소에 기록된 개 | ${NAME}`,
+      description: `${said ? `${countLine(talk)}.` : absentLine(talk.answers)}${buts ? ` 꼽은 답에 붙은 주의점: ${buts}.` : ''} 오늘 보호소에 ${breed.ko}${josa(breed.ko, '으로', '로')} 기록된 개 ${num(recorded)}마리.`,
       path: `breed/${breed.key}/`,
       og: `og/breed/${breed.key}.png`,
     }

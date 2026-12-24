@@ -1,9 +1,9 @@
 // 화면의 스크립트. 모든 쪽: 기억해 두기와 아래 막대, 달력, 물을 말 복사, 공유, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
 import { rankDogs } from '../lib/likeness.ts'
 import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
-import { centers, dogRow, emptyGroup, esc, firstPick, freshLines, groupDogs, josa, keptLine, moreLabel, num, orderDogs, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
+import { centers, dogRow, emptyGroup, esc, firstPick, groupDogs, inOrder, josa, keptLine, moreLabel, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
 import { recheckIcs } from './ics.ts'
-import { newSince, pickAfterPhoto, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
+import { forgetPhoto, newSince, pickAfterPhoto, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
 
 const { base = '/', photos: photoFlag, at = '' } = document.body.dataset
 const photos = photoFlag !== '0'
@@ -105,7 +105,7 @@ function copy(el: HTMLElement) {
 }
 
 document.addEventListener('click', e => {
-  const el = (e.target as Element).closest<HTMLElement>('[data-keep],[data-ics],[data-copy],[data-share],[data-saved],[data-close]')
+  const el = (e.target as Element).closest<HTMLElement>('[data-keep],[data-ics],[data-copy],[data-share],[data-saved],[data-close],[data-forget]')
   if (!el) return
   const d = el.dataset
   if (d.keep) {
@@ -114,6 +114,7 @@ document.addEventListener('click', e => {
     syncBar()
   } else if ('saved' in d) void openSaved()
   else if ('close' in d) el.closest('dialog')?.close()
+  else if ('forget' in d) { save(forgetPhoto(saved)); el.textContent = '지웠습니다' }
   else if (d.share && !d.copy) {
     // 공유하는 것은 이 사이트의 그 품종 결과 주소와 글 한 줄이다(사진 파일은 보내지 않는다). 기기 공유 창이 없으면 글과 주소를 복사한다
     const url = new URL(base + (d.b ? `?b=${encodeURIComponent(d.b)}` : ''), location.href).href
@@ -128,7 +129,7 @@ document.addEventListener('click', e => {
 // ── 첫 화면
 function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: HTMLElement, dialog: HTMLDialogElement, status: HTMLElement, bar: HTMLProgressElement, result: HTMLElement, again: HTMLElement) {
   const PAGE = 6
-  /** 내 사진의 점수와 주소(지난번 결과를 다시 볼 때는 사진이 없다) */
+  /** 내 사진의 점수와 주소(지난번 사진의 점수로 다시 볼 때는 사진이 없다) */
   let mine: { like: [string, number][]; url: string | null } | null = null
   let picked = ''
   /** 사용자가 직접 품종을 고른 횟수(사진 판정이 늦게 끝나도 그사이의 선택을 덮지 않으려고 센다) */
@@ -190,7 +191,16 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       + (lists[i].length ? `<p class="small soft">${note}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(empty, picked !== 'mix')) + `</section>`
     const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
 
-    result.innerHTML = (mine ? `<div class="guess">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="96" height="96">` : ''}`
+    const recordedGroup = picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${num(lists[0].length)}마리`,
+      near ? `${near} · 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤` : '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 개가 없습니다.`)
+    const alikeGroup = picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
+      // 사진 점수의 후보가 아닌 품종은 견줄 점수가 없다. "닮은 개가 없다"고 하지 않는다
+      : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(영어 이름을 자동으로 찾지 못했거나 공고가 10마리 미만).</p>`
+      : group(1, `${mine ? (mine.url ? '내 사진을' : '지난번 사진을') : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
+        `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, `오늘 받은 공고 가운데 닮음 점수가 ${heads.likeMin} 이상인 개가 없습니다.`)
+
+    // 지난번 사진의 점수로 다시 볼 때는 사진이 없으므로 그 자리에 글 상자를 둔다
+    result.innerHTML = (mine ? `<div class="guess">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="96" height="96">` : `<span class="ph ph-none">지난번 사진</span>`}`
       + `<p class="mt-8">폰이 보기에는 이 셋에 가깝습니다. <span class="small soft">단정하지 않습니다. 아니면 바꿔 주세요.</span></p><div class="btn-row">`
       + mine.like.slice(0, 3).filter(([key]) => heads.heads[key]).map(([key]) => pickButton(key, heads.heads[key].ko)).join('')
       + pickButton('mix', '믹스견이에요') + `<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>` : '')
@@ -199,13 +209,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       + sidos.map(s => `<option${s === region ? ' selected' : ''}>${esc(s)}</option>`).join('') + `</select>`
       + `<span class="small soft">고르면 가까운 순 · 위치 권한은 묻지 않습니다</span></p>`
       + `<p class="small soft">${statusNote}</p>`
-      + (picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${num(lists[0].length)}마리`,
-        near ? `${near} · 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤` : '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 개가 없습니다.`))
-      + (picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
-        // 사진 점수의 후보가 아닌 품종은 견줄 점수가 없다. "닮은 개가 없다"고 하지 않는다
-        : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(영어 이름을 자동으로 찾지 못했거나 공고가 10마리 미만).</p>`
-        : group(1, `${mine ? '내 사진을' : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
-          `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, `오늘 받은 공고 가운데 닮음 점수가 ${heads.likeMin} 이상인 개가 없습니다.`))
+      + inOrder(!!mine, recordedGroup, alikeGroup)
       + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
     result.hidden = false
     const sample = $('sample')
@@ -219,26 +223,36 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
     }
     history.replaceState(null, '', `?b=${encodeURIComponent(picked)}`)
-    save({ ...saved, region, last: { breed: picked, like: mine?.like ?? null, at: file.fetchedAt, week: heads.week, seen: [...g.recorded, ...g.alike].map(d => d.id) } })
+    const last = { breed: picked, like: mine?.like ?? null, at: file.fetchedAt, week: heads.week, seen: [...g.recorded, ...g.alike].map(d => d.id) }
+    // 사진의 점수(사진 파일이 아니다)는 그 뒤에 품종만 골라도 남긴다
+    save({ ...saved, region, last, photo: mine ? last : saved.photo })
   }
 
-  /** 다시 왔을 때 맨 위: 기억해 둔 개의 지금 상태, 지난번 이후 새로 올라온 개(닮은 개와 기록된 개를 따로), 이번 주에 처음 나온 "다만" */
+  /** 다시 왔을 때 맨 위: 기억해 둔 개의 지금 상태, 지난번 사진과 닮은 개, 지난번 품종으로 새로 올라온 개, 이번 주에 처음 나온 "다만" */
   async function showAgain() {
-    const last = saved.last
-    if (!saved.kept.length && !last) return
+    const last = saved.last, photo = saved.photo
+    if (!saved.kept.length && !last && !photo) return
     let file: DogsFile, heads: HeadsFile
     try { [file, heads] = await getData() } catch { return }
     const byId = new Map(file.dogs.map(d => [d.id, d]))
     let html = saved.kept.length ? `<p class="grp-h">기억해 둔 개 ${saved.kept.length}마리</p><ul>`
       + saved.kept.map(k => `<li><span>${keptLine(k, byId.get(k.id), day)}</span>${keepButton(k, true)}</li>`).join('') + `</ul>` : ''
+    // 지난번 사진: 그 점수로 지금 닮은 개를 다시 세고, 누르면 사진을 다시 고르지 않아도 그 목록이 나온다
+    if (photo?.like && heads.heads[photo.breed]) {
+      const alike = groups(photo.breed, photo.like, file, heads.likeMin).alike
+      html += `<p class="mt-8">${photoAgain(alike.length, newSince(photo, alike, file.fetchedAt))} <span class="small soft">지난번 자료 ${stamp(photo.at)}</span></p>`
+        + `<button class="btn" type="button" data-again="photo">지난번 사진과 닮은 개 보기</button>`
+    }
     const head = last && heads.heads[last.breed]
     if (last && head) {
-      const g = groups(last.breed, last.like, file, heads.likeMin)
+      // 지난번 자료의 시각은 위의 사진 줄과 같으면 다시 적지 않는다
+      const when = photo?.at === last.at ? '' : ` <span class="small soft">지난번 자료 ${stamp(last.at)}</span>`
       // 믹스견을 사진으로 찾았을 때는 기록된 개를 내지 않았으므로 세지 않는다
-      const lines = freshLines(head.ko, last.like !== null, last.breed === 'mix' && last.like ? null : newSince(last, g.recorded, file.fetchedAt), newSince(last, g.alike, file.fetchedAt))
-      if (lines.length) html += `<p class="mt-8">${lines.join(' · ')} <span class="small soft">지난번 자료 ${stamp(last.at)}</span></p>`
-      if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 4주 안에서 이번 주에 처음 나온 “다만”: ${esc(head.fresh.join(', '))}</p>`
-      html += `<button class="btn" type="button" data-again>지난번에 본 ${esc(head.ko)} 결과 다시 보기</button>`
+      const fresh = last.breed === 'mix' && last.like ? null : newSince(last, file.dogs.filter(d => d.breed === last.breed), file.fetchedAt)
+      if (fresh !== null) html += `<p class="mt-8">새로 올라온 ${esc(head.ko)} ${num(fresh)}마리${when}</p>`
+      if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 4주 안에서 이번 주에 처음 나온 “다만”: ${esc(head.fresh.join(', '))} · <a class="tap" href="${esc(base)}breed/${encodeURIComponent(last.breed)}/">${esc(head.ko)} 쪽에서 보기</a></p>`
+      // 사진으로 찾았던 묶음이면 위의 단추가 같은 결과를 연다
+      if (!last.like) html += `<button class="btn" type="button" data-again>지난번에 본 ${esc(head.ko)} 결과 다시 보기</button>`
     }
     again.innerHTML = `<div class="again">${html}</div>`
     again.hidden = false
@@ -310,10 +324,13 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     } else if ('other' in d) {
       dialog.showModal()
       search?.focus()
-    } else if (saved.last) {
+    } else {
+      const from = d.again === 'photo' ? saved.photo : saved.last
+      if (!from) return
       picks++
-      picked = saved.last.breed
-      mine = saved.last.like ? { like: saved.last.like, url: null } : null
+      picked = from.breed
+      // 이번에 고른 사진이 그대로 있으면(저장된 점수가 그 사진의 것이다) 그 사진을 쓴다
+      mine = d.again === 'photo' && from.like ? (mine?.url ? mine : { like: from.like, url: null }) : null
       void show()
     }
   })

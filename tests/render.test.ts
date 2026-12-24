@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, freshLines, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, photoAgain, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -103,15 +103,15 @@ const talk: BreedTalk = {
 }
 const headOpts = { questions: [{ q: 'apt', text: '아파트에서 키우기 좋은 강아지', url: 'https://www.genrank.com/ko-kr/q/apt' }], week: '2026-12-20' }
 
-test('품종의 머리: 권한 답 수, AI의 말 한 줄, 덜 말해진 "다만" 둘, 원본 링크와 측정 주', () => {
+test('품종의 머리: 꼽은 답 수, AI의 말 한 줄, 덜 말해진 "다만" 둘, 원본 링크와 측정 주', () => {
   const html = breedHead('푸들', talk, headOpts)
-  assert.match(html, /AI 6곳이 4주 동안 답 144편 중 93편에서 권함/)
+  assert.match(html, /AI 6곳이 4주 동안 답 144편 중 93편에서 꼽음/)
   assert.match(html, /털이 덜 빠져 초보자에게 맞습니다/)
   assert.match(html, /Gemini · 12월 20일 측정/)
   assert.match(html, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/apt"/)
   assert.match(html, /출처: <a [^>]*>GenRank\.com<\/a>/)
-  assert.match(html, /권한 답 93편 중 40편/)
-  assert.match(html, /권한 답 93편 중 35편/)
+  assert.match(html, /꼽은 답 93편 중 40편/)
+  assert.match(html, /꼽은 답 93편 중 35편/)
   assert.match(html, /4주 안에서 이번 주에 처음 나옴/)
   assert.doesNotMatch(html, /불안해할/)   // 셋째(4편)는 품종 쪽에서
   assert.doesNotMatch(html, /중 0편/)
@@ -127,7 +127,7 @@ test('품종의 머리: 한 줄이 두 주제에 걸려도 "다만" 둘에 같�
   assert.match(html, /빗질을 자주/)
 })
 
-test('머리의 "다만": 권한 답 3편 이상이 말한 주제 가운데 많이 말해진 것부터 둘. 없으면 가장 많이 말해진 것 하나. 품종 쪽은 많이 말해진 순으로 전부', () => {
+test('머리의 "다만": 꼽은 답 3편 이상이 말한 주제 가운데 많이 말해진 것부터 둘. 없으면 가장 많이 말해진 것 하나. 품종 쪽은 많이 말해진 순으로 전부', () => {
   const c = (topic: BreedTalk['caveats'][number]['topic'], said: number) => ({ topic, said, lines: [line({ caveat: true, text: `${topic}에 대해 주의할 점을 말한 문장입니다 ${said}`, topics: [topic] })] })
   assert.equal(BUT_MIN, 3)
   assert.deepEqual(headCaveats({ ...talk, caveats: [c('크기', 1), c('비용', 2), c('짖음', 3), c('분리불안', 5), c('미용', 42)] }).map(x => x.topic), ['미용', '분리불안'])
@@ -136,15 +136,27 @@ test('머리의 "다만": 권한 답 3편 이상이 말한 주제 가운데 많�
   assert.deepEqual(headCaveats({ ...talk, caveats: [{ topic: '비용', said: 0, lines: [] }] }), [])
   const html = breedHead('푸들', { ...talk, caveats: [c('크기', 1), c('짖음', 3)] }, headOpts)
   assert.doesNotMatch(html, /크기에 대해/)
-  assert.match(html, /권한 답 93편 중 3편/)
+  assert.match(html, /꼽은 답 93편 중 3편/)
   assert.match(html, /data-copy="푸들에 대해 여쭙니다\.&#10;1\. 짖음은|data-copy="푸들에 대해 여쭙니다\.\n1\. 짖음은/)
 })
 
-test('품종의 머리: 권한 답이 없으면 수를 지어내지 않는다', () => {
-  const html = breedHead('진도견', undefined, headOpts)
-  assert.match(html, /이 이름으로 이어진 답을 찾지 못했습니다/)
-  assert.doesNotMatch(html, /권한 답이 없습니다/)
-  assert.doesNotMatch(html, /data-copy/)
+test('품종의 머리: 답에 나오지 않은 품종은 그 사실을 적고 수를 지어내지 않는다', () => {
+  const html = breedHead('진도견', { ...talk, recAnswers: 0, answers: 156, praise: [], caveats: [] }, headOpts)
+  assert.match(html, /AI 답 156편에 이 품종은 나오지 않았습니다\. 아래는 보호소의 기록입니다/)
+  assert.doesNotMatch(html, /꼽은 답|꼽음|data-copy/)
+  assert.equal(absentLine(), 'AI 답에 이 품종은 나오지 않았습니다.')   // 답의 수를 모르면 수를 적지 않는다
+  assert.match(breedHead('진도견', undefined, headOpts), /AI 답에 이 품종은 나오지 않았습니다/)
+})
+
+test('인용할 문장이 없는 품종의 머리: 그 품종이 나온 질문의 GenRank 원본을 잇는다. 문장이 있으면 적지 않는다', () => {
+  const bare: BreedTalk = { ...talk, recAnswers: 2, praise: [], caveats: [], byQuestion: [
+    { q: 'apt', text: '아파트에서 키우기 좋은 강아지', rec: 2, answers: 26, url: 'https://www.genrank.com/ko-kr/q/apt' },
+    { q: 'many', text: '많이 키우는 품종', rec: 0, answers: 26, url: 'https://www.genrank.com/ko-kr/q/many' }] }
+  const html = breedHead('푸숑', bare, headOpts)
+  assert.match(html, /나온 질문: <a class="tap" href="https:\/\/www\.genrank\.com\/ko-kr\/q\/apt" target="_blank" rel="noopener">아파트에서 키우기 좋은 강아지<\/a><\/p>/)
+  assert.doesNotMatch(html, /q\/many/)   // 한 편도 나오지 않은 질문은 잇지 않는다
+  assert.equal(askedLine({ ...bare, byQuestion: [] }), '')
+  assert.doesNotMatch(breedHead('푸들', { ...talk, byQuestion: bare.byQuestion }, headOpts), /나온 질문/)
 })
 
 test('물을 말: 주의점마다 한 줄', () => {
@@ -195,7 +207,7 @@ test('사실 한 줄: 문장 속의 질문 글이 원본 링크가 되고, 문�
   assert.match(html, /\(질문 원본: <a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/b"[^>]*>훈련이 쉬운 품종<\/a>\)$/)
 })
 
-test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진의 첫 선택은 AI가 권한 답이 있는 품종', () => {
+test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진의 첫 선택은 AI가 꼽은 답이 있는 품종', () => {
   const site = {
     breeds: [{ key: 'q1', ko: '푸들', en: 'poodle', names: [] }, { key: 'q2', ko: '풍산개', en: 'Pungsan', names: [] }],
     talk: { q1: talk }, questions: headOpts.questions, fact: { text: '', links: [], week: '2026-12-20' }, sample: null,
@@ -207,13 +219,13 @@ test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진
   assert.equal(file.heads.q2.rec, 0)
   assert.deepEqual([file.heads.q1.cand, file.heads.q2.cand, buildHeads(site, '/base/').heads.q2.cand], [true, false, true])   // 후보를 모르는 빌드에서는 가르지 않는다
   assert.match(file.heads.q1.html, /href="\/base\/breed\/q1\/"[^>]*>푸들의 주의점 주제 전부와 질문별 수 보기/)
-  assert.doesNotMatch(file.heads.q2.html, /\/breed\//)
+  assert.doesNotMatch(file.heads.q2.html, /\/breed\//)   // 답이 없는 품종의 머리에는 "주의점 전부 보기"가 없다
   assert.deepEqual(file.heads.q1.fresh, ['미용'])
   const none = new Set<string | null>()
   assert.equal(firstPick([['q2', 0.5], ['q1', 0.3], ['zz', 0.1]], file.heads, none), 'q1')
   assert.equal(firstPick([['q2', 0.5], ['mix', 0.3]], file.heads, none), 'q2')
   assert.equal(firstPick([['zz', 0.5]], file.heads, none), 'zz')
-  // 권한 답도 있고 오늘 기록된 개도 있는 첫 품종이 먼저다(권한 답만 있고 0마리인 품종으로 시작하지 않는다)
+  // 꼽은 답도 있고 오늘 기록된 개도 있는 첫 품종이 먼저다(꼽은 답만 있고 0마리인 품종으로 시작하지 않는다)
   const both = { ...file.heads, q3: { ...file.heads.q1, ko: '포르투갈 워터 도그', rec: 4 } }
   assert.equal(firstPick([['q3', 0.5], ['q1', 0.3], ['q2', 0.1]], both, new Set(['q1', 'q2'])), 'q1')
   assert.equal(firstPick([['q3', 0.5], ['q2', 0.3]], both, new Set(['q2'])), 'q3')
@@ -229,24 +241,22 @@ test('화면에 내는 품종 이름: 끝의 괄호 설명을 뺀다. 이름을 
   assert.deepEqual(site.breeds[0].names, ['포인터'])
 })
 
-test('다시 왔을 때의 "새로" 줄: 닮은 개와 기록된 개를 따로 적고, 사진 없이 고른 묶음에는 "닮은"을 쓰지 않는다', () => {
-  assert.deepEqual(freshLines('푸들', true, 2, 5), ['지난번 이후 새로 들어온 닮은 개 5마리', '새로 올라온 푸들 2마리'])
-  assert.deepEqual(freshLines('믹스견', false, 76, 0), ['새로 올라온 믹스견 76마리'])
-  assert.ok(freshLines('푸들', false, 3, 9).every(line => !line.includes('닮은')))
-  assert.deepEqual(freshLines('믹스견', true, null, 4), ['지난번 이후 새로 들어온 닮은 개 4마리'])
-  assert.deepEqual(freshLines('푸들', true, null, null), [])
+test('다시 왔을 때의 지난번 사진 줄: 지금 닮은 개의 수와 그 뒤 새로 들어온 수. 자료가 그때와 같아 셀 수 없으면 뒤의 수를 적지 않는다', () => {
+  assert.equal(photoAgain(1080, 5), '지난번 사진과 닮은 개 1,080마리 · 그 뒤 새로 들어온 5마리')
+  assert.equal(photoAgain(80, 0), '지난번 사진과 닮은 개 80마리 · 그 뒤 새로 들어온 0마리')
+  assert.equal(photoAgain(80, null), '지난번 사진과 닮은 개 80마리')
 })
 
-test('믹스견은 권한 것이 아니라 꼽은 것이다: 수의 말을 바꾸고, 어느 질문의 답이 많은지 한 줄로 적는다', () => {
+test('낱말은 하나: 어느 품종이든 "꼽음"으로 적는다. 믹스견에는 어느 질문의 답이 많은지 한 줄을 더한다', () => {
   const mix: BreedTalk = { ...talk, breed: 'mix', recAnswers: 32, answers: 156, byQuestion: [
     { q: 'apt', text: '아파트에서 키우기 좋은 강아지', rec: 2, answers: 26, url: 'https://www.genrank.com/ko-kr/q/apt' },
     { q: 'many', text: '국내에서 많이 키우는 강아지 품종 순위 알려줘', rec: 24, answers: 26, url: 'https://www.genrank.com/ko-kr/q/many' }] }
   assert.equal(countLine(mix), 'AI 6곳이 4주 동안 답 156편 중 32편에서 꼽음')
-  assert.equal(countLine(talk), 'AI 6곳이 4주 동안 답 144편 중 93편에서 권함')
+  assert.equal(countLine(talk), 'AI 6곳이 4주 동안 답 144편 중 93편에서 꼽음')
   const html = breedHead('믹스견', mix, headOpts)
   assert.match(html, /32편 가운데 24편은 ‘<a [^>]*q\/many[^>]*>국내에서 많이 키우는 강아지 품종 순위 알려줘<\/a>’에 대한 답입니다/)
   assert.match(html, /꼽은 답 32편 중 40편|꼽은 답 32편 중/)
-  assert.doesNotMatch(html, /권한 답|권함/)
+  assert.doesNotMatch(html + breedHead('푸들', talk, headOpts), /권한 답|권함|권하/)
   assert.doesNotMatch(breedHead('푸들', talk, headOpts), /가운데 \d+편은/)
 })
 
@@ -336,7 +346,7 @@ test('공유할 글: 지역과 품종, 공고 날짜. 단추는 펼침 안에 �
   assert.match(dogRow(dog(), shelter(), opts), /<button class="btn" type="button" data-share="경기도 양평군 보호소의 믹스견, 공고 1월 2일까지" data-b="mix">공유<\/button>/)
 })
 
-test('품종 칩: 10편 이상 권한 품종을 답이 많은 순으로, 이름과 수. 스크립트가 없으면 품종 쪽으로 가는 링크', () => {
+test('품종 칩: 10편 이상 나온 품종을 답이 많은 순으로, 이름과 수. 품종 쪽은 답이 1편 이상이거나 오늘 기록된 개가 있는 품종 전부', () => {
   const t2 = (breed: string, rec: number): BreedTalk => ({ ...talk, breed, recAnswers: rec })
   const site = {
     breeds: [{ key: 'q1', ko: '푸들', en: 'poodle', names: [] }, { key: 'q2', ko: '풍산개', en: null, names: [] }, { key: 'q3', ko: '시추', en: 'Shih Tzu', names: [] }, { key: 'q4', ko: '아키타', en: null, names: [] }, { key: 'mix', ko: '믹스견', en: null, names: [] }],
@@ -347,11 +357,21 @@ test('품종 칩: 10편 이상 권한 품종을 답이 많은 순으로, 이름�
   assert.deepEqual([...chips.matchAll(/data-pick="([^"]+)"/g)].map(m => m[1]), ['q3', 'q1', 'mix'])
   assert.match(chips, /<a class="chip" href="\/base\/breed\/q1\/" data-pick="q1"><span class="chip-box"><b>푸들<\/b> <span class="small">93편<\/span><span class="chip-on small"> · 고름<\/span><\/span><\/a>/)
   assert.match(chips, /<b>시추<\/b> <span class="small">1,432편<\/span>/)
-  // 나머지 품종은 대화 상자의 목록에(가나다순). 이어진 답이 없으면 수를 적지 않는다
-  const rest = otherBreeds(site)
-  assert.deepEqual([...rest.matchAll(/data-pick="([^"]+)"/g)].map(m => m[1]), ['q4', 'q2'])
-  assert.match(rest, /<li data-name="풍산개"><button class="btn pick-row" type="button" data-pick="q2">풍산개 <span class="small soft">4편<\/span><\/button><\/li>/)
+  // 칩의 조건(10편)과 품종 쪽의 조건(답 1편 이상이거나 오늘 기록된 개 1마리 이상)은 따로다
+  const q5 = { key: 'q5', ko: '시바견', en: null, names: [] }
+  const more = { ...site, breeds: [...site.breeds, q5], talk: { ...site.talk, q5: t2('q5', 0) } }
+  const recorded = recordedOf([dog({ breed: 'q5' }), dog({ breed: null })])
+  assert.deepEqual(chipBreeds(more).map(b => b.key), ['q1', 'q3', 'mix'])
+  assert.deepEqual(pageBreeds(more, recorded).map(b => b.key), ['q1', 'q2', 'q3', 'mix', 'q5'])   // q4는 답도 개도 없다
+  assert.deepEqual(pageBreeds(more, new Set()).map(b => b.key), ['q1', 'q2', 'q3', 'mix'])
+  // 나머지 품종은 대화 상자의 목록에(가나다순). 쪽이 있으면 그 쪽으로 가는 링크, 없으면 단추. 답이 없으면 수를 적지 않는다
+  const rest = otherBreeds(more, '/base/', recorded)
+  assert.deepEqual([...rest.matchAll(/data-pick="([^"]+)"/g)].map(m => m[1]), ['q5', 'q4', 'q2'])
+  assert.match(rest, /<li data-name="풍산개"><a class="btn pick-row" href="\/base\/breed\/q2\/" data-pick="q2">풍산개 <span class="small soft">4편<\/span><\/a><\/li>/)
+  assert.match(rest, /<li data-name="시바견"><a class="btn pick-row" href="\/base\/breed\/q5\/" data-pick="q5">시바견<\/a><\/li>/)
   assert.match(rest, /<li data-name="아키타"><button class="btn pick-row" type="button" data-pick="q4">아키타<\/button><\/li>/)
+  // 미리 그린 머리의 "주의점 전부 보기"도 쪽이 있는 품종에만
+  assert.match(buildHeads(more, '/base/', undefined, recorded).heads.q2.html, /href="\/base\/breed\/q2\/"/)
 })
 
 test('빈 결과: 왜 비었는지와 바로 갈 곳(믹스견 보기, 다른 품종 고르기)', () => {
@@ -364,8 +384,20 @@ test('빈 결과: 왜 비었는지와 바로 갈 곳(믹스견 보기, 다른 �
 
 test('“다만”은 꼬리표로, 말한 답의 수에는 형광 표시(면)', () => {
   const html = breedHead('푸들', talk, headOpts)
-  assert.match(html, /<p class="but-h"><span class="tag">다만<\/span><\/p>/)
-  assert.match(html, /<mark class="hl small">권한 답 93편 중 \d+편<\/mark>/)
+  assert.match(html, /<p class="but-h"><span class="tag">다만<\/span> <span class="small soft">돌볼 때 주의할 점<\/span><\/p>/)   // 풀이는 꼬리표 옆에 한 번
+  assert.equal(html.split('돌볼 때 주의할 점').length - 1, 1)
+  assert.match(html, /<mark class="hl small">꼽은 답 93편 중 \d+편<\/mark>/)
+})
+
+test('결과의 묶음 순서: 사진으로 찾았으면 닮은 개가 먼저, 품종만 골랐으면 기록된 개가 먼저', () => {
+  assert.equal(inOrder(true, '<기록>', '<닮음>'), '<닮음><기록>')
+  assert.equal(inOrder(false, '<기록>', '<닮음>'), '<기록><닮음>')
+})
+
+test('GenRank 주간 자료가 늦을 때: 가장 새 측정 주가 오늘보다 9일 넘게 앞이면 마지막 측정 주와 함께 알린다', () => {
+  assert.equal(lateWeek('2026-12-20', '2026-12-24'), '')
+  assert.equal(lateWeek('2026-12-20', '2026-12-29'), '')   // 9일째까지는 알리지 않는다
+  assert.equal(lateWeek('2026-12-20', '2026-12-30'), '이번 주 GenRank 측정을 아직 받지 못했습니다. 마지막 측정 주: 12월 20일')
 })
 
 test('기억해 둔 개 막대의 글', () => {
@@ -379,7 +411,7 @@ test('개 한 마리에 바로 할 일: 보호소 전화와 기억해 두기. �
   assert.ok(dogRow(dog(), shelter(), opts).includes(acts))
 })
 
-test('가장 많이 권한 질문: 품종 표의 답 수를 그 질문의 원본에 잇는다. 권한 답이 없으면 없다', () => {
+test('가장 많이 나온 질문: 품종 표의 답 수를 그 질문의 원본에 잇는다. 꼽은 답이 없으면 없다', () => {
   const q = (slug: string, rec: number) => ({ q: slug, text: slug, rec, answers: 26, url: 'https://www.genrank.com/ko-kr/q/' + slug })
   assert.equal(topQuestion({ ...talk, byQuestion: [q('a', 3), q('b', 24), q('c', 0)] })?.q, 'b')
   assert.equal(topQuestion({ ...talk, byQuestion: [q('a', 0)] }), undefined)

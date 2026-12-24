@@ -1,14 +1,16 @@
 ---
-// 품종 쪽(GenRank가 10편 이상 권한 품종): 주의점 주제 전부, 좋다고 한 말, 질문별 권한 답 수, 그 품종으로 기록된 개. 전부 첫 HTML에 있다.
+// 품종 쪽(AI 답에 1편 이상 나왔거나 오늘 기록된 개가 있는 품종 전부): 주의점 주제 전부, 좋다고 한 말, 질문별 꼽은 답 수, 그 품종으로 기록된 개. 전부 첫 HTML에 있다.
+// 답에 나오지 않은 품종은 그 사실 한 줄과 기록된 개만 싣는다.
 import { readFileSync } from 'node:fs'
 import Base from '../../layouts/Base.astro'
 import data from '../../data/site.json'
 import type { Breed, DogsFile, TalkLine } from '../../lib/types.ts'
 import { pageMeta } from '../../lib/seo.ts'
-import { askText, countLine, dogRow, foundLine, saidMark, href, josa, mixNote, num, orderDogs, pageBreeds, quote, recNoun, recWhile, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, statusNote, today, siteOf } from '../../lib/render.ts'
+import { absentLine, askText, countLine, dogRow, foundLine, saidMark, josa, mixNote, num, orderDogs, pageBreeds, quote, recordedOf, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, statusNote, today, siteOf } from '../../lib/render.ts'
 
 export function getStaticPaths() {
-  return pageBreeds(siteOf(data)).map(breed => ({ params: { key: breed.key }, props: { breed } }))
+  const dogs = (JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs
+  return pageBreeds(siteOf(data), recordedOf(dogs)).map(breed => ({ params: { key: breed.key }, props: { breed } }))
 }
 
 const { breed } = Astro.props as { breed: Breed }
@@ -18,6 +20,8 @@ const base = import.meta.env.BASE_URL
 const photos = process.env.SHOW_PHOTOS !== '0'
 const day = today()
 const talk = site.talk[breed.key]
+// AI 답에 나온 품종인가(아니면 답에서 온 묶음은 싣지 않는다)
+const said = talk.recAnswers > 0
 const ko = breed.ko
 const buts = saidCaveats(talk)
 // 새 주의 것부터, 그 안에서는 짧은 것부터
@@ -47,14 +51,14 @@ const actual = [
 ---
 <Base meta={pageMeta('breed', site, breed.key, dogs.length)}>
   <h1 class="title">{ko}</h1>
-  <p class="slip-count">{countLine(talk)}</p>
+  <p class="slip-count">{said ? countLine(talk) : absentLine(talk.answers)}</p>
   {note && <p class="small" set:html={note} />}
   <p class="small soft" set:html={sourceLine(site.fact.week)} />
 
-  <section class="sec" aria-labelledby="but-h">
-    <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} {recWhile(talk)} 붙인 “다만” {buts.length}가지</h2>
-    {buts.length === 0 && <p class="mt-8">{recNoun(talk)} {num(talk.recAnswers)}편 가운데 주의점을 붙인 답을 찾지 못했습니다.</p>}
-    {buts.length > 0 && <p class="small soft mt-8">많이 말해진 것부터. “{recNoun(talk)} N편 중 M편”은 {ko}{josa(ko, '을', '를')} {recNoun(talk)} 가운데 그 주의점을 말한 답의 수입니다.</p>}
+  {said && <section class="sec" aria-labelledby="but-h">
+    <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} 꼽으며 붙인 “다만” {buts.length}가지</h2>
+    {buts.length === 0 && <p class="mt-8">꼽은 답 {num(talk.recAnswers)}편 가운데 주의점을 붙인 답을 찾지 못했습니다.</p>}
+    {buts.length > 0 && <p class="small soft mt-8">“다만”은 돌볼 때 주의할 점입니다. 많이 말해진 것부터. “꼽은 답 N편 중 M편”은 {ko}{josa(ko, '을', '를')} 꼽은 답 가운데 그 주의점을 말한 답의 수입니다.</p>}
     {buts.map(c => (
       <div class="but mt-16">
         <p><span class="but-topic">{c.topic}</span> <Fragment set:html={saidMark(talk, c.said)} />{talk.newThisWeek.includes(c.topic) && <span class="small soft"> · 4주 안에서 이번 주에 처음 나옴</span>}</p>
@@ -63,24 +67,24 @@ const actual = [
       </div>
     ))}
     {buts.length > 0 && <button class="btn mt-16" type="button" data-copy={askText(ko, buts.slice(0, 4).map(c => c.topic))}>분양처·보호소에 물을 말로 복사</button>}
-  </section>
+  </section>}
 
   {praise.length > 0 && (
     <section class="sec" aria-labelledby="praise-h">
-      <h2 class="sec-h" id="praise-h">AI가 {ko}{josa(ko, '을', '를')} {recWhile(talk)} 한 말</h2>
+      <h2 class="sec-h" id="praise-h">AI가 {ko}{josa(ko, '을', '를')} 꼽으며 한 말</h2>
       <p class="small soft mt-8">주의점이 붙지 않은 줄 {talk.praise.length > praise.length ? `${num(talk.praise.length)}줄 가운데 ${praise.length}줄` : `${praise.length}줄`}(새 측정 주부터).</p>
       {praise.map(l => <p class="said" set:html={quote(l, site.questions)} />)}
     </section>
   )}
 
-  <section class="sec" aria-labelledby="q-h">
-    <h2 class="sec-h" id="q-h">질문별 {recNoun(talk)} 수</h2>
+  {said && <section class="sec" aria-labelledby="q-h">
+    <h2 class="sec-h" id="q-h">질문별 꼽은 답 수</h2>
     <ul class="rows mt-8">
       {talk.byQuestion.map(q => (
         <li><a href={q.url} target="_blank" rel="noopener">{q.text}</a> <span class="small soft">답 {q.answers}편 중 {q.rec}편</span></li>
       ))}
     </ul>
-  </section>
+  </section>}
 
   <section class="sec" aria-labelledby="dogs-h">
     <h2 class="sec-h" id="dogs-h">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 개 {num(dogs.length)}마리</h2>

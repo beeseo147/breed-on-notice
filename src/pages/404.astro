@@ -3,16 +3,18 @@
 import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import { NAME } from '../lib/seo.ts'
-import { href, pageBreeds, siteOf } from '../lib/render.ts'
+import { readFileSync } from 'node:fs'
+import type { DogsFile } from '../lib/types.ts'
+import { href, pageBreeds, recordedOf, siteOf } from '../lib/render.ts'
 
 const site = siteOf(data)
 const base = import.meta.env.BASE_URL
-const pages = pageBreeds(site).sort((a, b) => a.ko.localeCompare(b.ko, 'ko'))
-const meta = { title: `없는 주소입니다 | ${NAME}`, description: '주소가 바뀌었거나 그 품종의 쪽이 이번 주에는 없습니다. 첫 화면에서 품종을 골라 주세요.', path: '404.html', og: 'og/home.png', noindex: true }
+const pages = pageBreeds(site, recordedOf((JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs)).sort((a, b) => a.ko.localeCompare(b.ko, 'ko'))
+const meta = { title: `없는 주소입니다 | ${NAME}`, description: '주소가 바뀌었거나 그 품종의 쪽이 지금은 없습니다. 첫 화면에서 품종을 골라 주세요.', path: '404.html', og: 'og/home.png', noindex: true }
 ---
 <Base meta={meta}>
   <h1 class="title">없는 주소입니다</h1>
-  <p class="sub">주소가 바뀌었거나, 그 품종을 권한 AI 답이 이번 4주에는 10편에 못 미쳐 쪽이 없습니다.</p>
+  <p class="sub">주소가 바뀌었거나, 그 품종이 이번 4주의 AI 답에도 오늘 보호소의 기록에도 없어 쪽이 없습니다.</p>
   <p class="mt-16"><a class="btn" href={base}>첫 화면에서 사진이나 품종 고르기</a></p>
   {pages.length > 0 && (
     <section class="sec" aria-labelledby="breeds-h">

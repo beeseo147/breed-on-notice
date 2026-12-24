@@ -24,6 +24,7 @@ mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); 
 .soft { color: var(--ink-soft); }
 .mt-8 { margin-top: var(--sp-8); }
 .mt-16 { margin-top: var(--sp-16); }
+.nw { white-space: nowrap; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 한 줄 글 안의 링크: 줄 높이는 그대로 두고 누르는 자리만 44px로 넓힌다 */
