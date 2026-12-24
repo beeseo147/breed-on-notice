@@ -93,11 +93,11 @@ function mentionFinder(breeds: Breed[], entityKeys: Map<string, string>, answers
   const pattern = new RegExp([...keys.keys()].sort((a, b) => b.length - a.length).join('|'), 'gu')
   // ‘푸들, 비숑, 슈나우저처럼’은 앞의 품종까지 모두 비교 대상이다.
   const comparison = /^(?:(?:[,·/]|이?나)[가-힣,·/]+)?(?:처럼|보다|에비해|[과와](?:비슷|달리|마찬가지))/
-  return (text: string) => {
+  return (text: string, includeComparisons = false) => {
     const plain = text.normalize('NFC').replace(/\s/g, '').toLowerCase()
     const hits = new Set<string>()
     const rest = plain.replace(pattern, (name, offset) => {
-      if (!comparison.test(plain.slice(offset + name.length))) hits.add(keys.get(name)!)
+      if (includeComparisons || !comparison.test(plain.slice(offset + name.length))) hits.add(keys.get(name)!)
       return ''
     })
     return { breeds: hits, rest, hasName: rest !== plain }
@@ -229,10 +229,18 @@ export function buildTalk(answers: Answer[], breeds: Breed[], window = 4): Map<s
       }
     }
   }
+  // 인용을 놓쳤을 수 있으므로 ‘처음’ 판정은 비교 대상까지 포함해 앞선 답 한 편씩 통째로 본다.
+  const earlier = recent.filter(a => a.week !== recent[0].week).map(a => {
+    const text = clean(a.text)
+    return { text, breeds: mentions(text, true).breeds }
+  })
   for (const summary of talk.values()) {
     // 같은 주의가 한 문장이나 한 칸에 두 번 나와도 화면에 인용할 구절은 하나다.
     summary.caveats = summary.caveats.map(c => ({ ...c, phrases: c.lines.length })).sort((a, b) => a.said - b.said)
-    summary.newThisWeek = summary.caveats.filter(c => c.lines.every(l => l.week === recent[0].week)).map(c => c.topic)
+    summary.newThisWeek = summary.caveats
+      .filter(c => c.lines.every(l => l.week === recent[0].week)
+        && !earlier.some(a => a.breeds.has(summary.breed) && rules[c.topic].test(a.text)))
+      .map(c => c.topic)
   }
   return talk
 }

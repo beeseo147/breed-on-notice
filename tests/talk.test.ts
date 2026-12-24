@@ -162,6 +162,29 @@ test('4주 중 가장 새 주에만 나온 주제를 고른다. 다섯째 주 �
   assert.equal(buildTalk([], breeds).get(poodle)!.answers, 0)
 })
 
+for (const [week, phrase, topic] of [
+  ['2026-12-06', '털 빠짐이 상상 이상', '털 빠짐'],
+  ['2026-12-13', '심심하면 짖거나 물건을 씹을 수 있으니', '짖음'],
+] as const) {
+  test(`사모예드의 ${topic}은 ${week} 답에도 있어 12월 20일이 처음이 아니다`, () => {
+    const old = firstMonth.find(a => a.week === week && a.text.includes(phrase))
+    assert.ok(old)
+    const last = firstMonth.filter(a => a.week === '2026-12-20')
+    const key = breedOf('사모예드', catalog)!
+    assert.ok(buildTalk(last, catalog).get(key)!.newThisWeek.includes(topic))
+    const talk = buildTalk([...last, old], catalog).get(key)!
+    assert.ok(talk.caveats.some(c => c.topic === topic))
+    assert.ok(!talk.newThisWeek.includes(topic))
+  })
+}
+
+test('앞선 답의 비교 대상도 보되 서로 다른 답의 품종과 주제를 합치지 않는다', () => {
+  const old = { ...answer, week: '2026-12-13', text: '푸들처럼 영리합니다.', entities: [] }
+  const other = { ...old, text: '비숑 프리제는 미용이 쉽습니다.' }
+  const last = { ...answer, text: '푸들은 훈련이 필요합니다. 미용도 필요합니다.' }
+  assert.deepEqual(buildTalk([old, other, last], breeds).get(poodle)!.newThisWeek, ['미용'])
+})
+
 test('처음 받은 4주의 성공한 답 156편은 AI 8갈래를 6곳으로 묶어도 그대로 남는다', () => {
   assert.equal(firstMonth.length, 156)
   assert.equal(new Set(firstMonth.map(a => a.model)).size, 6)
