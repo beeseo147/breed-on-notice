@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pickSample } from '../scripts/build-data.ts'
-import { mapUrl, noticeUrl, num, today, type HeadsFile } from '../src/lib/render.ts'
+import { absentLine, mapUrl, noticeUrl, num, today, type HeadsFile } from '../src/lib/render.ts'
 import { KEY_PATTERN } from '../src/lib/secrets.ts'
 import type { BreedTalk, DogsFile } from '../src/lib/types.ts'
 
@@ -38,7 +38,11 @@ test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 견본의 글과 두 �
   for (const s of ['https://www.genrank.com/ko-kr/q/', 'GenRank.com', '국가동물보호정보시스템(농림축산검역본부)', '받은 시각', '<meta name="description"']) assert.ok(html.includes(s), s)
 
   // 그날 자료에서 견본이 나오면 그 두 마리가 첫 HTML에 있어야 한다. 사진 점수가 없는 빌드에는 견본이 없다
-  const talk = Object.fromEntries(Object.entries(heads()).map(([key, h]) => [key, { recAnswers: h.rec } as BreedTalk]))
+  // 견본의 조건(주의점을 말한 답의 수)은 품종 쪽에 실린 수로 본다
+  const talk = Object.fromEntries(Object.entries(heads()).filter(([, h]) => h.rec >= 10).map(([key, h]) => {
+    const said = [...read(`breed/${key}/index.html`).matchAll(/꼽은 답 [\d,]+편 중 ([\d,]+)편<\/mark>/g)].map(m => Number(m[1].replaceAll(',', '')))
+    return [key, { recAnswers: h.rec, caveats: said.map(n => ({ said: n, lines: [{}] })) } as BreedTalk]
+  }))
   const sample = pickSample(dogsFile().dogs, talk, Number(today().slice(0, 4)))
   assert.equal(html.includes('id="sample"'), sample !== null)
   if (!sample) return
@@ -50,21 +54,29 @@ test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 견본의 글과 두 �
   assert.ok(part.includes('혈통이 아닙니다') && part.includes('class="slip"'))
 })
 
-test('품종 쪽: 10편 이상 권한 품종마다 한 장, 권한 답 수와 그날 기록된 마릿수가 그 쪽과 첫 화면 표의 첫 HTML에 있다', { skip }, () => {
-  const pages = Object.entries(heads()).filter(([, h]) => h.rec >= 10)
-  assert.ok(pages.length > 0)
-  assert.deepEqual(readdirSync(join(dist, 'breed')).sort(), pages.map(([key]) => key).sort())
+test('품종 쪽: 답에 1편 이상 나왔거나 오늘 기록된 개가 있는 품종마다 한 장, 꼽은 답 수와 기록된 마릿수가 첫 HTML에 있고 첫 화면에서 이어진다', { skip }, () => {
   const { dogs } = dogsFile()
-  const rows = read('index.html').match(/<tr>[\s\S]*?<\/tr>/g) ?? []
+  const recorded = (key: string) => dogs.filter(d => d.breed === key).length
+  const pages = Object.entries(heads()).filter(([key, h]) => h.rec >= 1 || recorded(key) > 0)
+  const answers = Number(/답 (\d+)편 중 \d+편/.exec(read('index.html'))?.[1])
+  assert.ok(pages.some(([, h]) => h.rec >= 10) && answers > 0)
+  assert.deepEqual(readdirSync(join(dist, 'breed')).sort(), pages.map(([key]) => key).sort())
+  const home = read('index.html')
+  const rows = home.match(/<tr>[\s\S]*?<\/tr>/g) ?? []
   for (const [key, { ko, rec }] of pages) {
     const html = read(`breed/${key}/index.html`)
     assert.ok(titleOf(html).startsWith(ko), key)
-    // 설명 글과 본문이 모두 같은 수, 같은 말이어야 한다. 믹스견은 AI가 권한 것이 아니라 꼽은 것이다
-    assert.deepEqual([...new Set(html.match(/편 중 [\d,]+편에서 [가-힣]+/g))], [`편 중 ${num(rec)}편에서 ${key === 'mix' ? '꼽음' : '권함'}`], key)
-    const count = `${num(dogs.filter(d => d.breed === key).length)}마리`
+    // 설명 글과 본문이 모두 같은 수, 같은 말이어야 한다. 답에 없는 품종은 그렇다고 적고 수를 내지 않는다
+    assert.deepEqual([...new Set(html.match(/편 중 [\d,]+편에서 [가-힣]+/g))], rec ? [`편 중 ${num(rec)}편에서 꼽음`] : [], key)
+    assert.equal(html.split(absentLine(answers)).length - 1 >= 2, rec === 0, `답에 나오지 않은 품종의 글: ${key}`)
+    const count = `${num(recorded(key))}마리`
     assert.ok(html.includes(`기록된 개 ${count}`), key)
-    const row = rows.find(r => r.includes(`breed/${key}/"`)) ?? ''
-    assert.ok(row.includes(`>${num(rec)}편`) && row.includes(`>${count}<`), `첫 화면의 표: ${key}`)
+    assert.equal(html.includes('적힌 개가 없습니다'), recorded(key) === 0, `빈 결과의 글: ${key}`)
+    assert.ok(home.includes(`breed/${key}/"`) || home.includes(`breed/${encodeURIComponent(key)}/"`), `첫 화면에서 이어지지 않는다: ${key}`)
+    // 첫 화면의 표에는 10편 이상 나온 품종만 있다
+    const row = rows.find(r => r.includes(`breed/${key}/"`))
+    assert.equal(row !== undefined, rec >= 10, `첫 화면의 표: ${key}`)
+    if (row) assert.ok(row.includes(`>${num(rec)}편`) && row.includes(`>${count}<`), `첫 화면의 표: ${key}`)
   }
   const titles = files(/\.html$/).map(f => titleOf(read(f)))
   assert.ok(!titles.includes('') && new Set(titles).size === titles.length, '쪽마다 제목이 달라야 한다')
