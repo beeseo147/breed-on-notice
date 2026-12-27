@@ -32,7 +32,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
   <section class="sec prose" aria-labelledby="a-data">
     <h2 class="sec-h" id="a-data">자료 둘</h2>
     <p><strong>AI가 꼽은 품종과 한 말</strong> — 출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a>. 강아지 품종을 묻는 질문 {site.questions.length}개에 AI들이 한 답을 GenRank API로 매주 받습니다. 지금 화면은 {md(site.fact.week)} 측정 주까지의 4주, 답 {n(answersOf(site))}편입니다. “꼽은 답 N편”은 그 품종이 추천이나 순위의 목록에 든 답의 수입니다. 질문 가운데 많이 키우는 품종의 순위를 묻는 것처럼 권하는 질문이 아닌 것이 있어서 “권한”이 아니라 “꼽은”이라고 적습니다. 답의 순서를 품질의 순위로 쓰지 않습니다. GenRank의 이번 주 측정을 받지 못한 채 가장 새 측정 주가 9일 넘게 지나면 화면 위에 그 사실과 마지막 측정 주를 알립니다.</p>
-    <p><strong>오늘 보호소의 개</strong> — 사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a>. 공공데이터포털의 구조동물 조회 API로 매일 새벽에 받습니다. 받은 시각 {stamp(s.fetchedAt)}, 공고 중 {n(s.notice)}마리와 공고가 끝나 보호 중 {n(s.protect)}마리이고 그 가운데 {n(s.mix)}마리가 믹스견으로 적혀 있습니다. 받은 지 36시간이 넘으면 화면 위에 “자료가 낡았습니다”라고 알립니다.</p>
+    <p><strong>오늘 보호소의 개</strong> — 사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a>. 공공데이터포털의 구조동물 조회 API로 매일 아침 9시에 받습니다. 받은 시각 {stamp(s.fetchedAt)}, 공고 중 {n(s.notice)}마리와 공고가 끝나 보호 중 {n(s.protect)}마리이고 그 가운데 {n(s.mix)}마리가 믹스견으로 적혀 있습니다. 받은 지 36시간이 넘으면 화면 위에 “자료가 낡았습니다”라고 알립니다.</p>
     <p>두 자료 모두 사람이 손으로 채우는 표 없이 자동으로 받아 만듭니다. 품종 이름은 위키데이터의 이름표와 글자 규칙으로 잇고, 확실하지 않으면 잇지 않습니다.</p>
   </section>
 
@@ -66,7 +66,7 @@ const REPO = 'https://github.com/beeseo147/breed-on-notice/blob/main/'
 
   <section class="sec prose" aria-labelledby="a-like">
     <h2 class="sec-h" id="a-like">닮음을 재는 법과 한계</h2>
-    <p>매일 자료를 받을 때 보호소 사진마다 그림 모델{model && `(${model.model})`}로 “어느 품종 이름에 가까운가”의 점수를 내고 {kept > 0 ? `위에서 ${kept}개를` : '높은 것 몇 개를'} 남깁니다. {model ? `지금 후보 품종은 ${model.breeds.length}개이고, 믹스견은 후보가 아닙니다.` : '이 빌드는 사진 점수를 만들지 않아서 사진 읽기가 되지 않습니다. 품종 고르기는 그대로 됩니다.'}</p>
+    <p>매일 자료를 받을 때 보호소 사진마다 그림 모델{model && `(${model.model})`}로 “어느 품종 이름에 가까운가”의 점수를 내고 {kept > 0 ? `위에서 ${kept}개를` : '높은 것 몇 개를'} 남깁니다. {model ? `지금 알아보는 품종은 ${model.breeds.length}개이고(위키데이터에 한국어와 영어 이름이 있고 널리 알려졌거나, AI의 답이나 보호소 공고에 나온 품종), 믹스견은 후보가 아닙니다. 사진만으로 가르기 어려울 때를 위해 오늘 공고에 많은 품종에는 점수를 조금 더합니다.` : '이 빌드는 사진 점수를 만들지 않아서 사진 읽기가 되지 않습니다. 품종 고르기는 그대로 됩니다.'}</p>
     <p>사진을 고르면 같은 모델이 폰 안에서 그 사진의 점수를 냅니다. 두 점수 묶음이 얼마나 같은 모양인지(코사인, 0~1)가 닮음 점수이고, {s.likeMin} 이상인 개만 “닮은 개”라고 부릅니다. 품종만 골랐을 때는 그 품종 하나에 점수 1을 준 묶음으로 견줍니다.</p>
     <ul>
       <li>닮음은 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</li>

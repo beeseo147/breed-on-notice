@@ -5,6 +5,8 @@ export interface WikiBreed {
   ko: string
   en: string | null
   alts: string[]
+  /** 이 품종의 글이 있는 위키백과 언어판 등의 수. 널리 알려진 품종인지 가른다 */
+  links?: number
 }
 
 export function breedWord(name: string) {

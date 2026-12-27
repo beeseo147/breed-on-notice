@@ -1,7 +1,7 @@
 // 화면의 스크립트. 모든 쪽: 기억해 두기와 아래 막대, 달력, 물을 말 복사, 공유, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
 import { rankDogs } from '../lib/likeness.ts'
 import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
-import { centers, dogRow, emptyGroup, esc, firstPick, groupDogs, inOrder, josa, keptLine, moreLabel, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
+import { centers, dogRow, emptyGroup, esc, firstPick, fitsSize, groupDogs, inOrder, josa, keptLine, matchesBreed, moreLabel, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, SIZES, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
 import { recheckIcs } from './ics.ts'
 import { forgetPhoto, newSince, pickAfterPhoto, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
 
@@ -38,6 +38,7 @@ if (stale && Date.now() - Date.parse(at) > 36 * 36e5) {
 }
 
 // ── 불러오지 못한 보호소 사진: 사진 자리에 글(공고 원문 링크 안에 있다)
+// 내 사진(결과와, 읽는 동안의 미리보기)은 보호소 사진이 아니므로 건드리지 않는다. 미리보기는 고르기 전에 비어 있다
 function noPhoto(img: HTMLImageElement) {
   if (!img.classList.contains('ph') || img.alt === '내 사진') return
   const text = document.createElement('span')
@@ -134,7 +135,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
   let picked = ''
   /** 사용자가 직접 품종을 고른 횟수(사진 판정이 늦게 끝나도 그사이의 선택을 덮지 않으려고 센다) */
   let picks = 0
-  let region = saved.region
+  let region = saved.region, size = ''
   let lists: Dog[][] = [[], []]
   let shelters: DogsFile['shelters'] = {}
 
@@ -181,33 +182,46 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     if (!sidos.includes(region)) region = ''
     const g = groups(picked, mine?.like ?? null, file, heads.likeMin)
     const center = region ? centers(file.dogs, file.shelters)[region] : undefined
-    lists = [orderDogs(g.recorded, shelters, region || null, center), region ? orderDogs(g.alike, shelters, region, center) : g.alike]
+    // 기준을 넘는 개가 없으면 그래도 가까운 몇 마리를 그렇게 밝히고 낸다
+    const closest = !g.alike.length && g.close.length > 0
+    const alikeDogs = (closest ? g.close : g.alike).filter(d => fitsSize(d, size))
+    lists = [orderDogs(g.recorded.filter(d => fitsSize(d, size)), shelters, region || null, center), region ? orderDogs(alikeDogs, shelters, region, center) : alikeDogs]
+    const only = size ? ` · 지금 체중 ${SIZES[size][0]}만` : ''
 
     const near = region && `${esc(region)} 보호소들의 가운데에서 가까운 순`
     // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 가장 닮은 개, 품종만 골랐으면 기록된 첫 개
     const featured = mine ? (lists[1].length ? 1 : 0) : (lists[0].length ? 0 : 1)
     // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
-    const group = (i: number, title: string, note: string, empty: string) => `<section class="grp"><h3 class="grp-h">${title}</h3>`
-      + (lists[i].length ? `<p class="small soft">${note}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(empty, picked !== 'mix')) + `</section>`
+    const group = (i: number, title: string, note: string, empty: string) => `<section class="grp" id="grp-${i}" tabindex="-1"><h3 class="grp-h">${title}</h3>`
+      + (lists[i].length ? `<p class="small soft">${note}${only}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다. 위에서 크기를 바꿔 보세요.` : empty, picked !== 'mix')) + `</section>`
     const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
+    // 닮은 품종 셋: 첫째의 점수를 가득 찬 막대로 놓고 나머지를 견준다. 맞을 확률이 아니므로 수로 적지 않는다
+    const guessRow = (key: string, p: number, first: number) => `<li><button class="guess-row" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}"><span class="guess-name">${esc(heads.heads[key].ko)}${key === picked ? ' · 고름' : ''}</span>`
+      + `<span class="guess-track" aria-hidden="true"><span style="width:${Math.max(3, Math.round(p / first * 100))}%"></span></span></button></li>`
 
     const recordedGroup = picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${num(lists[0].length)}마리`,
       near ? `${near} · 좌표가 없는 보호소는 “거리 모름”으로 맨 뒤` : '바로 문의할 수 있는 개부터(공고 종료일이 이른 순)', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 개가 없습니다.`)
     const alikeGroup = picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
       // 사진 점수의 후보가 아닌 품종은 견줄 점수가 없다. "닮은 개가 없다"고 하지 않는다
-      : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(영어 이름을 자동으로 찾지 못했거나, 공고가 10마리 미만이고 AI가 꼽은 답도 10편 미만).</p>`
+      : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(위키데이터에서 영어 이름을 자동으로 찾지 못한 품종입니다).</p>`
+      : closest ? group(1, `그래도 가장 가까운 개 ${num(lists[1].length)}마리`, `닮음 점수 ${heads.likeMin}을 넘는 개가 오늘은 없습니다. 많이 다를 수 있습니다 · ${near || '가까운 순'}`, '')
       : group(1, `${mine ? (mine.url ? '내 사진을' : '지난번 사진을') : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
         `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, `오늘 받은 공고 가운데 닮음 점수가 ${heads.likeMin} 이상인 개가 없습니다.`)
 
     // 지난번 사진의 점수로 다시 볼 때는 사진이 없으므로 그 자리에 글 상자를 둔다
-    result.innerHTML = (mine ? `<div class="guess">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="96" height="96">` : `<span class="ph ph-none">지난번 사진</span>`}`
-      + `<p class="mt-8">폰이 보기에는 이 셋에 가깝습니다. <span class="small soft">단정하지 않습니다. 아니면 바꿔 주세요.</span></p><div class="btn-row">`
-      + mine.like.slice(0, 3).filter(([key]) => heads.heads[key]).map(([key]) => pickButton(key, heads.heads[key].ko)).join('')
-      + pickButton('mix', '믹스견이에요') + `<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>` : '')
+    const three = (mine?.like ?? []).slice(0, 3).filter(([key]) => heads.heads[key])
+    const jump = (i: number, label: string) => (lists[i].length ? `<a class="btn" href="#grp-${i}" data-jump>${label} ${num(lists[i].length)}마리</a>` : '')
+    const jumps = inOrder(!!mine, jump(0, '기록된 개'), jump(1, closest ? '가까운 개' : '닮은 개'))
+    result.innerHTML = (mine ? `<div class="guess"><div class="guess-top">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="128" height="128">` : `<span class="ph ph-none">지난번 사진</span>`}`
+      + `<div><h2 class="grp-h">폰이 보기에 가까운 품종</h2><ul>${three.map(([key, p]) => guessRow(key, p, three[0][1])).join('')}</ul></div></div>`
+      + `<p class="small soft mt-8">막대는 셋끼리 견준 점수이며 맞을 확률이 아닙니다. 아니면 바꿔 주세요.</p>`
+      + `<div class="btn-row">${pickButton('mix', '믹스견이에요')}<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>` : '')
+      + (jumps ? `<nav class="btn-row jumps mt-16" aria-label="보호소의 개로 바로 가기">${jumps}</nav>` : '')
       + head.html
-      + `<p class="field mt-16"><label class="small" for="region">내 지역</label><select id="region"><option value="">고르지 않음</option>`
-      + sidos.map(s => `<option${s === region ? ' selected' : ''}>${esc(s)}</option>`).join('') + `</select>`
-      + `<span class="small soft">고르면 가까운 순 · 위치 권한은 묻지 않습니다</span></p>`
+      + `<div class="field mt-16"><p><label class="small" for="region">내 지역</label><select id="region"><option value="">고르지 않음</option>`
+      + sidos.map(s => `<option${s === region ? ' selected' : ''}>${esc(s)}</option>`).join('') + `</select></p>`
+      + `<p><label class="small" for="size">지금 체중</label><select id="size"><option value="">모두</option>${Object.entries(SIZES).map(([k, [name]]) => `<option value="${k}"${k === size ? ' selected' : ''}>${name}</option>`).join('')}</select></p></div>`
+      + `<p class="small soft mt-8">지역을 고르면 가까운 순 · 위치 권한은 묻지 않습니다</p>`
       + `<p class="small soft">${statusNote}</p>`
       + inOrder(!!mine, recordedGroup, alikeGroup)
       + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
@@ -215,10 +229,11 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) el.hidden = true
     markPicked(head.ko)
     say('')
+    preview()
     if (move) {
       // 움직임은 이것 하나다. 움직임 줄이기 설정이면 바로 옮긴다
       result.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-      const title = result.querySelector<HTMLElement>('.slip-name')
+      const title = result.querySelector<HTMLElement>(mine ? '.guess .grp-h' : '.slip-name')
       if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
     }
     history.replaceState(null, '', `?b=${encodeURIComponent(picked)}`)
@@ -257,7 +272,17 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     again.hidden = false
   }
 
+  /** 고른 사진을 읽는 동안 상태 글 옆에 그 사진을 보인다(사진을 잘 골랐는지 기다리지 않고 알 수 있게). 주소 없이 부르면 치운다 */
+  function preview(url?: string) {
+    const img = $<HTMLImageElement>('preview')
+    if (!img) return
+    if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src)
+    if (url) img.src = url; else img.removeAttribute('src')
+    img.hidden = !url
+  }
+
   async function onPhoto(file: File) {
+    preview()
     const before = picks   // 사진을 읽기 시작할 때까지 사용자가 고른 횟수
     if (file.size >= 12 * 1024 * 1024) return say('사진이 12MB를 넘습니다. 더 작은 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
     let image: ImageBitmap
@@ -265,6 +290,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     try { image = await createImageBitmap(file, { resizeWidth: 224, resizeHeight: 224, resizeQuality: 'high' }) } catch {
       return say('이 사진을 읽지 못했습니다(HEIC 같은 형식일 수 있습니다). JPG나 PNG 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
     }
+    preview(URL.createObjectURL(file))
     say('사진 읽는 도구를 준비하는 중입니다. 그동안 아래에서 품종을 골라 볼 수 있습니다.')
     try {
       const [{ recognize }, model] = await Promise.all([import('./recognize.ts'), get<ModelFile>('data/model.json')])
@@ -293,17 +319,20 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     if (file) void onPhoto(file)
   })
   // [다른 품종]의 목록: 이름으로 거른다
+  // 대화 상자의 바깥(어두운 자리)을 눌러도 닫힌다
+  for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) d.close() } })
   const search = $<HTMLInputElement>('breed-search'), none = $('breed-none')
   search?.addEventListener('input', () => {
-    const q = search.value.trim()
     let found = 0
-    for (const li of dialog.querySelectorAll<HTMLElement>('#breed-list li')) { li.hidden = !(li.dataset.name ?? '').includes(q); found += Number(!li.hidden) }
+    for (const li of dialog.querySelectorAll<HTMLElement>('#breed-list li')) { li.hidden = !matchesBreed(li.dataset.name ?? '', search.value); found += Number(!li.hidden) }
     if (none) none.hidden = found > 0
   })
   result.addEventListener('change', e => {
-    if ((e.target as HTMLElement).id !== 'region') return
-    region = (e.target as HTMLSelectElement).value
-    void show(false).then(() => $('region')?.focus())
+    const el = e.target as HTMLSelectElement
+    if (el.id === 'region') region = el.value
+    else if (el.id === 'size') size = el.value
+    else return
+    void show(false).then(() => $(el.id)?.focus())
   })
   document.addEventListener('click', e => {
     const el = (e.target as Element).closest<HTMLElement>('[data-pick],[data-more],[data-other],[data-again],[data-reload]')

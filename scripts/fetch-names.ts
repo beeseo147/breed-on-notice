@@ -3,13 +3,14 @@ import { field, record, rows } from '../src/lib/trim.ts'
 import type { WikiBreed } from '../src/lib/names.ts'
 
 // 개 품종, 개의 변종, 교배종과 각각의 바로 아래 분류를 한 번에 받는다.
-const query = `SELECT ?b ?ko ?en (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?alts) WHERE {
+const query = `SELECT ?b ?ko ?en ?links (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?alts) WHERE {
   VALUES ?class { wd:Q39367 wd:Q15852455 wd:Q38547 }
   { ?b wdt:P31 ?class } UNION { ?kind wdt:P279 ?class . ?b wdt:P31 ?kind }
   ?b rdfs:label ?ko FILTER(LANG(?ko)="ko")
+  ?b wikibase:sitelinks ?links .
   OPTIONAL { ?b rdfs:label ?en FILTER(LANG(?en)="en") }
   OPTIONAL { ?b skos:altLabel ?alt FILTER(LANG(?alt)="ko") }
-} GROUP BY ?b ?ko ?en`
+} GROUP BY ?b ?ko ?en ?links`
 
 async function fetchNames(): Promise<WikiBreed[]> {
   const response = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(query), {
@@ -26,8 +27,9 @@ async function fetchNames(): Promise<WikiBreed[]> {
     const ko = field(record(row.ko), 'value').trim()
     const en = row.en ? field(record(row.en), 'value').trim() || null : null
     const alts = field(record(row.alts), 'value').split('|').filter(Boolean).sort()
-    if (!id || !/^Q\d+$/.test(id) || !ko) throw new Error()
-    return { id, ko, en, alts }
+    const links = Number(field(record(row.links), 'value'))
+    if (!Number.isInteger(links) || !id || !/^Q\d+$/.test(id) || !ko) throw new Error()
+    return { id, ko, en, alts, links }
   })
   if (!names.length || new Set(names.map(n => n.id)).size !== names.length) throw new Error()
   return names.sort((a, b) => a.id.localeCompare(b.id))

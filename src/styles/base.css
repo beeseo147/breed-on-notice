@@ -66,7 +66,9 @@ mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); 
 .btn-main { width: 100%; min-height: 56px; font-size: var(--fs-16); }
 .btn:disabled { border-color: var(--rule); background: transparent; color: var(--ink-soft); cursor: default; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
-.field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-8); }
+.field { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+.field label { display: block; }
+.field select { width: 100%; }
 select {
   min-height: var(--touch); max-width: 100%; padding: 0 var(--sp-8);
   border: var(--rule-w) solid var(--ink); border-radius: var(--radius);
@@ -119,9 +121,20 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .ph { width: var(--photo); height: var(--photo); object-fit: cover; border: var(--rule-w) solid var(--rule); background: var(--paper); }
 .ph-none { display: flex; align-items: center; justify-content: center; padding: var(--sp-4); font-size: var(--fs-13); line-height: 1.3; text-align: center; }
 
-/* 닮은 품종 셋 */
+/* 닮은 품종 셋: 내 사진 옆에 이름과 견준 막대. 한 줄 전체가 누르는 자리 */
 .guess { margin-top: var(--sp-12); }
 .guess .btn-row { margin-top: var(--sp-8); }
+.guess-top { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: var(--sp-12); align-items: start; }
+.guess-top .ph, .preview { width: 128px; height: 128px; }
+.preview { margin-top: var(--sp-12); }
+.guess-row { display: block; width: 100%; min-height: var(--touch); padding: var(--sp-4) var(--sp-8); border: 0; border-top: var(--rule-w) solid var(--rule); background: none; color: var(--ink); font: 700 var(--fs-16)/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.guess-row[aria-pressed="true"] { background: var(--mark); }
+.guess-track { display: block; height: var(--sp-4); margin-top: var(--sp-4); }
+.guess-track span { display: block; height: 100%; background: var(--ink); }
+.guess .grp-h:focus, .grp:focus { outline: none; }
+.grp { scroll-margin-top: var(--sp-8); }
+/* 결과의 머리에서 보호소의 개로 바로 내려가는 단추 둘 */
+.jumps .btn { flex: 1 1 0; }
 
 /* 품종 칩: 누르는 자리는 44px, 보이는 상자는 그 안에(줄 사이가 붙어도 누르는 자리가 겹치지 않는다) */
 .chips { display: flex; flex-wrap: wrap; gap: 0 var(--sp-8); margin-top: var(--sp-4); }
@@ -135,9 +148,13 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 /* 아래에서 올라오는 짧은 대화 상자(다른 품종, 기억해 둔 개). 닫기 단추가 늘 있다 */
 .sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: var(--measure); max-height: 80vh; margin: 0 auto; padding: var(--sp-12) var(--sp-16) calc(var(--sp-16) + env(safe-area-inset-bottom)); border: 0; border-top: var(--rule-strong) solid var(--ink); background: var(--paper); color: var(--ink); }
 .sheet::backdrop { background: rgb(23 26 24 / 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: sheet-up 0.18s ease-out; }
+  @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+}
 .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
 .sheet-h { font: 700 var(--fs-20)/var(--lh-title) var(--font-said); }
-.sheet input[type="search"] { width: 100%; min-height: var(--touch); margin-top: var(--sp-8); padding: 0 var(--sp-8); border: var(--rule-w) solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: var(--fs-16)/1.3 var(--font-body); }
+.sheet input[type="search"] { position: sticky; top: calc(-1 * var(--sp-12)); width: 100%; min-height: var(--touch); margin-top: var(--sp-8); padding: 0 var(--sp-8); border: var(--rule-w) solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: var(--fs-16)/1.3 var(--font-body); }
 .sheet ul { margin-top: var(--sp-8); }
 .pick-row { justify-content: space-between; width: 100%; margin-top: -1px; border-radius: 0; font-size: var(--fs-16); font-weight: 400; text-align: left; }
 .kept-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); padding: var(--sp-4) 0; border-top: var(--rule-w) solid var(--rule); }
@@ -163,7 +180,7 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 /* 맨 앞의 한 마리는 크게: 내 사진이 있으면 두 사진을 폭의 절반씩, 없으면 한 장 */
 .dog-big .dog-ph { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-8); max-width: 420px; }
 .dog-big.dog-pair .dog-ph { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
-.dog-big .ph { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.dog-big .ph { width: 100%; height: auto; aspect-ratio: 4 / 3; object-position: 50% 20%; }   /* 세로로 긴 사진에서 머리가 잘리지 않게 위쪽을 보인다 */
 .dog-big.dog-pair .ph { aspect-ratio: 1; }
 .dog-big .dog-name { font-size: var(--fs-20); }
 .dog-name { font-weight: 700; line-height: var(--lh-title); }
@@ -179,6 +196,7 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 /* 다시 왔을 때 맨 위 */
 .again { margin-top: var(--sp-12); padding: var(--sp-12); border: var(--rule-w) solid var(--ink); }
 .again li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); padding: var(--sp-4) 0; }
+.again li .btn, .kept-list .btn { flex: none; }
 .again .btn { margin-top: var(--sp-8); }
 
 /* 표와 목록(품종 쪽, 안내) */

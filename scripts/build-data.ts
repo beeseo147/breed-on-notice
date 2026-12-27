@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { pickFact } from '../src/lib/fact.ts'
 import { LIKE_MIN, likeFromVector, likeness } from '../src/lib/likeness.ts'
-import { breedOf, buildBreeds, type WikiBreed } from '../src/lib/names.ts'
+import { breedOf, breedWord, buildBreeds, type WikiBreed } from '../src/lib/names.ts'
 import { BUT_MIN } from '../src/lib/render.ts'
 import { scrubDog, scrubShelter, toDog, toShelter, type Raw } from '../src/lib/shelter.ts'
 import { AI_NOTE, buildTalk, loadAnswers } from '../src/lib/talk.ts'
@@ -35,21 +35,39 @@ export function loadShelter(): ShelterCache {
 export function loadGenrank(kinds: string[]) {
   const answers = loadAnswers()
   const names = [...new Set(answers.flatMap(a => a.entities))]
-  const breeds = buildBreeds(names, kinds, readJson<WikiBreed[]>('data/names.json') ?? [])
-  return { answers, breeds, talk: buildTalk(answers, breeds) }
+  const wiki = readJson<WikiBreed[]>('data/names.json') ?? []
+  const breeds = buildBreeds(names, kinds, wiki)
+  // 답의 줄을 가르는 셈(buildTalk)에는 답과 공고에 나온 품종만 넣고, 사진으로만 쓰는 품종은 그 뒤에 붙인다
+  return { answers, talk: buildTalk(answers, breeds), breeds: [...breeds, ...knownBreeds(wiki, breeds)] }
 }
 
+/** 품종 분류에 함께 들어 있지만 집에서 키우는 품종이 아닌 들개 */
+const WILD = /^(?:dingo|new guinea singing dog)$/i
+/** 이만큼의 위키백과 언어판에 글이 있으면 널리 알려진 품종으로 본다 */
+const KNOWN = 30
 /**
- * 사진을 견줄 후보 품종: 영어 이름이 있고, 공고에 10마리 이상 나왔거나 GenRank가 10편 이상 권한 품종. 믹스견은 후보가 아니다.
- * 마릿수로 거르는 까닭: 공고에 몇 마리뿐인 품종까지 후보로 두면 그 이름이 믹스견을 끌어간다
- * (2026-12-23: 기록된 개가 5마리인 풍산개가 믹스견의 42%에서 첫째였고, 진돗개 71마리 중 44마리의 첫째를 가져갔다).
- * 답의 수로 거르는 까닭도 같다: 몇 편만 권했고 공고에는 없는 품종이 닮은 품종의 첫째를 가져간다
- * (3편이 문턱일 때 4편이 권한 포르투갈 워터 도그가 검은 푸들 사진의 첫째였다. 10편으로 올리자 후보 33 → 17개, 첫째가 맞는 개 71.9% → 75.6%).
+ * AI의 답에도 공고에도 없지만 사진으로는 알아볼 품종: 위키데이터에서 영어 이름이 있고 널리 알려진 것. 믹스견은 뺀다.
+ * 이름표는 매주 자동으로 받으므로(fetch-names.ts) 사람이 품종을 적어 넣는 목록은 없다.
  */
-export function pickCandidates(breeds: Breed[], noticed: Map<string, number>, talk: Map<string, BreedTalk>): Breed[] {
-  return breeds.filter(b => b.en && b.key !== 'mix'
-    && ((noticed.get(b.key) ?? 0) >= 10 || (talk.get(b.key)?.recAnswers ?? 0) >= 10))
+export function knownBreeds(wiki: WikiBreed[], breeds: Breed[]): Breed[] {
+  const had = new Set(breeds.map(b => b.key))
+  return wiki.filter(w => w.en && !WILD.test(w.en) && (w.links ?? 0) >= KNOWN && !had.has(w.id.toLowerCase()) && breedOf(w.ko, breeds) === null
+      && ![w.ko, ...w.alts].some(n => breedWord(n) === '믹스견'))
+    .map(w => ({ key: w.id.toLowerCase(), ko: w.ko, en: w.en, names: w.alts }))
 }
+
+/** 사진을 견줄 후보 품종: 영어 이름이 있는 품종 전부. 믹스견은 후보가 아니다. */
+export const pickCandidates = (breeds: Breed[]): Breed[] => breeds.filter(b => b.en && b.key !== 'mix')
+
+/**
+ * 후보마다 softmax 앞에 더하는 값. 오늘 공고에 많은 품종일수록 조금 높다.
+ * 후보를 늘리기만 하면 드문 품종이 닮은 품종의 자리를 가져간다. 셋 안에 맞는 품종이 든 비율(2026-12-28):
+ *                             공개 품종 사진 926장   보호소의 품종견 414마리
+ *   후보 17개(앞서 쓰던 것)            19.9%              81.6%
+ *   후보 145개                        89.7%              71.5%
+ *   후보 145개 + 이 값                 88.8%              88.4%
+ */
+export const priorOf = (key: string, noticed: Map<string, number>) => Math.round(0.6 * Math.log(1 + (noticed.get(key) ?? 0)) * 1e3) / 1e3
 
 /** 원본 → DogsFile. 지울 것은 여기서 한 번 더 지운다(고정 자료처럼 받는 자리를 거치지 않은 것도 들어온다). */
 export function buildDogs(

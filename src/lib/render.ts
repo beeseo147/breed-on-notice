@@ -266,13 +266,23 @@ export const topBreeds = (site: SiteData): Breed[] =>
 /** 첫 화면의 품종 칩: 이름과 AI가 꼽은 답의 수. 스크립트가 없으면 품종 쪽으로 가는 링크다. 고른 칩에는 형광 면과 "고름"을 보인다 */
 export const breedChips = (site: SiteData, base: string): string => topBreeds(site).map(b =>
   `<a class="chip" href="${esc(href(base, `breed/${b.key}/`))}" data-pick="${esc(b.key)}"><span class="chip-box"><b>${esc(b.ko)}</b> <span class="small">${num(site.talk[b.key].recAnswers)}편</span><span class="chip-on small"> · 고름</span></span></a>`).join('')
+/** 한글의 첫소리만(이탈리안 → ㅇㅌㄹㅇ). 한글이 아닌 글자는 그대로 */
+export const initials = (s: string) => [...s].map(c => { const i = c.charCodeAt(0) - 0xac00; return i >= 0 && i <= 11171 ? 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(i / 588)] : c }).join('')
+const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s/g, '')
+/** 품종 찾기: 이름의 일부, 낱말 첫머리부터의 첫소리(ㅇㅌㄹㅇ), 영어 이름, 다른 이름. 띄어쓰기는 보지 않는다. name은 이름들을 `|`로 이은 글 */
+export function matchesBreed(name: string, query: string): boolean {
+  const q = plain(query)
+  if (!q) return true
+  const first = (n: string) => { const words = initials(n.normalize('NFC')).split(/\s+/); return words.some((_, i) => words.slice(i).join('').startsWith(q)) }
+  return name.split('|').some(n => plain(n).includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && first(n)))
+}
 /** 칩에 없는 나머지 품종(가나다순). [다른 품종]의 목록에 싣는다. 품종 쪽이 있으면 그 쪽으로 가는 링크다(스크립트가 있으면 그 자리에서 결과를 연다) */
 export function otherBreeds(site: SiteData, base: string, recorded: Set<string | null>): string {
   const top = new Set(chipBreeds(site)), pages = new Set(pageBreeds(site, recorded))
   return site.breeds.filter(b => !top.has(b)).sort((a, b) => a.ko.localeCompare(b.ko, 'ko')).map(b => {
     const rec = site.talk[b.key]?.recAnswers ?? 0
     const inner = `${esc(b.ko)}${rec ? ` <span class="small soft">${num(rec)}편</span>` : ''}`
-    return `<li data-name="${esc(b.ko)}">` + (pages.has(b)
+    return `<li data-name="${esc([...new Set([b.ko, b.en ?? '', ...b.names])].filter(Boolean).join('|'))}">` + (pages.has(b)
       ? `<a class="btn pick-row" href="${esc(href(base, `breed/${b.key}/`))}" data-pick="${esc(b.key)}">${inner}</a>`
       : `<button class="btn pick-row" type="button" data-pick="${esc(b.key)}">${inner}</button>`) + `</li>`
   }).join('')
@@ -335,14 +345,22 @@ export function buildHeads(site: SiteData, base: string, candidates?: Set<string
 }
 
 /**
- * 닮은 품종 셋 가운데 처음 펼칠 것: AI가 꼽은 답도 있고 오늘 그 품종으로 기록된 개도 있는 첫 품종.
- * 없으면 꼽은 답이 있는 첫 품종, 그것도 없으면 첫째. 셋의 순서는 바꾸지 않는다. recorded는 오늘 기록된 개가 있는 품종
+ * 닮은 품종 셋 가운데 처음 펼칠 것. 첫째의 점수가 뚜렷하면(둘째가 그 절반이 안 되면) 첫째다.
+ * 점수가 비슷한 품종끼리는 AI가 꼽은 답도 있고 오늘 그 품종으로 기록된 개도 있는 것, 없으면 꼽은 답이 있는 것, 그것도 없으면 첫째.
+ * 셋의 순서는 바꾸지 않는다. recorded는 오늘 기록된 개가 있는 품종
  */
 export function firstPick(like: [string, number][], heads: HeadsFile['heads'], recorded: Set<string | null>): string {
-  const three = like.slice(0, 3).map(([key]) => key).filter(key => heads[key])
+  const three = like.slice(0, 3).filter(([key, p]) => heads[key] && p >= like[0][1] / 2).map(([key]) => key)
   const said = three.filter(key => heads[key].rec > 0)
   return said.find(key => recorded.has(key)) ?? said[0] ?? three[0] ?? like[0][0]
 }
+
+/** 기준 아래여도 "그래도 가까운 개"로 낼 수 있는 가장 낮은 닮음 */
+const CLOSE_MIN = 0.3
+
+/** 몸무게로 거르기(보호소가 적은 지금 체중). 체중을 모르는 개는 고른 칸에 넣지 않는다 */
+export const SIZES: Record<string, [string, number, number]> = { s: ['10kg 미만', 0, 10], m: ['10~25kg', 10, 25], l: ['25kg 이상', 25, Infinity] }
+export const fitsSize = (dog: Pick<Dog, 'kg'>, size: string) => !SIZES[size] || (!!dog.kg && dog.kg >= SIZES[size][1] && dog.kg < SIZES[size][2])
 
 /** 다시 왔을 때: 지난번 사진의 점수로 지금 닮은 개의 수와, 그 뒤 새로 들어온 수(fresh는 newSince가 센 것. 셀 수 없으면 null이고 적지 않는다) */
 export const photoAgain = (alike: number, fresh: number | null) =>
@@ -350,12 +368,17 @@ export const photoAgain = (alike: number, fresh: number | null) =>
 
 /**
  * 개 묶음 둘: 그 품종으로 기록된 개, 닮은 개(기준 이상만. 기록된 개는 뺀다).
+ * close는 기준을 넘는 개가 한 마리도 없을 때만 내는, 그래도 가장 가까운 여섯 마리(닮은 개라고 부르지 않는다).
  * ranked는 rankDogs의 결과(닮은 순). 믹스견이라고 했으면 사진이 있을 때는 닮은 개만, 없을 때는 믹스견으로 기록된 개만 낸다.
  */
-export function groupDogs(dogs: Dog[], picked: string, ranked: { dog: Dog; score: number }[] | null, likeMin: number): { recorded: Dog[]; alike: Dog[] } {
+export function groupDogs(dogs: Dog[], picked: string, ranked: { dog: Dog; score: number }[] | null, likeMin: number): { recorded: Dog[]; alike: Dog[]; close: Dog[] } {
   const near = (ranked ?? []).filter(r => r.score >= likeMin).map(r => r.dog)
-  if (picked === 'mix') return ranked ? { recorded: [], alike: near } : { recorded: dogs.filter(d => d.breed === 'mix'), alike: [] }
-  return { recorded: dogs.filter(d => d.breed === picked), alike: near.filter(d => d.breed !== picked) }
+  const mix = picked === 'mix', other = (d: Dog) => mix || d.breed !== picked
+  const alike = near.filter(other)
+  return {
+    recorded: mix && ranked ? [] : dogs.filter(d => d.breed === picked), alike,
+    close: alike.length ? [] : (ranked ?? []).filter(r => r.score >= CLOSE_MIN && other(r.dog)).slice(0, 6).map(r => r.dog),
+  }
 }
 
 /** 결과의 두 묶음을 놓는 순서: 사진으로 찾았으면 닮은 개 묶음이 머리 바로 아래, 품종만 골랐으면 기록된 개 묶음이 먼저 */

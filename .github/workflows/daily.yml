@@ -1,12 +1,12 @@
-# 매일 보호소 자료를 받아 사진 점수를 붙이고 다시 배포한다. 받기에 실패한 날은 지난 자료로 배포한다.
+# 매일 아침 9시(KST)에 보호소 자료를 받아 사진 점수를 붙이고 다시 배포한다. 받기에 실패한 날은 지난 자료로 배포한다.
 name: 매일 갱신과 배포
 on:
   push: { branches: [main] }
   schedule:
-    - cron: '10 19 * * *'   # 매일 04:10 KST
+    # GitHub은 예약한 때보다 3시간 반~4시간 반 늦게 돌린다(2026-12-24~28에 잰 값). 04:40에 걸어 두고, 일찍 깨면 wait가 9시까지 기다린다.
+    - cron: '40 19 * * *'
   workflow_dispatch:
 permissions: { contents: write, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: false }
 
 env:
   ASTRO_TELEMETRY_DISABLED: 1
@@ -15,13 +15,29 @@ env:
   ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
-  daily:
+  # 기다리는 동안 push 배포를 막지 않도록 일을 나누고, 줄 세우기(concurrency)는 daily에만 건다.
+  wait:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - if: github.event_name == 'schedule'
+        run: |
+          left=$(( $(TZ=KST-9 date -d 'today 09:00' +%s) - $(date +%s) ))
+          echo "9시까지 ${left}초"
+          if [ "$left" -gt 0 ]; then sleep "$left"; fi
+
+  daily:
+    needs: wait
+    runs-on: ubuntu-latest
+    concurrency: { group: pages, cancel-in-progress: false }
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # 기다리는 사이에 올라온 커밋을 옛것으로 덮지 않게, 깨어난 때의 main을 받는다.
       - uses: actions/checkout@v7
+        with:
+          ref: main
 
       - uses: actions/setup-node@v7
         with:
@@ -57,7 +73,7 @@ jobs:
 
       - name: 보호소 공고 받기
         continue-on-error: true
-        run: npm run shelter
+        run: npm run shelter || { sleep 300; npm run shelter; }   # 9시 정각에 막히면 5분 뒤 한 번 더
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
 

@@ -39,6 +39,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
     <p class="small soft mt-8">길에서 본 개, 친구네 개, 마음에 둔 품종의 사진 한 장이면 됩니다(12MB까지). 사진은 폰 밖으로 나가지 않습니다.</p>
+    <img class="ph preview" id="preview" alt="내 사진" width="128" height="128" hidden>
     <p class="status" id="status" role="status" hidden></p>
     <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
 
@@ -80,7 +81,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
 
   <dialog class="sheet" id="breed-dialog" aria-labelledby="breed-dialog-h">
     <div class="sheet-top"><h2 class="sheet-h" id="breed-dialog-h">다른 품종 {rest}개</h2><button class="btn" type="button" data-close>닫기</button></div>
-    <input type="search" id="breed-search" placeholder="품종 이름" aria-label="품종 이름으로 찾기" autocomplete="off">
+    <input type="search" id="breed-search" placeholder="이름, 첫소리(ㅇㅌㄹㅇ), 영어" aria-label="품종 이름, 첫소리, 영어 이름으로 찾기" enterkeyhint="search" autocomplete="off">
     <p class="small soft mt-8" id="breed-none" hidden>그 이름의 품종이 없습니다. 보호소가 품종을 모르면 적는 이름은 믹스견입니다.</p>
     <ul id="breed-list" set:html={otherBreeds(site, base, recordedOf(file.dogs))} />
   </dialog>
@@ -94,7 +95,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
   )}
 
   <p class="small soft wrap-link mt-16">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
-    사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 새벽 바뀝니다.</p>
+    사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 아침 9시에 새로 받습니다.</p>
 
   {site.fact.text && (
     <section class="sec" aria-labelledby="fact-h">

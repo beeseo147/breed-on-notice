@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildDogs, decodeVec, encodeVec, pickCandidates, pickSample, sampleFirst } from '../scripts/build-data.ts'
+import { buildDogs, decodeVec, encodeVec, knownBreeds, pickCandidates, priorOf, pickSample, sampleFirst } from '../scripts/build-data.ts'
 import { BUT_MIN } from '../src/lib/render.ts'
 import type { Raw } from '../src/lib/shelter.ts'
 import type { Breed, BreedTalk, Dog } from '../src/lib/types.ts'
@@ -76,12 +76,22 @@ test('그림 벡터를 글자로 바꿨다가 되돌린다', () => {
   assert.deepEqual([...decodeVec(encodeVec(vec))], [...vec])
 })
 
-test('후보 품종: 영어 이름이 있고 공고에 10마리 이상이거나 10편 이상 권한 품종. 믹스견은 아니다', () => {
-  const breed = (key: string, en: string | null = key) => ({ key, ko: key, en, names: [] }) as Breed
-  const breeds = [breed('많이 나옴'), breed('아홉 마리'), breed('권함'), breed('아홉 편'), breed('이름 없음', null), breed('mix')]
-  const noticed = new Map([['많이 나옴', 10], ['아홉 마리', 9], ['이름 없음', 50], ['mix', 2976]])
-  const talk = new Map(Object.entries({ 권함: { recAnswers: 10 }, '아홉 편': { recAnswers: 9 }, '이름 없음': { recAnswers: 90 }, mix: { recAnswers: 29 } })) as unknown as Map<string, BreedTalk>
-  assert.deepEqual(pickCandidates(breeds, noticed, talk).map(b => b.key), ['많이 나옴', '권함'])
+test('사진으로 알아보는 품종: 영어 이름이 있는 것 전부에, 위키데이터의 널리 알려진 품종을 더한다. 믹스견은 아니다', () => {
+  const breeds: Breed[] = [{ key: 'q1', ko: '푸들', en: 'poodle', names: ['푸들'] }, { key: '이름없음', ko: '이름없음', en: null, names: [] }, { key: 'mix', ko: '믹스견', en: null, names: ['잡종견'] }]
+  assert.deepEqual(pickCandidates(breeds).map(b => b.key), ['q1'])
+  const wiki = [
+    { id: 'Q1', ko: '푸들', en: 'poodle', alts: [], links: 90 }, { id: 'Q2', ko: '보르조이', en: 'Borzoi', alts: ['러시안 울프하운드'], links: 40 },
+    { id: 'Q3', ko: '드문개', en: 'Rare', alts: [], links: 29 }, { id: 'Q4', ko: '영어없음', en: null, alts: [], links: 90 }, { id: 'Q5', ko: '잡종견', en: 'mongrel', alts: ['믹스견'], links: 60 },
+  ]
+  assert.deepEqual(knownBreeds(wiki, breeds), [{ key: 'q2', ko: '보르조이', en: 'Borzoi', names: ['러시안 울프하운드'] }])
+  // 받아 둔 실제 이름표: 이탈리안 그레이하운드가 들어 있고 믹스견은 없다
+  const real = knownBreeds(JSON.parse(readFileSync('data/names.json', 'utf8')), [])
+  assert.ok(real.length > 80 && real.some(b => b.en === 'Italian Greyhound') && !real.some(b => b.en === 'mongrel'))
+})
+
+test('가산점: 공고에 없으면 0, 많을수록 조금씩 높다', () => {
+  const noticed = new Map([['q1', 76], ['q2', 1]])
+  assert.deepEqual(['없음', 'q2', 'q1'].map(k => priorOf(k, noticed)), [0, 0.416, 2.606])
 })
 
 test('견본: 반올림하기 전의 닮음으로 견주고, 위쪽 동점은 사진의 그림 벡터가 가장 가까운 짝으로 가른다', () => {

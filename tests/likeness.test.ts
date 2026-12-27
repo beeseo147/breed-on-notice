@@ -39,3 +39,12 @@ test('그림 벡터에서 닮은 품종 점수 상위 8을 만든다', () => {
   assert.equal(likeFromVector(Array.from({ length: 10 }, () => 1), ten).length, 8)   // 여덟 개까지만 싣는다
   assert.deepEqual(likeFromVector(new Float32Array(7), model), [])
 })
+
+test('가산점(prior): 비슷할 때만 순서를 바꾸고, 뚜렷하면 바꾸지 않는다. 없으면 앞서 하던 셈과 같다', () => {
+  const model = { scale: 100, breeds: ['a', 'b'], vectors: [[1, 0], [0, 1]] }
+  const near = [0.71, 0.70], clear = [0.8, 0.6]
+  assert.equal(likeFromVector(near, model)[0][0], 'a')
+  assert.equal(likeFromVector(near, { ...model, prior: [0, 2.6] })[0][0], 'b')
+  assert.equal(likeFromVector(clear, { ...model, prior: [0, 2.6] })[0][0], 'a')
+  assert.deepEqual(likeFromVector(near, { ...model, prior: [0, 0] }), likeFromVector(near, model))
+})

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, photoAgain, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -173,8 +173,12 @@ test('개 묶음: 기록된 개와 닮은 개를 가르고, 기준에 못 미치
   assert.deepEqual(g.recorded.map(d => d.id), ['1'])
   assert.deepEqual(g.alike.map(d => d.id), ['2'])
   // 믹스견이라고 했으면: 사진이 있을 때는 닮은 개만, 없을 때는 믹스견으로 기록된 개
-  assert.deepEqual(groupDogs([a, b, c], 'mix', ranked, 0.8), { recorded: [], alike: [a, b] })
-  assert.deepEqual(groupDogs([a, b, c], 'mix', null, 0.8), { recorded: [b, c], alike: [] })
+  assert.deepEqual(groupDogs([a, b, c], 'mix', ranked, 0.8), { recorded: [], alike: [a, b], close: [] })
+  assert.deepEqual(groupDogs([a, b, c], 'mix', null, 0.8), { recorded: [b, c], alike: [], close: [] })
+  // 기준을 넘는 개가 없으면 가까운 순으로 여섯까지만, 0.3이 안 되는 개는 빼고 따로 낸다
+  const far = [0.7, 0.6, 0.29].map((score, i) => ({ dog: { ...b, id: `far${i}` }, score }))
+  assert.deepEqual(groupDogs([], 'q1', far, 0.8).close.map(d => d.id), ['far0', 'far1'])
+  assert.deepEqual(groupDogs([], 'q1', [...far, { dog: b, score: 0.9 }], 0.8).close, [])
 })
 
 test('순서: 처음에는 공고 종료일이 이른 순, 지역을 고르면 가까운 순', () => {
@@ -223,6 +227,7 @@ test('미리 그린 머리: 품종마다 하나, 믹스견은 늘 있다. 사진
   assert.deepEqual(file.heads.q1.fresh, ['미용'])
   const none = new Set<string | null>()
   assert.equal(firstPick([['q2', 0.5], ['q1', 0.3], ['zz', 0.1]], file.heads, none), 'q1')
+  assert.equal(firstPick([['q2', 0.9], ['q1', 0.05]], file.heads, none), 'q2')   // 첫째가 뚜렷하면 답에 나오지 않은 품종이어도 첫째다
   assert.equal(firstPick([['q2', 0.5], ['mix', 0.3]], file.heads, none), 'q2')
   assert.equal(firstPick([['zz', 0.5]], file.heads, none), 'zz')
   // 꼽은 답도 있고 오늘 기록된 개도 있는 첫 품종이 먼저다(꼽은 답만 있고 0마리인 품종으로 시작하지 않는다)
@@ -423,4 +428,17 @@ test('사실 한 줄: 링크가 셋 이상이어도 문장 속의 질문마다 �
   assert.equal(html.split('<a ').length - 1, 3)
   assert.match(html, /‘<a href="https:\/\/www\.genrank\.com\/ko-kr\/q\/q2"[^>]*>국내에서 많이 키우는 강아지 품종 순위 알려줘<\/a>’/)
   assert.doesNotMatch(html, /질문 원본:/)
+})
+
+test('품종 찾기: 이름의 일부, 첫소리, 영어, 다른 이름으로 찾는다', () => {
+  assert.equal(initials('이탈리안 그레이'), 'ㅇㅌㄹㅇ ㄱㄹㅇ')
+  const name = '이탈리안 그레이하운드|Italian Greyhound|이태리 그레이하운드'
+  for (const q of ['', '그레이', '이탈리안그레이', 'ㅇㅌㄹㅇ', 'ㄱㄹㅇㅎㅇㄷ', 'greyhound', 'ITALIAN g', '이태리']) assert.ok(matchesBreed(name, q), q)
+  assert.ok(!matchesBreed('스카이 테리어', 'ㅇㅌㄹㅇ'))   // 낱말 가운데서 시작하는 첫소리는 맞추지 않는다
+  for (const q of ['푸들', 'ㅍㄷ', 'poodle']) assert.ok(!matchesBreed(name, q), q)
+})
+
+test('지금 체중으로 거르기: 경계는 위 칸에 들고, 체중을 모르는 개는 고른 칸에 넣지 않는다', () => {
+  assert.deepEqual([9.9, 10, 25, null].map(kg => ['s', 'm', 'l', ''].map(size => fitsSize({ kg }, size))), [
+    [true, false, false, true], [false, true, false, true], [false, false, true, true], [false, false, false, true]])
 })
