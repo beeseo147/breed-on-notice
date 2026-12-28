@@ -147,10 +147,10 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     if (percent !== undefined) bar.value = percent
   }
   const located = (d: Dog) => { const s = shelters[d.shelter]; return !!s && s.lat !== null && s.lng !== null }
-  /** big: 맨 앞의 한 마리를 크게 보인다 */
-  const rows = (dogs: Dog[], big = false) => dogs.map((d, i) => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: mine?.url ?? undefined, lost: !!region && !located(d), big: big && i === 0 })).join('')
-  /** 고른 품종의 칩에 형광 면과 "고름"을 보인다. 칩에 없는 품종이면 [다른 품종]에 그 이름을 적는다 */
-  function markPicked(ko: string) {
+  /** big: 맨 앞의 한 마리를 크게 보인다. 내 사진은 그 한 마리와만 나란히 둔다(줄마다 되풀이하지 않는다) */
+  const rows = (dogs: Dog[], big = false) => dogs.map((d, i) => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: big && i === 0 ? mine?.url ?? undefined : undefined, lost: !!region && !located(d), big: big && i === 0 })).join('')
+  /** 고른 품종의 칩에 형광 면과 "고름"을 보인다. 칩에 없는 품종이면 [다른 품종]에 보인다(이름은 결과의 제목에 있다) */
+  function markPicked() {
     let onChip = false
     for (const c of chips.querySelectorAll<HTMLElement>('[data-pick]')) {
       const on = c.dataset.pick === picked
@@ -160,7 +160,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const other = chips.querySelector<HTMLElement>('[data-other]'), name = $('other-on')
     if (other && name) {
       if (onChip) other.removeAttribute('aria-current'); else other.setAttribute('aria-current', 'true')
-      name.textContent = onChip ? '' : ` · ${ko} 고름`
+      name.textContent = onChip ? '' : '고름'
     }
   }
   const moreButton = (i: number, shown: number) => (lists[i].length > shown
@@ -189,8 +189,9 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const only = size ? ` · 지금 체중 ${SIZES[size][0]}만` : ''
 
     const near = region && `${esc(region)} 보호소들의 가운데에서 가까운 순`
-    // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 가장 닮은 개, 품종만 골랐으면 기록된 첫 개
-    const featured = mine ? (lists[1].length ? 1 : 0) : (lists[0].length ? 0 : 1)
+    // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 오늘 공고 전체에서 가장 닮은 개를 결과의 맨 위에(고른 품종, 거르기, 지역에 따라 바뀌지 않는다), 품종만 골랐으면 기록된 첫 개를 목록에서
+    const top = mine && rankDogs(mine.like, file.dogs)[0], best = top ? top.dog : undefined
+    const featured = mine ? (best ? -1 : 0) : (lists[0].length ? 0 : 1)
     // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
     const group = (i: number, title: string, note: string, empty: string) => `<section class="grp" id="grp-${i}" tabindex="-1"><h3 class="grp-h">${title}</h3>`
       + (lists[i].length ? `<p class="small soft">${note}${only}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다. 위에서 크기를 바꿔 보세요.` : empty, picked !== 'mix')) + `</section>`
@@ -208,12 +209,11 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       : group(1, `${mine ? (mine.url ? '내 사진을' : '지난번 사진을') : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
         `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 닮음 점수 ${heads.likeMin} 이상만`, `오늘 받은 공고 가운데 닮음 점수가 ${heads.likeMin} 이상인 개가 없습니다.`)
 
-    // 지난번 사진의 점수로 다시 볼 때는 사진이 없으므로 그 자리에 글 상자를 둔다
     const three = (mine?.like ?? []).slice(0, 3).filter(([key]) => heads.heads[key])
     const jump = (i: number, label: string) => (lists[i].length ? `<a class="btn" href="#grp-${i}" data-jump>${label} ${num(lists[i].length)}마리</a>` : '')
     const jumps = inOrder(!!mine, jump(0, '기록된 개'), jump(1, closest ? '가까운 개' : '닮은 개'))
-    result.innerHTML = (mine ? `<div class="guess"><div class="guess-top">${mine.url ? `<img class="ph" src="${esc(mine.url)}" alt="내 사진" width="128" height="128">` : `<span class="ph ph-none">지난번 사진</span>`}`
-      + `<div><h2 class="grp-h">폰이 보기에 가까운 품종</h2><ul>${three.map(([key, p]) => guessRow(key, p, three[0][1])).join('')}</ul></div></div>`
+    result.innerHTML = (mine ? `<div class="guess">${best ? `<h2 class="grp-h">${top!.score >= heads.likeMin ? '오늘 가장 닮은 개' : '그래도 가장 가까운 개'}</h2><p class="small soft">사진이 닮았다는 자동 판정이며 혈통이 아닙니다</p><ul class="dogs">${rows([best], true)}</ul>` : ''}`
+      + `<h2 class="grp-h">폰이 보기에 가까운 품종</h2><ul>${three.map(([key, p]) => guessRow(key, p, three[0][1])).join('')}</ul>`
       + `<p class="small soft mt-8">막대는 셋끼리 견준 점수이며 맞을 확률이 아닙니다. 아니면 바꿔 주세요.</p>`
       + `<div class="btn-row">${pickButton('mix', '믹스견이에요')}<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>` : '')
       + (jumps ? `<nav class="btn-row jumps mt-16" aria-label="보호소의 개로 바로 가기">${jumps}</nav>` : '')
@@ -227,7 +227,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
     result.hidden = false
     for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) el.hidden = true
-    markPicked(head.ko)
+    markPicked()
     say('')
     preview()
     if (move) {

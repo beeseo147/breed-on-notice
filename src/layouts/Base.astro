@@ -2,9 +2,9 @@
 // 모든 쪽의 틀: 검색·공유용 머리, 글꼴과 스타일, 사이트 머리, 자료의 출처.
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import '@fontsource/gowun-batang/400.css'
-import '@fontsource/gowun-batang/700.css'
-import '../styles/tokens.css'
-import '../styles/base.css'
+// 꾸밈 규칙은 쪽마다 첫 HTML의 <style>에 싣는다: 따로 받기를 기다리지 않고 첫 화면이 제 모양으로 나온다. 글꼴 목록만 따로 받는다
+import tokens from '../styles/tokens.css?raw'
+import rules from '../styles/base.css?raw'
 import data from '../data/site.json'
 import { NAME, type PageMeta } from '../lib/seo.ts'
 import { GENRANK, href, lateWeek, md, SHELTER_HOME, SHELTER_SOURCE, stamp, siteOf, today } from '../lib/render.ts'
@@ -42,12 +42,14 @@ const late = lateWeek(site.fact.week, today())
 <meta property="og:url" content={absolute(meta.path)}>
 <meta property="og:image" content={absolute(meta.og)}>
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f5f0">
+<style is:inline set:html={tokens + rules}></style>
 </head>
-<body data-base={base} data-photos={photos ? '1' : '0'} data-at={site.stats.fetchedAt}>
+<body class:list={[home && 'home']} data-base={base} data-photos={photos ? '1' : '0'} data-at={site.stats.fetchedAt}>
 <div class="page">
   <header class="top">
     {home
-      ? <span class="top-name"><span class="seal" aria-hidden="true">공고</span>{NAME}</span>
+      ? <span class="top-name"><span class="seal">{md(today(Date.parse(site.stats.fetchedAt)))}</span><span class="small">보호소 공고</span></span>
       : <a class="top-name" href={base}><span class="seal" aria-hidden="true">공고</span>{NAME}</a>}
     <a href={href(base, 'about/')}>자료와 재는 법</a>
   </header>

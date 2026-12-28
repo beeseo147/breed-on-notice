@@ -265,7 +265,7 @@ export const topBreeds = (site: SiteData): Breed[] =>
   chipBreeds(site).sort((a, b) => site.talk[b.key].recAnswers - site.talk[a.key].recAnswers || a.ko.localeCompare(b.ko, 'ko'))
 /** 첫 화면의 품종 칩: 이름과 AI가 꼽은 답의 수. 스크립트가 없으면 품종 쪽으로 가는 링크다. 고른 칩에는 형광 면과 "고름"을 보인다 */
 export const breedChips = (site: SiteData, base: string): string => topBreeds(site).map(b =>
-  `<a class="chip" href="${esc(href(base, `breed/${b.key}/`))}" data-pick="${esc(b.key)}"><span class="chip-box"><b>${esc(b.ko)}</b> <span class="small">${num(site.talk[b.key].recAnswers)}편</span><span class="chip-on small"> · 고름</span></span></a>`).join('')
+  `<a class="chip" href="${esc(href(base, `breed/${b.key}/`))}" data-pick="${esc(b.key)}"><span class="chip-box"><b>${esc(b.ko)}</b> <span class="small">${num(site.talk[b.key].recAnswers)}편</span><span class="chip-on small">고름</span></span></a>`).join('')
 /** 한글의 첫소리만(이탈리안 → ㅇㅌㄹㅇ). 한글이 아닌 글자는 그대로 */
 export const initials = (s: string) => [...s].map(c => { const i = c.charCodeAt(0) - 0xac00; return i >= 0 && i <= 11171 ? 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(i / 588)] : c }).join('')
 const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s/g, '')

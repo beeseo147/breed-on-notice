@@ -17,7 +17,7 @@ const s = site.stats
 const sample = site.sample
 const sampleBreed = sample && site.breeds.find(b => b.key === sample.dog.breed)
 const pair: [Dog, string][] = sample && sampleBreed
-  ? [[sample.dog, `${sampleBreed.ko}${josa(sampleBreed.ko, '으로', '로')} 기록된 개`], [sample.twin, '사진이 닮은 믹스견']] : []
+  ? [[sample.dog, '이 품종으로 기록된 개'], [sample.twin, '사진이 닮은 개']] : []
 // 품종 쪽의 표: 답에 많이 나온 순(같으면 가나다순)
 const pages = topBreeds(site)
 // 칩에 없는 품종의 수([다른 품종]의 목록. 품종마다 쪽이 있다)
@@ -32,16 +32,20 @@ const topQ = (key: string) => topQuestion(site.talk[key])
 <Base meta={pageMeta('home', site)} home>
   <div id="again" hidden></div>
 
-  <h1 class="title">{NAME}</h1>
+  <div class="poster">
+  <div>
+  <h1 class="title title-poster" aria-label={NAME}><span>그 품종은</span> <mark>공고 중</mark></h1>
   <p class="lead">{ONE_LINE}</p>
 
   <div class="pick">
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
-    <p class="small soft mt-8">길에서 본 개, 친구네 개, 마음에 둔 품종의 사진 한 장이면 됩니다(12MB까지). 사진은 폰 밖으로 나가지 않습니다.</p>
+    <p class="small soft mt-8">길에서 본 개도 됩니다. 사진은 폰 밖으로 나가지 않습니다.</p>
     <img class="ph preview" id="preview" alt="내 사진" width="128" height="128" hidden>
     <p class="status" id="status" role="status" hidden></p>
     <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
+  </div>
+  </div>
 
     {sample && sampleBreed && (
       <section class="today" id="sample" data-sample aria-labelledby="sample-h">
@@ -54,7 +58,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
                 {photos && d.photo
                   ? <a href={noticeUrl(d.id)} target="_blank" rel="noopener"><img class="ph" src={d.photo} alt={`보호소 사진: ${d.kind}, ${d.org}`} width="176" height="176"></a>
                   : <a class="ph ph-none" href={noticeUrl(d.id)} target="_blank" rel="noopener">공고 원문에서 사진 보기</a>}
-                <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener">{label}</a><br>{d.org}<br><span class="tag">{tag}</span></figcaption>
+                <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener"><b class="pair-name">{d.kind}</b>{label}</a><br>{d.org}<br><span class="tag">{tag}</span></figcaption>
                 <div class="btn-row mt-8" set:html={dogActs(d, file.shelters[d.shelter])} />
               </figure>
             )
@@ -69,15 +73,18 @@ const topQ = (key: string) => topQuestion(site.talk[key])
       </section>
     )}
 
-    <h2 class="grp-h mt-16" id="chips-h">사진이 없으면 품종으로</h2>
+  </div>
+
+  <section class="sec tight">
+    <h2 class="grp-h" id="chips-h">사진이 없으면 품종을 떼어 보세요</h2>
     <p class="small soft">수는 AI가 꼽은 답({n(answersOf(site))}편 중. <span class="nw">{span}, {weeks.length || 1}주 합계</span>)</p>
     <nav class="chips" id="chips" aria-labelledby="chips-h">
       <Fragment set:html={breedChips(site, base)} />
-      <button class="chip" type="button" data-other disabled><span class="chip-box">다른 품종 {rest}개<span class="chip-on small" id="other-on"></span></span></button>
+      <button class="chip" type="button" data-other disabled><span class="chip-box"><b>다른 품종</b> <span class="small">{rest}개</span><span class="chip-on small" id="other-on"></span></span></button>
     </nav>
     <p class="small mt-8">기억해 둔 개는 다음에 열 때 맨 위에 지금 상태로 나옵니다.</p>
     <noscript><p class="note">사진 읽기는 자바스크립트를 켜야 쓸 수 있습니다. 품종을 누르면 그 품종의 쪽으로 갑니다. 아래 오늘의 짝과 품종 표는 그대로 볼 수 있습니다.</p></noscript>
-  </div>
+  </section>
 
   <dialog class="sheet" id="breed-dialog" aria-labelledby="breed-dialog-h">
     <div class="sheet-top"><h2 class="sheet-h" id="breed-dialog-h">다른 품종 {rest}개</h2><button class="btn" type="button" data-close>닫기</button></div>
@@ -98,8 +105,8 @@ const topQ = (key: string) => topQuestion(site.talk[key])
     사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 아침 9시에 새로 받습니다.</p>
 
   {site.fact.text && (
-    <section class="sec" aria-labelledby="fact-h">
-      <h2 class="sec-h" id="fact-h">믹스견은 어디에 있나: 보호소와 AI의 답</h2>
+    <section class="sec band" aria-labelledby="fact-h">
+      <h2 class="sec-h" id="fact-h">믹스견은 어디에 있나</h2>
       <ul class="bars">
         {site.fact.bars.map(b => (
           <li>
@@ -113,7 +120,11 @@ const topQ = (key: string) => topQuestion(site.talk[key])
         <p class="fact-text" set:html={factHtml(site.fact)} />
         <p class="small soft">출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · {md(site.fact.week)} 측정 주까지 4주</p>
       </div>
-      <h3 class="grp-h mt-16">질문마다 AI가 꼽은 품종 보기</h3>
+    </section>
+  )}
+  {site.questions.length > 0 && (
+    <section class="sec">
+      <h2 class="sec-h">질문마다 AI가 꼽은 품종</h2>
       <ul class="rows">
         {site.questions.map(q => <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small"><a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>)}
       </ul>

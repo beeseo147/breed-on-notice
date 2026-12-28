@@ -360,7 +360,7 @@ test('품종 칩: 10편 이상 나온 품종을 답이 많은 순으로, 이름�
   }
   const chips = breedChips(site, '/base/')
   assert.deepEqual([...chips.matchAll(/data-pick="([^"]+)"/g)].map(m => m[1]), ['q3', 'q1', 'mix'])
-  assert.match(chips, /<a class="chip" href="\/base\/breed\/q1\/" data-pick="q1"><span class="chip-box"><b>푸들<\/b> <span class="small">93편<\/span><span class="chip-on small"> · 고름<\/span><\/span><\/a>/)
+  assert.match(chips, /<a class="chip" href="\/base\/breed\/q1\/" data-pick="q1"><span class="chip-box"><b>푸들<\/b> <span class="small">93편<\/span><span class="chip-on small">고름<\/span><\/span><\/a>/)
   assert.match(chips, /<b>시추<\/b> <span class="small">1,432편<\/span>/)
   // 칩의 조건(10편)과 품종 쪽의 조건(답 1편 이상이거나 오늘 기록된 개 1마리 이상)은 따로다
   const q5 = { key: 'q5', ko: '시바견', en: null, names: [] }

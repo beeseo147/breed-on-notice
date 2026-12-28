@@ -32,6 +32,10 @@ test('싣지 않기로 한 것이 없다: 키, 대표자 이름, 동물등록번
   }
 })
 
+test('꾸밈 규칙이 첫 HTML에 있다: 색 토큰과 휴대폰·넓은 화면의 규칙', { skip }, () => {
+  for (const f of ['index.html', 'about/index.html']) for (const rule of ['--paper: #f4f5f0', '.chips {', '@media (min-width: 900px)']) assert.ok(read(f).includes(rule), `${f}: ${rule}`)
+})
+
 test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 오늘의 짝의 글과 두 사진', { skip }, () => {
   const html = read('index.html')
   assert.match(attr(html, /<p class="fact-text"[^>]*>([\s\S]*?)<\/p>/), /답 \d+편 중 \d+편/)
