@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, mixLine, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -441,4 +441,10 @@ test('품종 찾기: 이름의 일부, 첫소리, 영어, 다른 이름으로 �
 test('지금 체중으로 거르기: 경계는 위 칸에 들고, 체중을 모르는 개는 고른 칸에 넣지 않는다', () => {
   assert.deepEqual([9.9, 10, 25, null].map(kg => ['s', 'm', 'l', ''].map(size => fitsSize({ kg }, size))), [
     [true, false, false, true], [false, true, false, true], [false, false, true, true], [false, false, false, true]])
+})
+
+test('닮은 개 가운데 믹스견의 수를 한 줄로 말하고, 없으면 말하지 않는다', () => {
+  assert.match(mixLine([{ breed: 'mix' }, { breed: 'q1' }, { breed: null }]), /이 가운데 1마리는 믹스견/)
+  assert.match(mixLine([{ breed: 'mix' }]), /모두 믹스견/)
+  assert.equal(mixLine([{ breed: 'q1' }]), '')
 })

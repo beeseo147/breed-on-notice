@@ -105,7 +105,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
     사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 아침 9시에 새로 받습니다.</p>
 
   {site.fact.text && (
-    <section class="sec band" aria-labelledby="fact-h">
+    <section class="sec band" id="fact" aria-labelledby="fact-h">
       <h2 class="sec-h" id="fact-h">믹스견은 어디에 있나</h2>
       <ul class="bars">
         {site.fact.bars.map(b => (

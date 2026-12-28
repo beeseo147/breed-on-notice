@@ -1,7 +1,7 @@
 // 화면의 스크립트. 모든 쪽: 기억해 두기와 아래 막대, 달력, 물을 말 복사, 공유, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
 import { rankDogs } from '../lib/likeness.ts'
 import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
-import { centers, dogRow, emptyGroup, esc, firstPick, fitsSize, groupDogs, inOrder, josa, keptLine, matchesBreed, moreLabel, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, SIZES, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
+import { centers, dogRow, emptyGroup, esc, firstPick, fitsSize, groupDogs, inOrder, josa, keptLine, matchesBreed, mixLine, moreLabel, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, SIZES, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
 import { recheckIcs } from './ics.ts'
 import { forgetPhoto, newSince, pickAfterPhoto, readSaved, STORE_KEY, toggleKept, type Kept, type Saved } from './state.ts'
 
@@ -194,7 +194,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const featured = mine ? (best ? -1 : 0) : (lists[0].length ? 0 : 1)
     // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
     const group = (i: number, title: string, note: string, empty: string) => `<section class="grp" id="grp-${i}" tabindex="-1"><h3 class="grp-h">${title}</h3>`
-      + (lists[i].length ? `<p class="small soft">${note}${only}</p><ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다. 위에서 크기를 바꿔 보세요.` : empty, picked !== 'mix')) + `</section>`
+      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다. 위에서 크기를 바꿔 보세요.` : empty, picked !== 'mix')) + `</section>`
     const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
     // 닮은 품종 셋: 첫째의 점수를 가득 찬 막대로 놓고 나머지를 견준다. 맞을 확률이 아니므로 수로 적지 않는다
     const guessRow = (key: string, p: number, first: number) => `<li><button class="guess-row" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}"><span class="guess-name">${esc(heads.heads[key].ko)}${key === picked ? ' · 고름' : ''}</span>`
@@ -227,6 +227,9 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
     result.hidden = false
     for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) el.hidden = true
+    // 믹스견의 사실은 고르기 전과 믹스견을 골랐을 때만. 다른 품종의 결과에서는 닮은 개 묶음의 한 줄(mixLine)이 대신한다
+    const fact = $('fact')
+    if (fact) fact.hidden = picked !== 'mix'
     markPicked()
     say('')
     preview()

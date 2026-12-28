@@ -355,6 +355,12 @@ export function firstPick(like: [string, number][], heads: HeadsFile['heads'], r
   return said.find(key => recorded.has(key)) ?? said[0] ?? three[0] ?? like[0][0]
 }
 
+/** 닮은 개 묶음에 붙는 한 줄: 그 가운데 믹스견의 수. 품종 이름으로만 찾았으면 놓쳤을 개다. 없으면 빈 글 */
+export function mixLine(dogs: Pick<Dog, 'breed'>[]): string {
+  const n = dogs.filter(d => d.breed === 'mix').length
+  return n ? `<p class="mt-8"><strong>${n === dogs.length ? '모두' : `이 가운데 ${num(n)}마리는`} 믹스견입니다.</strong> 품종 이름으로만 찾으면 나오지 않습니다.</p>` : ''
+}
+
 /** 기준 아래여도 "그래도 가까운 개"로 낼 수 있는 가장 낮은 닮음 */
 const CLOSE_MIN = 0.3
 
