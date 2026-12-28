@@ -22,6 +22,7 @@ export interface TalkLine {
 
 export interface BreedTalk {
   breed: string
+  page?: string                         // GenRank의 이 품종 쪽(답에 나온 이름이 있을 때)
   recAnswers: number                    // 이 품종을 권한 답의 수(4주 창)
   answers: number                       // 4주 창의 답 전체 수
   models: number                        // 권한 AI 곳 수(묶은 뒤)
@@ -36,6 +37,11 @@ export interface Fact {
   text: string; links: { label: string; url: string }[]; week: string
   bars: { label: string; n: number; of: number; unit: string }[]   // 문장의 수를 그린 막대: of 가운데 n
 }
+
+/** 품종을 물은 답이 보호소나 유기견을 말한 것 */
+export interface ShelterTalk { answers: number; said: number; byQuestion: { q: string; text: string; url: string; said: number; answers: number }[]; lines: TalkLine[] }
+/** 돌봄 질문: "다만"의 주제마다 GenRank의 반려동물 서비스·용품 질문 하나 */
+export type CareQuestion = { slug: string; text: string }
 
 export interface Dog {
   id: string                            // 유기번호
@@ -76,6 +82,8 @@ export interface SiteData {
   talk: Record<string, BreedTalk>          // Breed.key → 말
   questions: { q: string; text: string; url: string }[]
   fact: Fact
+  shelterTalk?: ShelterTalk
+  care?: Partial<Record<Topic, { text: string; url: string }>>
   sample: { dog: Dog; twin: Dog; score: number } | null   // 품종이 적힌 개와, 그 개를 가장 닮은 믹스견
   stats: { notice: number; protect: number; mix: number; fetchedAt: string; fixture: boolean; likeMin: number }
   aiNote: string                            // AI 갈래를 묶어 세는 법 한 문장(A가 만든다)

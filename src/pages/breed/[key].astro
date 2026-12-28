@@ -6,7 +6,7 @@ import Base from '../../layouts/Base.astro'
 import data from '../../data/site.json'
 import type { Breed, DogsFile, TalkLine } from '../../lib/types.ts'
 import { pageMeta } from '../../lib/seo.ts'
-import { absentLine, askText, countLine, dogRow, foundLine, href, saidMark, josa, mixNote, num, orderDogs, pageBreeds, quote, recordedOf, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, statusNote, today, siteOf } from '../../lib/render.ts'
+import { absentLine, askText, careLine, countLine, dogRow, foundLine, href, saidMark, josa, mixNote, num, orderDogs, pageBreeds, quote, recordedOf, saidCaveats, SHELTER_HOME, SHELTER_SOURCE, sidoOf, sourceLine, stamp, statusNote, today, siteOf } from '../../lib/render.ts'
 
 export function getStaticPaths() {
   const dogs = (JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile).dogs
@@ -53,7 +53,7 @@ const actual = [
   <h1 class="title">{ko}</h1>
   <p class="slip-count">{said ? countLine(talk) : absentLine(talk.answers)}</p>
   {note && <p class="small" set:html={note} />}
-  <p class="small soft" set:html={sourceLine(site.fact.week)} />
+  <p class="small soft" set:html={sourceLine(site.fact.week, { ko, page: talk.page })} />
 
   {said && <section class="sec" aria-labelledby="but-h">
     <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} 꼽으며 붙인 “다만” {buts.length}가지</h2>
@@ -63,6 +63,7 @@ const actual = [
       <div class="but mt-16">
         <p><span class="but-topic">{c.topic}</span> <Fragment set:html={saidMark(talk, c.said)} />{talk.newThisWeek.includes(c.topic) && <span class="small soft"> · 4주 안에서 이번 주에 처음 나옴</span>}</p>
         {newest(c.lines, 3).map(l => <p class="said-text mt-8" set:html={quote(l, site.questions)} />)}
+        <Fragment set:html={careLine(site.care, c.topic)} />
         {c.lines.length > 3 && <p class="small soft mt-8">{foundLine(c.said, phrasesOf(c) ?? c.lines.length, 3, phrasesOf(c) !== undefined)}</p>}
       </div>
     ))}

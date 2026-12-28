@@ -9,7 +9,7 @@
 
 | 받는 것(API) | 부르는 경로(모두 GET) | 언제 | 화면의 어느 줄이 되나 | 코드 |
 |---|---|---|---|---|
-| GenRank API v2 `https://www.genrank.com/api/v2`: 강아지 질문들에 AI가 한 답 | `/runs`(완료된 측정 주)<br>`/categories/animals-dogs/questions`(질문 목록)<br>`/questions/{slug}/results?week=YYYY-MM-DD`(그 주의 답)<br>모두 `language=ko` | 월·화. 완료된 주 가운데 없는 주만 받는다 | 첫 화면의 품종 칩, 품종의 머리(“답 N편 중 M편에서 꼽음”), AI의 말, “다만”, 품종 표, 사실과 막대, 질문 쪽 | [genrank.ts](src/lib/genrank.ts) → [talk.ts](src/lib/talk.ts), [fact.ts](src/lib/fact.ts) |
+| GenRank API v2 `https://www.genrank.com/api/v2`: 강아지 질문들에 AI가 한 답 | `/runs`(완료된 측정 주)<br>`/categories/animals-dogs/questions`(질문 목록)<br>`/categories/services-pets/questions`, `/categories/products-pets/questions`(돌봄 질문의 목록만)<br>`/questions/{slug}/results?week=YYYY-MM-DD`(그 주의 답)<br>모두 `language=ko` | 월·화. 완료된 주 가운데 없는 주만 받는다 | 첫 화면의 품종 칩, 품종의 머리(“답 N편 중 M편에서 꼽음”), AI의 말, “다만”, 품종 표, 사실과 막대, 질문 쪽 | [genrank.ts](src/lib/genrank.ts) → [talk.ts](src/lib/talk.ts), [fact.ts](src/lib/fact.ts) |
 | 공공데이터포털 `https://apis.data.go.kr/1543061`: 공고 중·보호 중인 개 전부 | `/abandonmentPublicService_v2/abandonmentPublic_v2?upkind=417000&state=notice`<br>같은 경로의 `state=protect` | 매일 | 개 한 줄(사진, 나이·체중, 관할, 남은 공고일), 닮은 개, 오늘의 짝, 사실 한 줄의 마릿수 | [shelter.ts](src/lib/shelter.ts) → [likeness.ts](src/lib/likeness.ts), [fact.ts](src/lib/fact.ts) |
 | 같은 곳: 동물보호센터 정보 | `/animalShelterSrvc_v2/shelterInfo_v2` | 매일 | [보호소 전화], [길찾기], 운영 시간, [내 지역] | [shelter.ts](src/lib/shelter.ts) |
 | 위키데이터 `https://query.wikidata.org`: 개 품종의 한국어·영어 이름 | `/sparql?format=json&query=…` | 월·화 | 두 자료의 품종 이름 잇기, 그림 모델에 주는 이름 | [fetch-names.ts](scripts/fetch-names.ts) → [names.ts](src/lib/names.ts) |
@@ -32,11 +32,22 @@ npm test            # 배포 폴더 검사는 빌드 뒤 npm run test:dist
 
 **자료에서 찾은 것과 질문마다의 쪽**
 
-| 믹스견은 어디에 있나 | 질문마다 한 쪽 |
-|---|---|
-| <img src="docs/shots/21-fact.png" width="250" alt="먹색 면에 형광 글씨로 크게 86%. 오늘 보호소의 개 가운데 믹스견의 비율이고, 그 아래에 많이 키우는 품종 순위를 물은 답의 96%, 나머지 질문 5개의 답의 9%가 막대로 있다"> | <img src="docs/shots/22-question.png" width="250" alt="질문 쪽. 질문이 제목이고, 그 답이 꼽은 품종마다 답의 수와 오늘 보호소에 기록된 개의 수가 표로 있다"> |
+| 품종을 물었는데 보호소를 말한 답 | 믹스견은 어디에 있나 | 질문마다 한 쪽 |
+|---|---|---|
+| <img src="docs/shots/25-shelter-talk.png" width="250" alt="품종을 물었는데 AI가 보호소를 말했습니다라는 제목, 답 144편 중 30편이라는 형광 표시, Claude와 ChatGPT의 문장 둘과 GenRank 질문 원본 링크, 질문마다의 수"> | <img src="docs/shots/21-fact.png" width="250" alt="먹색 면에 형광 글씨로 크게 86%. 오늘 보호소의 개 가운데 믹스견의 비율이고, 그 아래에 많이 키우는 품종 순위를 물은 답의 96%, 나머지 질문 5개의 답의 9%가 막대로 있다"> | <img src="docs/shots/22-question.png" width="250" alt="질문 쪽. 질문이 제목이고, 그 답이 꼽은 품종마다 답의 수와 오늘 보호소에 기록된 개의 수가 표로 있다"> |
 
-보호소의 개는 86%가 믹스견입니다. AI는 “국내에서 많이 키우는 강아지 품종 순위”를 물으면 답 24편 중 23편에서 믹스견을 꼽지만, 아파트·가족·훈련·털 빠짐·중대형견을 물은 나머지 다섯 질문에서는 120편 중 11편에서만 꼽습니다(2026-12-27 측정 주까지 4주). 세는 곳은 [fact.ts](src/lib/fact.ts)이고 자료가 바뀌면 문장과 막대가 함께 바뀝니다. 이 면은 고르기 전과 믹스견을 골랐을 때만 보이고, 다른 품종이나 사진의 결과에서는 닮은 개 가운데 믹스견이 몇 마리인지를 한 줄로 말합니다.
+GenRank의 강아지 질문 6개는 모두 품종을 묻고, 입양을 묻는 질문은 없습니다. 그런데도 답 144편 중 30편이 보호소나 유기견, 임시보호를 말합니다. 아파트에서 키울 품종을 물은 답에서는 24편 중 11편, 가족에게 좋은 품종은 24편 중 10편이고, 훈련과 털 빠짐을 물은 답에서는 0편입니다(2026-12-27 측정 주까지 4주. 세는 곳은 [talk.ts](src/lib/talk.ts)의 `shelterTalk`. 답이 인용한 글의 제목은 세지 않습니다).
+
+보호소의 개는 86%가 믹스견입니다. AI는 “국내에서 많이 키우는 강아지 품종 순위”를 물으면 답 24편 중 23편에서 믹스견을 꼽지만, 아파트·가족·훈련·털 빠짐·중대형견을 물은 나머지 다섯 질문에서는 120편 중 11편에서만 꼽습니다(2026-12-27 측정 주까지 4주). 세는 곳은 [fact.ts](src/lib/fact.ts)이고 자료가 바뀌면 문장과 막대가 함께 바뀝니다. 보호소를 말한 답과 이 면은 고르기 전과 믹스견을 골랐을 때만 보이고, 다른 품종이나 사진의 결과에서는 닮은 개 가운데 믹스견이 몇 마리인지를 한 줄로 말합니다.
+
+**GenRank로 가는 링크**
+
+| 화면의 자료 | 가는 곳 |
+|---|---|
+| 품종을 꼽은 답의 수(품종의 머리, 품종 쪽, 품종 표, 질문 쪽의 표) | GenRank의 그 품종 쪽 `/ko-kr/e/{품종}` |
+| AI의 문장, 질문마다의 수 | 그 답이 나온 질문 `/ko-kr/q/{질문}` |
+| 여러 질문을 합한 수 | 강아지 분야 `/ko-kr/c/animals-dogs` |
+| “다만”의 주제(미용, 분리불안, 훈련, 건강, 비용) | 그 말이 든 반려동물 서비스·용품 질문 |
 
 **고르기 전과 사진으로 찾은 뒤**
 
@@ -140,7 +151,7 @@ curl -s http://localhost:4321/breed/q38904/ | grep -o '답 [0-9]*편 중 [0-9]*�
 1. 지난 실행의 `.cache/`(보호소 자료, 사진 벡터, 모델)를 되살린다.
 2. 월·화에는 GenRank의 새 주와 위키데이터 이름을, 매일 보호소 공고를 받는다.
 3. 새로 올라온 개의 사진에만 그림 모델을 돌린다.
-4. 테스트 → 빌드 → [배포 폴더 검사](tests/dist.test.ts)(키, 대표자 이름, 휴대전화 번호, 오늘의 짝, 품종 쪽과 질문 쪽의 수와 글, 사이트맵) → 바뀐 GenRank·이름 자료만 커밋 → GitHub Pages.
+4. 테스트 → 빌드 → [배포 폴더 검사](tests/dist.test.ts)(키, 대표자 이름, 휴대전화 번호, 오늘의 짝, 품종 쪽과 질문 쪽의 수와 글, 사이트맵) → 바뀐 GenRank·이름·돌봄 질문 자료만 커밋 → GitHub Pages.
 
 받기에 실패하면 5분 뒤 한 번 더 받습니다. 그래도 실패하거나 0건이 온 날은 앞서 받은 자료를 지우지 않고 그것으로 배포합니다. 받은 시각은 늘 화면에 있고, 36시간이 넘으면 “자료가 낡았습니다”라고 알립니다([app.ts:35](src/client/app.ts#L35)). GenRank의 새 측정 주가 9일 넘게 오지 않은 날에도 맨 위에 알립니다.
 

@@ -86,6 +86,14 @@ test('품종 쪽: 답에 1편 이상 나왔거나 오늘 기록된 개가 있는
   assert.ok(!titles.includes('') && new Set(titles).size === titles.length, '쪽마다 제목이 달라야 한다')
 })
 
+test('품종의 수가 있는 곳에는 GenRank의 그 품종 쪽으로 가는 링크가 있다', { skip }, () => {
+  for (const [key, h] of Object.entries(heads())) {
+    if (!h.rec) continue
+    assert.match(h.html, /https:\/\/www\.genrank\.com\/ko-kr\/e\/[^"]+"/, key)
+    assert.match(read(`breed/${key}/index.html`), /https:\/\/www\.genrank\.com\/ko-kr\/e\/[^"]+"/, key)
+  }
+})
+
 test('질문 쪽: 질문마다 한 장, 원본 링크와 품종 표의 수가 품종 쪽과 같고 첫 화면에서 이어진다', { skip }, () => {
   const { dogs } = dogsFile(), home = read('index.html')
   const slugs = readdirSync(join(dist, 'question'))
@@ -95,7 +103,7 @@ test('질문 쪽: 질문마다 한 장, 원본 링크와 품종 표의 수가 �
     const html = read(`question/${q}/index.html`), text = attr(html, /<h1[^>]*>(.*?)<\/h1>/)
     assert.ok(text && titleOf(html).startsWith(text), q)
     assert.ok(html.includes(`https://www.genrank.com/ko-kr/q/${q}"`) && html.includes('측정 주') && home.includes(`question/${q}/"`), q)
-    const rows = [...html.matchAll(/breed\/([^/"]+)\/"[^>]*>[^<]*<\/a><\/th><td[^>]*>([\d,]+)편<\/td><td[^>]*>([\d,]+)마리/g)]
+    const rows = [...html.matchAll(/breed\/([^/"]+)\/"[^>]*>[^<]*<\/a><\/th><td[^>]*>(?:<a href="https:\/\/www\.genrank\.com\/ko-kr\/e\/[^"]+"[^>]*>)?([\d,]+)편(?:<\/a>)?<\/td><td[^>]*>([\d,]+)마리/g)]
     assert.ok(rows.length > 0, q)
     for (const [, raw, rec, count] of rows) {
       const key = decodeURIComponent(raw)

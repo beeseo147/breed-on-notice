@@ -5,7 +5,7 @@ import Base from '../../layouts/Base.astro'
 import data from '../../data/site.json'
 import type { DogsFile } from '../../lib/types.ts'
 import { pageMeta } from '../../lib/seo.ts'
-import { askedBreeds, href, md, num, pickLine, questionLine, quote, saidCaveats, siteOf, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../../lib/render.ts'
+import { askedBreeds, href, md, num, pickLine, questionLine, quote, saidCaveats, shelterLines, siteOf, SHELTER_HOME, SHELTER_SOURCE, stamp } from '../../lib/render.ts'
 
 export function getStaticPaths() {
   return siteOf(data).questions.map(question => ({ params: { q: question.q }, props: { question } }))
@@ -23,6 +23,9 @@ const buts = rows.flatMap(({ breed }) => {
     .filter(c => c.lines.length).sort((a, b) => b.lines.length - a.lines.length)
   return lines.length ? [{ breed, topic: lines[0].topic, line: pickLine(lines[0].lines)! }] : []
 }).slice(0, 5)
+// 품종을 물었는데 답이 보호소를 말한 것
+const shelter = site.shelterTalk?.byQuestion.find(x => x.q === question.q)
+const shelterSaid = shelter?.said ? shelterLines(site.shelterTalk!, 3, question.q) : []
 ---
 <Base meta={pageMeta('question', site, question.q)}>
   <h1 class="title">{question.text}</h1>
@@ -36,11 +39,11 @@ const buts = rows.flatMap(({ breed }) => {
       <thead><tr><th scope="col">품종</th><th scope="col">꼽은 답<br>({num(answers)}편 중)</th><th scope="col">오늘<br>기록된 개</th></tr></thead>
       <tbody>
         {rows.map(({ breed, rec }) => (
-          <tr><th scope="row"><a href={href(base, `breed/${breed.key}/`)}>{breed.ko}</a></th><td>{num(rec)}편</td><td>{num(recorded(breed.key))}마리</td></tr>
+          <tr><th scope="row"><a href={href(base, `breed/${breed.key}/`)}>{breed.ko}</a></th><td>{site.talk[breed.key].page ? <a href={site.talk[breed.key].page} target="_blank" rel="noopener" aria-label={`${num(rec)}편. GenRank의 ${breed.ko} 쪽`}>{num(rec)}편</a> : `${num(rec)}편`}</td><td>{num(recorded(breed.key))}마리</td></tr>
         ))}
       </tbody>
     </table>
-    <p class="small soft mt-8">답의 수이며 품종의 순위가 아닙니다. 사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
+    <p class="small soft mt-8">답의 수이며 품종의 순위가 아닙니다. 답의 수를 누르면 GenRank의 그 품종 쪽이 열립니다. 사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
   </section>
 
   {buts.length > 0 && (
@@ -52,6 +55,14 @@ const buts = rows.flatMap(({ breed }) => {
           <p class="said-text mt-8" set:html={quote(line, site.questions)} />
         </div>
       ))}
+    </section>
+  )}
+
+  {shelter && shelterSaid.length > 0 && (
+    <section class="sec" aria-labelledby="shelter-h">
+      <h2 class="sec-h" id="shelter-h">품종을 물었는데 보호소를 말한 답</h2>
+      <p class="mt-8"><mark class="hl small">답 {num(shelter.answers)}편 중 {num(shelter.said)}편</mark></p>
+      {shelterSaid.map(l => <p class="said" set:html={quote(l, site.questions)} />)}
     </section>
   )}
 

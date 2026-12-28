@@ -116,7 +116,7 @@ jobs:
       # 매일 바뀌는 보호소 자료는 커밋하지 않는다. npm test는 git에 든 파일만 보므로 새 파일의 키 검사는 여기서 한다.
       - name: 바뀐 GenRank·이름 자료 커밋
         run: |
-          git add data/genrank data/names.json
+          git add data/genrank data/names.json data/care.json
           if git diff --cached --quiet; then exit 0; fi
           node scripts/check-secrets.ts --staged
           week=$(basename "$(ls data/genrank/*.json | tail -n 1)" .json)

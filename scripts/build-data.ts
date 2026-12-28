@@ -6,8 +6,8 @@ import { LIKE_MIN, likeFromVector, likeness } from '../src/lib/likeness.ts'
 import { breedOf, breedWord, buildBreeds, type WikiBreed } from '../src/lib/names.ts'
 import { BUT_MIN } from '../src/lib/render.ts'
 import { scrubDog, scrubShelter, toDog, toShelter, type Raw } from '../src/lib/shelter.ts'
-import { AI_NOTE, buildTalk, loadAnswers } from '../src/lib/talk.ts'
-import type { Breed, BreedTalk, Dog, DogsFile, ModelFile, SiteData } from '../src/lib/types.ts'
+import { AI_NOTE, buildTalk, careFor, loadAnswers, shelterTalk } from '../src/lib/talk.ts'
+import type { Breed, BreedTalk, CareQuestion, Dog, DogsFile, ModelFile, SiteData } from '../src/lib/types.ts'
 
 export const readJson = <T>(path: string): T | null =>
   existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : null
@@ -158,6 +158,7 @@ if (import.meta.main) {
   const count = (test: (d: Dog) => boolean) => file.dogs.filter(test).length
   const site: SiteData = {
     breeds, talk: talkOf, questions: [...questions.values()], fact: pickFact(answers, breeds, file.dogs.map(d => d.breed)),
+    shelterTalk: shelterTalk(answers), care: careFor(readJson<CareQuestion[]>('data/care.json') ?? []),
     sample,
     stats: {
       notice: count(d => d.state === 'notice'), protect: count(d => d.state === 'protect'), mix: count(d => d.breed === 'mix'),

@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { createClient, refresh, weeksToFetch } from '../src/lib/genrank.ts'
 import { KEY_PATTERN } from '../src/lib/secrets.ts'
+import { field, record, rows } from '../src/lib/trim.ts'
 
 function cacheClient(root: string) {
   const files = readdirSync(root).filter(f => /^dog[\w-]*\.\d{4}-\d{2}-\d{2}\.json$/.test(f))
@@ -40,6 +41,19 @@ for (const week of weeks) {
   if (KEY_PATTERN.test(json)) throw new Error('저장할 수 없는 주간 자료입니다.')
   writeFileSync(path + '.tmp', json + '\n')
   renameSync(path + '.tmp', path)
+}
+// 돌봄 질문의 목록만 받는다(답은 받지 않는다). 받지 못하면 앞서 받은 목록을 그대로 쓴다
+if (!local) {
+  try {
+    const care = []
+    for (const category of ['services-pets', 'products-pets']) {
+      const list = record(await client.get(`/categories/${category}/questions`))
+      care.push(...rows(list.questions).filter(q => q.status === 'active' && q.region_id == null)
+        .map(q => ({ slug: field(q, 'slug'), text: field(q, 'text') })))
+    }
+    writeFileSync('data/care.json.tmp', JSON.stringify(care, null, 1) + '\n')
+    renameSync('data/care.json.tmp', 'data/care.json')
+  } catch { console.error('돌봄 질문의 목록을 받지 못했습니다. 앞서 받은 것을 씁니다.') }
 }
 if (!status.ok) {
   console.error(status.reason)

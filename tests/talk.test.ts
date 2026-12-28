@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { breedOf, buildBreeds } from '../src/lib/names.ts'
-import { AI_NOTE, buildTalk, loadAnswers, type Answer } from '../src/lib/talk.ts'
+import { careFor, shelterTalk, AI_NOTE, buildTalk, loadAnswers, type Answer } from '../src/lib/talk.ts'
 
 const fixture = loadAnswers('tests/fixtures/genrank')
 const firstMonth = loadAnswers().filter(a => a.week >= '2026-11-29' && a.week <= '2026-12-20')
@@ -316,4 +316,29 @@ test('앞 구절의 성향을 뒤 구절의 주의점으로 세지 않는다', (
   const text = '푸들 | 고집이 있거나 체력이 약한 편이라 짧은 산책이 중요해요 | 활동량이 많고 이중모 관리에 신경 써야 합니다'
   const { caveats } = buildTalk([{ ...answer, text }], breeds).get(poodle)!
   assert.deepEqual(caveats.map(c => [c.topic, c.lines.length]), [['운동량', 1]])
+})
+
+test('보호소를 말한 답을 질문마다 세고, 인용한 글의 제목 줄은 세지 않는다', () => {
+  const a = (q: string, model: string, text: string) => ({ q, qText: q, qUrl: 'u/' + q, week: '2026-12-27', model, text, entities: [] })
+  const t = shelterTalk([
+    a('가족', 'Claude', '- **성견**을 보호소에서 만나 보세요. 산책도 해 보세요.'),
+    a('가족', 'Gemini', '푸들이 좋아요.\n[1] 유기견 입양 후기'),
+    a('훈련', 'ChatGPT', '보더 콜리입니다.'),
+  ])
+  assert.equal(t.said, 1)
+  assert.equal(t.answers, 3)
+  assert.deepEqual(t.byQuestion.map(q => [q.q, q.said, q.answers]), [['가족', 1, 2], ['훈련', 0, 1]])
+  assert.deepEqual(t.lines.map(l => l.text), ['성견을 보호소에서 만나 보세요.'])
+})
+
+test('주제에 맞는 돌봄 질문을 고르고 고양이와 장례 질문은 고르지 않는다', () => {
+  const care = careFor([{ slug: 'cat', text: '고양이 미용 잘하는 곳 추천해 줘' }, { slug: 'dog', text: '강아지 미용 잘하는 곳 추천해 줘' }])
+  assert.equal(care['미용']?.url, 'https://www.genrank.com/ko-kr/q/dog')
+  assert.equal(care['짖음'], undefined)
+})
+
+test('품종마다 답에 가장 많이 나온 GenRank 이름의 쪽을 잇는다', () => {
+  const breeds = [{ key: 'q1', ko: '푸들', en: 'Poodle', names: ['푸들', '토이 푸들'] }]
+  const a = (name: string, slug: string) => ({ q: 'q', qText: 'q', qUrl: 'u', week: '2026-12-27', model: 'Claude', text: '', entities: [name], slugs: [slug] })
+  assert.equal(buildTalk([a('토이 푸들', '토이-푸들'), a('푸들', '푸들'), a('푸들', '푸들')], breeds).get('q1')?.page, 'https://www.genrank.com/ko-kr/e/' + encodeURIComponent('푸들'))
 })

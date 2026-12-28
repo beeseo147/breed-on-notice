@@ -1,0 +1,438 @@
+[
+ {
+  "slug": "pet-care-service-providers-ko",
+  "text": "가장 좋은 반려동물 케어 서비스 업체는?"
+ },
+ {
+  "slug": "pets-vets-best-24h-emergency",
+  "text": "야간 응급 진료 잘하는 24시 동물병원 추천해 줘"
+ },
+ {
+  "slug": "pets-vets-transactional-health-checkup",
+  "text": "반려동물 건강검진 비용 합리적인 동물병원 추천해 줘"
+ },
+ {
+  "slug": "pet-grooming-franchises-value",
+  "text": "가성비 좋은 반려동물 미용 프랜차이즈는?"
+ },
+ {
+  "slug": "pet-grooming-franchises-best",
+  "text": "가장 좋은 반려동물 미용 프랜차이즈는?"
+ },
+ {
+  "slug": "pet-boarding-services-offer-value-money-ko",
+  "text": "가성비 좋은 반려동물 호텔 서비스는?"
+ },
+ {
+  "slug": "pets-grooming-best-visiting-grooming",
+  "text": "강아지 출장 미용 잘하는 서비스 추천해 줘"
+ },
+ {
+  "slug": "pet-boarding-pet-sitting-services-trusted-ko",
+  "text": "가장 믿을 수 있는 반려동물 호텔이나 펫시팅 서비스는?"
+ },
+ {
+  "slug": "veterinary-clinics-trusted-ko",
+  "text": "가장 신뢰받는 동물병원은 어디인가요?"
+ },
+ {
+  "slug": "pets-grooming-best-scissors-cut",
+  "text": "강아지 가위컷 잘하는 애견 미용실 추천해 줘"
+ },
+ {
+  "slug": "pets-boarding-best-cctv-monitoring",
+  "text": "실시간 CCTV로 볼 수 있는 반려동물 호텔 추천해 줘"
+ },
+ {
+  "slug": "pets-vets-best-cat-clinic",
+  "text": "고양이 전문 동물병원 추천해 줘"
+ },
+ {
+  "slug": "pets-vets-best-surgeries-2",
+  "text": "강아지 슬개골 수술 잘하는 동물병원 추천해 줘"
+ },
+ {
+  "slug": "pets-boarding-best-home-visiting",
+  "text": "방문 펫시팅 서비스 잘하는 곳 추천해 줘"
+ },
+ {
+  "slug": "pet-sitting-services-long-trips-away-home-ko",
+  "text": "장기 여행 때 맡기기 좋은 펫시팅 서비스는?"
+ },
+ {
+  "slug": "pets-grooming-best-cat-grooming",
+  "text": "고양이 미용 잘하는 곳 추천해 줘"
+ },
+ {
+  "slug": "pets-boarding-best-cat-boarding",
+  "text": "고양이 전용 캣호텔 시설 좋은 곳 추천해 줘"
+ },
+ {
+  "slug": "pet-grooming-services-large-dogs-ko",
+  "text": "대형견 미용에 가장 좋은 업체는?"
+ },
+ {
+  "slug": "animal-hospitals-emergency-specialty-care-ko",
+  "text": "응급이나 전문 진료에 가장 좋은 동물병원은?"
+ },
+ {
+  "slug": "pets-vets-best-exotic-pets",
+  "text": "햄스터나 토끼 같은 특수동물 진료 잘하는 동물병원 추천해 줘"
+ },
+ {
+  "slug": "pets-boarding-best-dog-boarding-2",
+  "text": "대형견도 맡길 수 있는 애견호텔 추천해 줘"
+ },
+ {
+  "slug": "pets-boarding-best-daycare-2",
+  "text": "강아지 유치원 프랜차이즈 어디가 유명해?"
+ },
+ {
+  "slug": "pets-grooming-best-general-2",
+  "text": "강아지 목욕이랑 스파 잘하는 애견샵 추천해 줘"
+ },
+ {
+  "slug": "pets-vets-best-dental",
+  "text": "강아지 스케일링이나 치과 진료 잘하는 동물병원 추천해 줘"
+ },
+ {
+  "slug": "pets-best-general-7",
+  "text": "반려동물 보험 어디가 좋아?"
+ },
+ {
+  "slug": "pets-best-general-3",
+  "text": "반려동물 장례식장 믿을 만한 곳 추천해 줘"
+ },
+ {
+  "slug": "pets-best-general-4",
+  "text": "강아지 훈련이나 행동교정 잘하는 곳 추천해 줘"
+ },
+ {
+  "slug": "pets-funeral-best-general",
+  "text": "24시간 운영하는 반려동물 장례식장 추천해 줘"
+ },
+ {
+  "slug": "pets-funeral-best-general-2",
+  "text": "고양이 장례 잘 치러주는 곳 어디야?"
+ },
+ {
+  "slug": "pets-funeral-best-general-3",
+  "text": "반려동물 납골당이나 수목장 시설 좋은 곳 추천해 줘"
+ },
+ {
+  "slug": "pets-funeral-transactional-general",
+  "text": "비용 합리적인 반려동물 장례업체 추천해 줘"
+ },
+ {
+  "slug": "pets-training-best-general",
+  "text": "분리불안 교정 잘하는 애견훈련소 추천해 줘"
+ },
+ {
+  "slug": "pets-training-best-general-2",
+  "text": "강아지 방문 훈련 잘하는 업체 추천해 줘"
+ },
+ {
+  "slug": "pets-training-best-general-3",
+  "text": "입질 심한 강아지 교정 잘하는 훈련소 어디야?"
+ },
+ {
+  "slug": "pets-training-best-general-4",
+  "text": "퍼피 사회화 교육 잘하는 곳 추천해 줘"
+ },
+ {
+  "slug": "proposal-ko-00598e25",
+  "text": "대형견 장례 가능한 반려동물 장례식장 추천해 줘"
+ },
+ {
+  "slug": "proposal-ko-3b14caa6",
+  "text": "픽업 서비스 되는 반려동물 장례식장 추천해 줘"
+ },
+ {
+  "slug": "pets-beds-transactional-pee-pad",
+  "text": "가성비 좋은 강아지 배변패드 추천해 줘"
+ },
+ {
+  "slug": "pets-best-general-5",
+  "text": "강아지 용품 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-general",
+  "text": "초보자용 어항 세트 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-tech-best-automatic-feeder-2",
+  "text": "고양이 자동 급식기 추천해 줘"
+ },
+ {
+  "slug": "cat-food-brands-trusted-ko",
+  "text": "가장 믿을 만한 고양이 사료 브랜드는?"
+ },
+ {
+  "slug": "cat-litters-odor-control-ko",
+  "text": "냄새 잡는 데 가장 좋은 고양이 모래는?"
+ },
+ {
+  "slug": "affordable-cat-food-brands-ko",
+  "text": "가성비 좋은 고양이 사료는?"
+ },
+ {
+  "slug": "pets-grooming-best-brush",
+  "text": "강아지 죽은 털 제거 브러쉬 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-fish-tank-filters-2",
+  "text": "걸이식 여과기 괜찮은 거 추천해 줘"
+ },
+ {
+  "slug": "pets-health-best-eye-care",
+  "text": "강아지 눈물자국 잡는 눈 영양제 추천해 줘"
+ },
+ {
+  "slug": "pets-dog-food-best-hypoallergenic-food",
+  "text": "눈물 자국 덜 생기는 강아지 사료 추천해 줘"
+ },
+ {
+  "slug": "durable-toys-dogs-chew-lot-ko",
+  "text": "잘 물어뜯는 강아지에게 좋은 튼튼한 장난감은?"
+ },
+ {
+  "slug": "pets-health-best-probiotics-2",
+  "text": "강아지 장 건강에 좋은 유산균 추천해 줘"
+ },
+ {
+  "slug": "budget-friendly-dog-food-brands-ko",
+  "text": "가성비 좋은 강아지 사료는?"
+ },
+ {
+  "slug": "pets-tech-best-automatic-litter-box",
+  "text": "고양이 자동 화장실 추천해 줘"
+ },
+ {
+  "slug": "pets-toys-best-catnip-cat-toys",
+  "text": "고양이가 좋아하는 낚싯대 장난감 추천해 줘"
+ },
+ {
+  "slug": "pets-health-best-joint",
+  "text": "슬개골 탈구 강아지한테 좋은 관절 영양제 추천해 줘"
+ },
+ {
+  "slug": "pets-toys-best-rope-dental",
+  "text": "이갈이 강아지한테 좋은 밧줄 장난감 추천해 줘"
+ },
+ {
+  "slug": "pets-grooming-transactional-brush",
+  "text": "가성비 좋은 고양이 빗 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-aquarium-lighting",
+  "text": "수초 어항용 조명 추천해 줘"
+ },
+ {
+  "slug": "pets-toys-best-squeaky-plush",
+  "text": "강아지 삑삑이 인형 튼튼한 거 추천해 줘"
+ },
+ {
+  "slug": "pets-beds-best-cat-litter-2",
+  "text": "먼지 적고 응고 잘 되는 벤토나이트 모래 추천해 줘"
+ },
+ {
+  "slug": "pets-beds-best-cat-litter",
+  "text": "먼지 적은 두부모래 추천해 줘"
+ },
+ {
+  "slug": "pets-cat-food-best-kitten-food",
+  "text": "새끼 고양이 사료 추천해 줘"
+ },
+ {
+  "slug": "pets-dog-food-best-puppy-food",
+  "text": "새끼 강아지 사료 추천해 줘"
+ },
+ {
+  "slug": "dog-food-brands-trusted-ko",
+  "text": "가장 믿을 만한 강아지 사료 브랜드는?"
+ },
+ {
+  "slug": "pets-dog-food-best-hypoallergenic-food-2",
+  "text": "가수분해 강아지 사료 추천해 줘"
+ },
+ {
+  "slug": "pet-gadgets-monitoring-pets-home-alone-ko",
+  "text": "집에 혼자 있는 반려동물을 지켜보기 좋은 기기는?"
+ },
+ {
+  "slug": "pets-health-best-probiotics",
+  "text": "고양이 유산균 추천해 줘"
+ },
+ {
+  "slug": "pets-cat-food-best-wet-food",
+  "text": "기호성 제일 좋은 고양이 습식 사료 추천해 줘"
+ },
+ {
+  "slug": "pets-grooming-best-nail-clipper",
+  "text": "고양이 발톱깎이 쓰기 편한 거 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-fish-tank-filters",
+  "text": "소음 적고 정화 성능 좋은 어항 여과기 추천해 줘"
+ },
+ {
+  "slug": "pets-grooming-best-shampoo",
+  "text": "민감성 피부 강아지 샴푸 추천해 줘"
+ },
+ {
+  "slug": "pets-grooming-transactional-clipper",
+  "text": "가성비 좋은 애견 이발기 추천해 줘"
+ },
+ {
+  "slug": "pets-tech-best-automatic-feeder",
+  "text": "강아지 자동 급식기 중에 평 제일 좋은 거 추천해 줘"
+ },
+ {
+  "slug": "pets-toys-best-nosework",
+  "text": "분리불안 있는 강아지한테 좋은 노즈워크 장난감 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-transactional-fish-tank-filters",
+  "text": "2자 어항에 쓸 가성비 외부 여과기 추천해 줘"
+ },
+ {
+  "slug": "pets-cat-food-best-cat-treats",
+  "text": "고양이 간식 기호성 좋은 거 추천해 줘"
+ },
+ {
+  "slug": "pets-health-best-skin-coat",
+  "text": "강아지 피부랑 털에 좋은 영양제 추천해 줘"
+ },
+ {
+  "slug": "pet-grooming-tool-brands-long-haired-pets-ko",
+  "text": "장모종 반려동물에게 가장 좋은 미용 도구 브랜드는?"
+ },
+ {
+  "slug": "pet-tech-devices-offer-value-money-ko",
+  "text": "가성비 좋은 펫테크 기기는?"
+ },
+ {
+  "slug": "pets-cat-food-best-urinary-care",
+  "text": "요로 건강 챙기는 고양이 사료 추천해 줘"
+ },
+ {
+  "slug": "pets-health-best-general",
+  "text": "강아지 종합 영양제 추천해 줘"
+ },
+ {
+  "slug": "dog-foods-senior-dogs-ko",
+  "text": "노령견에게 가장 좋은 사료는?"
+ },
+ {
+  "slug": "pets-beds-best-pet-house",
+  "text": "관절 안 좋은 강아지한테 좋은 방석 추천해 줘"
+ },
+ {
+  "slug": "pet-toy-brands-ko",
+  "text": "가장 좋은 반려동물 장난감 브랜드는?"
+ },
+ {
+  "slug": "pet-tech-gadgets-ko",
+  "text": "가장 좋은 펫테크 기기는?"
+ },
+ {
+  "slug": "pet-grooming-brands-trusted-ko",
+  "text": "가장 믿을 만한 반려동물 미용용품 브랜드는?"
+ },
+ {
+  "slug": "pets-tech-best-smart-water-fountain",
+  "text": "고양이 정수기 추천해 줘"
+ },
+ {
+  "slug": "pets-toys-best-interactive-electric",
+  "text": "강아지 혼자 놀기 좋은 자동 장난감 추천해 줘"
+ },
+ {
+  "slug": "pets-beds-best-dog-carrier",
+  "text": "강아지 이동장 가방 괜찮은 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-tech-best-pet-camera",
+  "text": "간식 주는 기능 있는 펫캠 추천해 줘"
+ },
+ {
+  "slug": "pets-beds-best-pee-pad",
+  "text": "흡수력 뛰어나고 발도장 안 찍히는 강아지 배변패드 추천해 줘"
+ },
+ {
+  "slug": "pets-cat-food-transactional-cat-treats",
+  "text": "가성비 좋은 고양이 짜먹는 간식 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-hamster-cages",
+  "text": "햄스터 케이지 좋은 거 추천해 줘"
+ },
+ {
+  "slug": "pets-dog-food-best-wet-food",
+  "text": "강아지 습식 사료 좋은 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-health-best-kidney",
+  "text": "고양이 신장 영양제 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-small-pet-food-3",
+  "text": "토끼 건초 어느 브랜드가 좋아?"
+ },
+ {
+  "slug": "pets-toys-transactional-interactive-electric",
+  "text": "가성비 좋은 고양이 자동 장난감 뭐 있어?"
+ },
+ {
+  "slug": "pet-supplement-brands-trusted-ko",
+  "text": "가장 믿을 만한 반려동물 영양제 브랜드는?"
+ },
+ {
+  "slug": "pets-cat-food-best-hairball-control",
+  "text": "헤어볼 케어 고양이 사료 추천해 줘"
+ },
+ {
+  "slug": "pets-beds-best-pet-house-2",
+  "text": "튼튼하고 안 흔들리는 캣타워 추천해 줘"
+ },
+ {
+  "slug": "pets-best-general-6",
+  "text": "고양이 용품 잘 만드는 브랜드 어디야?"
+ },
+ {
+  "slug": "pets-grooming-best-dryer",
+  "text": "강아지 목욕 후 쓰기 좋은 드라이룸 추천해 줘"
+ },
+ {
+  "slug": "pets-dog-food-best-healthy-treats-2",
+  "text": "믿고 먹일 수 있는 강아지 간식 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-small-pets-best-bird-cages-2",
+  "text": "앵무새 새장 잘 만드는 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-walking-best-general",
+  "text": "목 안 조이는 강아지 하네스 추천해 줘"
+ },
+ {
+  "slug": "pets-walking-best-general-2",
+  "text": "튼튼한 강아지 자동줄 추천해 줘"
+ },
+ {
+  "slug": "pets-walking-best-general-3",
+  "text": "강아지 옷 예쁜 브랜드 추천해 줘"
+ },
+ {
+  "slug": "pets-walking-best-general-4",
+  "text": "강아지 산책할 때 신기기 좋은 신발 추천해 줘"
+ },
+ {
+  "slug": "pets-walking-best-general-5",
+  "text": "노견이랑 산책하기 좋은 개모차 추천해 줘"
+ },
+ {
+  "slug": "dog-raincoats-for-walks",
+  "text": "산책할 때 입히기 좋은 강아지 우비 추천해 줘"
+ }
+]

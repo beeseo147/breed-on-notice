@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { Dog, DogsFile } from '../lib/types.ts'
 import { answersOf, NAME, ONE_LINE, pageMeta } from '../lib/seo.ts'
-import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, topQuestion, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, recordedOf, SHELTER_HOME, stamp, statusTag, today, siteOf, topBreeds } from '../lib/render.ts'
+import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, quote, recordedOf, shelterLines, SHELTER_HOME, stamp, statusTag, today, siteOf, topBreeds } from '../lib/render.ts'
 
 const site = siteOf(data)
 const file = JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile
@@ -26,8 +26,10 @@ const rest = site.breeds.length - pages.length
 const weeks = [...new Set(Object.values(site.talk).flatMap(t => [...t.praise, ...t.caveats.flatMap(c => c.lines)]).map(l => l.week))].sort()
 const span = weeks.length > 1 ? `${md(weeks[0])}~${md(weeks.at(-1)!)}` : md(site.fact.week)
 const recorded = (key: string) => file.dogs.filter(d => d.breed === key).length
-const headOpts = { questions: site.questions, week: site.fact.week }
-const topQ = (key: string) => topQuestion(site.talk[key])
+const headOpts = { questions: site.questions, week: site.fact.week, care: site.care }
+// 품종을 물었는데 AI가 보호소를 말한 답
+const st = site.shelterTalk
+const stLines = st ? shelterLines(st, 2) : []
 ---
 <Base meta={pageMeta('home', site)} home>
   <div id="again" hidden></div>
@@ -77,7 +79,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
 
   <section class="sec tight">
     <h2 class="grp-h" id="chips-h">사진이 없으면 품종을 떼어 보세요</h2>
-    <p class="small soft">수는 AI가 꼽은 답({n(answersOf(site))}편 중. <span class="nw">{span}, {weeks.length || 1}주 합계</span>)</p>
+    <p class="small soft">수는 AI가 꼽은 답({n(answersOf(site))}편 중. <span class="nw">{span}, {weeks.length || 1}주 합계</span>) · <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com 강아지</a></p>
     <nav class="chips" id="chips" aria-labelledby="chips-h">
       <Fragment set:html={breedChips(site, base)} />
       <button class="chip" type="button" data-other disabled><span class="chip-box"><b>다른 품종</b> <span class="small">{rest}개</span><span class="chip-on small" id="other-on"></span></span></button>
@@ -104,8 +106,19 @@ const topQ = (key: string) => topQuestion(site.talk[key])
   <p class="small soft wrap-link mt-16">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
     사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 아침 9시에 새로 받습니다.</p>
 
+  <div id="fact">
+  {st && st.said > 0 && (
+    <section class="sec" aria-labelledby="shelter-h">
+      <h2 class="sec-h" id="shelter-h">품종을 물었는데, AI가 보호소를 말했습니다</h2>
+      <p class="mt-8"><mark class="hl">답 {n(st.answers)}편 중 {n(st.said)}편</mark> <span class="small soft">보호소나 유기견, 임시보호를 말한 답 · {span}</span></p>
+      {stLines.map(l => <p class="said" set:html={quote(l, site.questions)} />)}
+      <ul class="rows mt-16">
+        {st.byQuestion.filter(q => q.said > 0).map(q => <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small soft">답 {n(q.answers)}편 중 {n(q.said)}편 · <a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>)}
+      </ul>
+    </section>
+  )}
   {site.fact.text && (
-    <section class="sec band" id="fact" aria-labelledby="fact-h">
+    <section class="sec band" aria-labelledby="fact-h">
       <h2 class="sec-h" id="fact-h">믹스견은 어디에 있나</h2>
       <ul class="bars">
         {site.fact.bars.map(b => (
@@ -122,6 +135,7 @@ const topQ = (key: string) => topQuestion(site.talk[key])
       </div>
     </section>
   )}
+  </div>
   {site.questions.length > 0 && (
     <section class="sec">
       <h2 class="sec-h">질문마다 AI가 꼽은 품종</h2>
@@ -142,15 +156,15 @@ const topQ = (key: string) => topQuestion(site.talk[key])
           {pages.map(b => (
             <tr>
               <th scope="row"><a href={href(base, `breed/${b.key}/`)}>{b.ko}</a></th>
-              <td>{topQ(b.key)
-                ? <a href={topQ(b.key)!.url} target="_blank" rel="noopener" aria-label={`${n(site.talk[b.key].recAnswers)}편. 가장 많이 나온 질문 ‘${topQ(b.key)!.text}’의 GenRank 원본`}>{n(site.talk[b.key].recAnswers)}편</a>
+              <td>{site.talk[b.key].page
+                ? <a href={site.talk[b.key].page} target="_blank" rel="noopener" aria-label={`${n(site.talk[b.key].recAnswers)}편. GenRank의 ${b.ko} 쪽`}>{n(site.talk[b.key].recAnswers)}편</a>
                 : `${n(site.talk[b.key].recAnswers)}편`}</td>
               <td>{n(recorded(b.key))}마리</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p class="small soft mt-8">품종 이름을 누르면 AI가 붙인 주의점 주제 전부와 그 품종으로 기록된 개를 볼 수 있습니다. 답의 수를 누르면 그 품종이 가장 많이 나온 질문의 GenRank 원본이 열립니다.</p>
+      <p class="small soft mt-8">품종 이름을 누르면 AI가 붙인 주의점 주제 전부와 그 품종으로 기록된 개를 볼 수 있습니다. 답의 수를 누르면 GenRank의 그 품종 쪽이 열립니다.</p>
     </section>
   )}
 </Base>

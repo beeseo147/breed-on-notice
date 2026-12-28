@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { breedOf, breedWord } from './names.ts'
 import { trimResult } from './trim.ts'
-import type { Breed, BreedTalk, TalkLine, Topic, WeekQuestion } from './types.ts'
+import type { Breed, BreedTalk, CareQuestion, ShelterTalk, TalkLine, Topic, WeekQuestion } from './types.ts'
 
 export interface Answer {
   q: string
@@ -12,6 +12,8 @@ export interface Answer {
   model: string
   text: string
   entities: string[]
+  /** entities와 같은 순서의 GenRank 주소 이름 */
+  slugs?: string[]
 }
 
 export const AI_NOTE = '네이버 AI 브리핑과 AI 탭은 네이버로, 구글 AI 개요와 AI 모드는 구글 검색으로 묶고, ChatGPT·Claude·Gemini·Microsoft Copilot은 각각 한 곳으로 세며 답은 한 편씩 모두 셉니다.'
@@ -36,7 +38,7 @@ export function loadAnswers(dir = 'data/genrank'): Answer[] {
     for (const { slug: q, text: qText, answers: rows } of questions) {
       const qUrl = 'https://www.genrank.com/ko-kr/q/' + encodeURIComponent(q)
       for (const row of rows) {
-        answers.push({ q, qText, qUrl, week, model: service(row.model), text: row.text, entities: row.entities.map(e => e.name) })
+        answers.push({ q, qText, qUrl, week, model: service(row.model), text: row.text, entities: row.entities.map(e => e.name), slugs: row.entities.map(e => e.slug) })
       }
     }
   }
@@ -104,6 +106,35 @@ function mentionFinder(breeds: Breed[], entityKeys: Map<string, string>, answers
   }
 }
 
+const SHELTER = /보호소|유기견|유기동물|임시 ?보호|보호견|구조 ?단체/
+/** 품종을 물은 답 가운데 보호소나 유기견을 말한 답을 질문마다 세고, 그 문장을 새 주부터 모은다. 인용한 글의 제목 줄([1] …)은 답의 말이 아니므로 뺀다 */
+export function shelterTalk(answers: Answer[]): ShelterTalk {
+  const recent = recentAnswers(answers)
+  const byQuestion = new Map<string, ShelterTalk['byQuestion'][number]>()
+  const lines: TalkLine[] = []
+  for (const a of recent) {
+    if (!byQuestion.has(a.q)) byQuestion.set(a.q, { q: a.q, text: a.qText, url: a.qUrl, said: 0, answers: 0 })
+    const row = byQuestion.get(a.q)!
+    row.answers++
+    const found = a.text.split('\n').filter(l => !/^\s*\[\d+\]/.test(l)).flatMap(l => clean(l).split(/(?<=[.!?。])\s+/)).filter(s => SHELTER.test(s))
+    if (!found.length) continue
+    row.said++
+    // 화면에 옮길 것은 마침표로 끝나는 온전한 문장만
+    lines.push(...found.filter(s => /[요다]\.$/.test(s)).map(text => ({ breed: '', q: a.q, week: a.week, model: a.model, text, topics: [], caveat: false })))
+  }
+  const rows = [...byQuestion.values()].sort((a, b) => b.said - a.said)
+  return { answers: recent.length, said: rows.reduce((n, r) => n + r.said, 0), byQuestion: rows, lines }
+}
+
+/** "다만"의 주제마다 GenRank의 돌봄 질문 하나: 질문의 글에 그 주제의 이름이 그대로 든 첫 질문(낱말 규칙으로 고르면 '운동량'이 산책 신발 질문에 이어진다). 순서는 GenRank의 목록 그대로다 */
+export function careFor(questions: CareQuestion[]): Partial<Record<Topic, { text: string; url: string }>> {
+  const dogs = questions.filter(q => !/고양이|캣|장례|햄스터|토끼|앵무새|어항/.test(q.text))
+  return Object.fromEntries(topics.flatMap(t => {
+    const q = dogs.find(q => q.text.includes(t))
+    return q ? [[t, { text: q.text, url: 'https://www.genrank.com/ko-kr/q/' + encodeURIComponent(q.slug) }]] : []
+  }))
+}
+
 export function buildTalk(answers: Answer[], breeds: Breed[], window = 4): Map<string, BreedTalk> {
   const recent = recentAnswers(answers, window)
   const questions = [...Map.groupBy(recent, a => a.q)].map(([q, rows]) => ({
@@ -123,9 +154,17 @@ export function buildTalk(answers: Answer[], breeds: Breed[], window = 4): Map<s
   const names = new Set(recent.flatMap(a => a.entities))
   const entityKeys = new Map([...names].map(name => [name, breedOf(name, breeds) ?? '']))
   const mentions = mentionFinder(breeds, entityKeys, recent)
+  // 품종마다 답에 가장 많이 나온 GenRank 이름의 쪽(푸들에는 '토이 푸들'도 묶이므로 많이 나온 것을 고른다)
+  const pages = new Map<string, Map<string, number>>()
   for (const answer of recent) {
     const { q, week, model } = answer
     const recommended = new Set(answer.entities.map(n => entityKeys.get(n)!).filter(Boolean))
+    answer.slugs?.forEach((slug, i) => {
+      const key = entityKeys.get(answer.entities[i])
+      if (!key || !slug) return
+      const seen = pages.get(key) ?? pages.set(key, new Map()).get(key)!
+      seen.set(slug, (seen.get(slug) ?? 0) + 1)
+    })
     const denied = new Set<string>()
     const lines = new Map<string, TalkLine[]>()
     let section: string | undefined
@@ -235,6 +274,8 @@ export function buildTalk(answers: Answer[], breeds: Breed[], window = 4): Map<s
     return { text, breeds: mentions(text, true).breeds }
   })
   for (const summary of talk.values()) {
+    const slug = [...pages.get(summary.breed) ?? []].sort((a, b) => b[1] - a[1])[0]?.[0]
+    if (slug) summary.page = 'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(slug)
     // 같은 주의가 한 문장이나 한 칸에 두 번 나와도 화면에 인용할 구절은 하나다.
     summary.caveats = summary.caveats.map(c => ({ ...c, phrases: c.lines.length })).sort((a, b) => a.said - b.said)
     summary.newThisWeek = summary.caveats

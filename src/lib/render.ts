@@ -1,6 +1,6 @@
 // 화면의 줄을 글자(HTML)로 만든다. 빌드(첫 HTML)와 브라우저(결과)가 같은 함수를 쓴다. DOM과 Node API를 쓰지 않는다.
 // 자료에서 온 글은 모두 여기서 이스케이프한다.
-import type { Breed, BreedTalk, Dog, Fact, Shelter, SiteData, TalkLine, Topic } from './types.ts'
+import type { Breed, BreedTalk, Dog, Fact, Shelter, ShelterTalk, SiteData, TalkLine, Topic } from './types.ts'
 
 export const GENRANK = 'https://www.genrank.com/ko-kr/c/animals-dogs'
 export const SHELTER_SOURCE = '국가동물보호정보시스템(농림축산검역본부)'
@@ -223,7 +223,19 @@ export function moreLabel(total: number, shown: number, step: number): string {
   const left = total - shown
   return left <= 0 ? '' : left <= step ? `${num(left)}마리 더 보기` : `${step}마리 더 보기 · ${num(left)}마리 남음`
 }
-export const sourceLine = (week: string) => `출처: ${out(GENRANK, 'tap')}>GenRank.com</a> · ${md(week)} 측정 주`
+/** 출처 한 줄. 품종의 수 옆에서는 GenRank의 그 품종 쪽으로, 없으면 강아지 분야로 간다 */
+export const sourceLine = (week: string, breed?: { ko: string; page?: string }) => `출처: ${breed?.page ? `${out(breed.page, 'tap')}>GenRank.com의 ${esc(breed.ko)} 쪽</a>` : `${out(GENRANK, 'tap')}>GenRank.com</a>`} · ${md(week)} 측정 주`
+/** "다만"의 주제에 이어지는 GenRank의 돌봄 질문. 없으면 빈 글 */
+export const careLine = (care: SiteData['care'], topic: Topic): string => {
+  const q = care?.[topic]
+  return q ? `<p class="small mt-8">이 걱정에 이어 볼 GenRank 질문: ${out(q.url, 'tap')}>${esc(q.text)}</a></p>` : ''
+}
+/** 보호소를 말한 문장: 새 주부터 서로 다른 AI의 것을 n개. q를 주면 그 질문의 것만. 너무 길거나 앞말이 없어 뜻이 안 서는 짧은 문장은 뺀다 */
+export function shelterLines(t: ShelterTalk, n: number, q?: string): TalkLine[] {
+  const seen = new Set<string>()
+  return t.lines.filter(l => (!q || l.q === q) && l.text.length >= 30 && l.text.length <= 110).sort((a, b) => b.week.localeCompare(a.week) || a.text.length - b.text.length)
+    .filter(l => !seen.has(l.model) && seen.add(l.model)).slice(0, n)
+}
 /** 화면에 낼 "다만": 꼽은 답 가운데 그 주의점을 말한 답이 있는 주제만, 많이 말해진 것부터 */
 export const saidCaveats = (t: BreedTalk) => t.caveats.filter(c => c.said > 0 && c.lines.length > 0).sort((a, b) => b.said - a.said)
 /** 결과의 머리에 내는 "다만"의 문턱: 꼽은 답 가운데 이만큼은 말한 주제만 낸다(한두 편짜리 곁가지를 맨 위에 두지 않는다). 품종 쪽에는 전부 싣는다 */
@@ -299,6 +311,7 @@ export type HeadOpts = {
   week: string
   /** 품종 쪽의 주소. 있으면 끝에 링크를 둔다 */
   more?: string
+  care?: SiteData['care']
 }
 
 /** 품종의 머리(쪽지): 꼽은 답 수, AI의 말 한 줄, "다만" 한두 줄(headCaveats), 물을 말 복사 */
@@ -318,12 +331,12 @@ export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts):
     return line
   }
   const note = mixNote(talk)
-  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p>${note ? `<p class="small">${note}</p>` : ''}<p class="small soft">${sourceLine(o.week)}</p>`
+  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p>${note ? `<p class="small">${note}</p>` : ''}<p class="small soft">${sourceLine(o.week, { ko, page: talk.page })}</p>`
     + (praise ? `<p class="said">${quote(praise, o.questions)}</p>` : '')
     + (!praise && !buts.length && askedLine(talk) ? `<p class="small">${askedLine(talk)}</p>` : '')
     + (buts.length ? `<p class="but-h"><span class="tag">다만</span> <span class="small soft">돌볼 때 주의할 점</span></p>` : '')
     + buts.map(c => `<div class="but"><p><span class="but-topic">${esc(c.topic)}</span> ${saidMark(talk, c.said)}`
-      + `${talk.newThisWeek.includes(c.topic) ? '<span class="small soft"> · 4주 안에서 이번 주에 처음 나옴</span>' : ''}</p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p></div>`).join('')
+      + `${talk.newThisWeek.includes(c.topic) ? '<span class="small soft"> · 4주 안에서 이번 주에 처음 나옴</span>' : ''}</p><p class="said-text">${quote(lineOf(c.lines), o.questions)}</p>${careLine(o.care, c.topic)}</div>`).join('')
     + `<button class="btn" type="button" data-copy="${esc(askText(ko, buts.map(c => c.topic)))}">분양처·보호소에 물을 말로 복사</button>`
     + (o.more ? `<p class="small mt-8"><a class="tap" href="${esc(o.more)}">${esc(ko)}의 주의점 주제 전부와 질문별 수 보기</a></p>` : '')
     + `</div>`
@@ -339,7 +352,7 @@ export function buildHeads(site: SiteData, base: string, candidates?: Set<string
     week: site.fact.week, likeMin: site.stats.likeMin,
     heads: Object.fromEntries(breeds.map(b => [b.key, {
       ko: b.ko, rec: site.talk[b.key]?.recAnswers ?? 0, cand: candidates ? candidates.has(b.key) : true, fresh: site.talk[b.key]?.newThisWeek ?? [],
-      html: breedHead(b.ko, site.talk[b.key], { questions: site.questions, week: site.fact.week, more: pages.has(b.key) ? href(base, `breed/${b.key}/`) : undefined }),
+      html: breedHead(b.ko, site.talk[b.key], { questions: site.questions, week: site.fact.week, care: site.care, more: pages.has(b.key) ? href(base, `breed/${b.key}/`) : undefined }),
     }])),
   }
 }
