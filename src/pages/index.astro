@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro'
 import data from '../data/site.json'
 import type { Dog, DogsFile } from '../lib/types.ts'
 import { answersOf, NAME, ONE_LINE, pageMeta } from '../lib/seo.ts'
-import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, quote, recordedOf, shelterLines, SHELTER_HOME, stamp, statusTag, today, siteOf, topBreeds } from '../lib/render.ts'
+import { BUT_MIN, breedChips, breedHead, dogActs, factHtml, hoursLine, GENRANK, href, josa, md, noticeUrl, num, otherBreeds, quote, recordedOf, shelterLines, SHELTER_HOME, stamp, statusTag, today, siteOf, topBreeds } from '../lib/render.ts'
 
 const site = siteOf(data)
 const file = JSON.parse(readFileSync('public/data/dogs.json', 'utf8')) as DogsFile
@@ -42,7 +42,7 @@ const stLines = st ? shelterLines(st, 2) : []
   <div class="pick">
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
-    <p class="small soft mt-8">길에서 본 개도 됩니다. 사진은 폰 밖으로 나가지 않습니다.</p>
+    <p class="small soft mt-8">길에서 본 개도 됩니다. 사진은 폰 밖으로 나가지 않습니다.<span id="size-note"> 처음 한 번 약 55MB를 받습니다(와이파이 권장).</span></p>
     <img class="ph preview" id="preview" alt="내 사진" width="128" height="128" hidden>
     <p class="status" id="status" role="status" hidden></p>
     <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
@@ -62,6 +62,7 @@ const stLines = st ? shelterLines(st, 2) : []
                   : <a class="ph ph-none" href={noticeUrl(d.id)} target="_blank" rel="noopener">공고 원문에서 사진 보기</a>}
                 <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener"><b class="pair-name">{d.kind}</b>{label}</a><br>{d.org}<br><span class="tag">{tag}</span></figcaption>
                 <div class="btn-row mt-8" set:html={dogActs(d, file.shelters[d.shelter])} />
+                <Fragment set:html={hoursLine(file.shelters[d.shelter])} />
               </figure>
             )
           })}
@@ -78,7 +79,7 @@ const stLines = st ? shelterLines(st, 2) : []
 
   <section class="sec tight">
     <h2 class="grp-h" id="chips-h">사진이 없으면 품종을 떼어 보세요</h2>
-    <p class="small soft">수는 AI가 꼽은 답({n(answersOf(site))}편 중. <span class="nw">{span}, {weeks.length || 1}주 합계</span>) · <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com 강아지</a></p>
+    <p class="small soft">숫자는 AI 답 {n(answersOf(site))}편 가운데 그 품종을 꼽은 답의 수입니다. <span class="nw">{span}, {weeks.length || 1}주 합계</span> · <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com 강아지</a></p>
     <nav class="chips" id="chips" aria-labelledby="chips-h">
       <Fragment set:html={breedChips(site, base)} />
       <button class="chip" type="button" data-other disabled><span class="chip-box"><b>다른 품종</b> <span class="small">{rest}개</span><span class="chip-on small" id="other-on"></span></span></button>

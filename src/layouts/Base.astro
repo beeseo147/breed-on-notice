@@ -65,8 +65,12 @@ const late = lateWeek(site.fact.week, today())
     <p>공고 종료일은 소유자를 찾는 기간이 끝나는 날입니다. 공고가 끝나면 입양을 문의할 수 있습니다.</p>
   </footer>
 </div>
-<div class="savedbar" id="saved-bar" hidden>
-  <button class="btn" type="button" data-saved><span id="saved-count" aria-live="polite"></span>&nbsp;· 보기</button>
+<p class="vh" id="announce" role="status"></p>
+<div class="dock">
+  <div class="strip" id="strip" role="status"></div>
+  <div class="savedbar" id="saved-bar" hidden>
+    <button class="btn" type="button" data-saved><span id="saved-count" aria-live="polite"></span>&nbsp;· 보기</button>
+  </div>
 </div>
 <dialog class="sheet" id="saved-dialog" aria-labelledby="saved-h">
   <div class="sheet-top"><h2 class="sheet-h" id="saved-h">기억해 둔 개</h2><button class="btn" type="button" data-close>닫기</button></div>

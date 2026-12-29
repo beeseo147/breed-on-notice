@@ -53,7 +53,7 @@ const actual = [
   <h1 class="title">{ko}</h1>
   <p class="slip-count">{said ? countLine(talk) : absentLine(talk.answers)}</p>
   {note && <p class="small" set:html={note} />}
-  <p class="small soft" set:html={sourceLine(site.fact.week, { ko, page: talk.page })} />
+  <p class:list={["small soft", note && "mt-24"]} set:html={sourceLine(site.fact.week, { ko, page: talk.page })} />
 
   {said && <section class="sec" aria-labelledby="but-h">
     <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} 꼽으며 붙인 “다만” {buts.length}가지</h2>
@@ -82,7 +82,7 @@ const actual = [
     <h2 class="sec-h" id="q-h">질문별 꼽은 답 수</h2>
     <ul class="rows mt-8">
       {talk.byQuestion.map(q => (
-        <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small soft">답 {q.answers}편 중 {q.rec}편 · <a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 질문 원본</a></span></li>
+        <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><br><span class="small soft">답 {q.answers}편 중 {q.rec}편 · <a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 질문 원본</a></span></li>
       ))}
     </ul>
   </section>}
@@ -90,7 +90,7 @@ const actual = [
   <section class="sec" aria-labelledby="dogs-h">
     <h2 class="sec-h" id="dogs-h">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 개 {num(dogs.length)}마리</h2>
     {dogs.length > 0 && <p class="small mt-8">공고 중 {num(count('notice'))}마리, 공고가 끝나 보호 중 {num(count('protect'))}마리{actual && ` · ${actual}`}</p>}
-    <p class="small soft">{dogs.length > 0 && `바로 문의할 수 있는 개부터(공고 종료일이 이른 순). ${statusNote} `}사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
+    <p class="small soft">{dogs.length > 0 && `공고 종료일이 이른 순. ${statusNote} `}사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
     {dogs.length === 0 && (
       <Fragment>
         <p class="mt-8">오늘 받은 공고 {num(file.dogs.length)}마리 가운데 품종이 {ko}{josa(ko, '으로', '로')} 적힌 개가 없습니다.</p>

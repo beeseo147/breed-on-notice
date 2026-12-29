@@ -7,8 +7,8 @@ export const NAME = '그 품종은 공고 중'
 export const SUB = 'AI가 꼽은 그 품종, 오늘 보호소에서는'
 /** 누가 언제 여는가 */
 export const WHO = '강아지를 처음 키우려는 분이 품종을 정하기 전에 엽니다.'
-/** 하는 일 한 줄(누가 언제 여는지를 앞에 둔다) */
-export const ONE_LINE = `${WHO} 사진 한 장으로 AI가 그 품종에 붙인 “다만”과 오늘 보호소의 닮은 개를 나란히 봅니다.`
+/** 하는 일 한 줄(얻는 것을 앞에 둔다) */
+export const ONE_LINE = '사진 한 장이면 오늘 보호소에 있는 닮은 개를 찾아 드립니다. AI가 그 품종을 두고 말한 주의점도 함께 봅니다.'
 
 /** noindex: 검색에 내지 않는 쪽(404). path와 og는 base 아래의 경로 */
 export type PageMeta = { title: string; description: string; path: string; og: string; noindex?: boolean }

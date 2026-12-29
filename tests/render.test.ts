@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, mixLine, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, mixLine, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, hoursLine, maybeClosed, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -42,7 +42,7 @@ test('개 한 줄: 사진과 이름은 공고 원문으로, 전화와 기억해 
 test('개 한 줄: 전화가 없으면 전화 단추가 없다', () => {
   const html = dogRow(dog(), shelter({ tel: null }), opts)
   assert.doesNotMatch(html, /tel:/)
-  assert.match(html, /전화는 공고 원문에서 확인/)
+  assert.match(html, /<a class="btn" href="https:\/\/www\.animal\.go\.kr\/[^"]*441417202602204[^"]*"[^>]*>공고에서 전화 확인<\/a>/)   // 글이 아니라 누를 수 있는 단추
   assert.doesNotMatch(dogRow(dog(), undefined, opts), /tel:/)
 })
 
@@ -274,18 +274,20 @@ test('개 한 줄: 연중무휴는 휴무라고 하지 않고, 달력 단추가 
   assert.match(dogRow(dog(), shelter({ closedDays: '연중무휴' }), opts), /18:00 · 연중무휴</)
   assert.doesNotMatch(dogRow(dog(), shelter({ closedDays: '연중무휴' }), opts), /휴무 연중무휴/)
   assert.match(dogRow(dog(), shelter({ closedDays: '토요일+일요일' }), opts), /휴무 토요일, 일요일</)
-  assert.match(dogRow(dog(), shelter(), opts), /<summary>길찾기 · 달력 · 물을 말 · 공유 · 특징<\/summary>/)
-  assert.match(dogRow(dog({ state: 'protect' }), shelter(), opts), /<summary>길찾기 · 물을 말 · 공유 · 특징<\/summary>/)
-  assert.match(dogRow(dog({ state: 'protect' }), undefined, opts), /<summary>물을 말 · 공유 · 특징<\/summary>/)
+  assert.match(dogRow(dog(), shelter(), opts), /<summary>길찾기 · 달력 · 공유 · 특징</)
+  assert.match(dogRow(dog({ state: 'protect' }), shelter(), opts), /<summary>길찾기 · 공유 · 특징</)
+  assert.match(dogRow(dog({ state: 'protect' }), undefined, opts), /<summary>공유 · 특징</)
 })
 
-test('이 개에 대해 물을 말: 유기번호와 보호소 이름이 들어 있고, 개 한 줄의 펼침에 단추가 있다', () => {
+test('이 개에 대해 물을 말: 유기번호와 보호소 이름이 들어 있고, 전화 단추 옆에 단추가 있다', () => {
   const text = askDog(dog(), shelter())
   assert.match(text, /양평군유기동물보호소/)
   assert.match(text, /유기번호 441417202602204/)
   assert.match(text, /1월 2일/)   // 공고 중이면 공고가 끝나는 날을 묻는다
   assert.doesNotMatch(askDog(dog({ state: 'protect' }), shelter()), /공고가 끝나는/)
-  assert.match(dogRow(dog(), shelter(), opts), /data-copy="[^"]*유기번호 441417202602204[^"]*"[^>]*>이 개에 대해 물을 말 복사</)
+  assert.match(dogRow(dog(), shelter(), opts), /data-copy="[^"]*유기번호 441417202602204[^"]*"[^>]*>물을 말</)
+  const row = dogRow(dog(), shelter(), opts)
+  assert.ok(row.indexOf('>물을 말<') < row.indexOf('<details') && row.includes('유기번호 441417202602204</p>'))
 })
 
 test('더 보기 단추: 한 번에 몇 마리를 더 보이고 몇 마리가 남았는지 적는다', () => {
@@ -328,6 +330,26 @@ test('대표 문장은 글 문장을 먼저 고르고, 표의 칸은 글 문장�
   const prose = line({ week: '2026-12-06', text: '말티즈는 털 빠짐이 적어 실내에서 키우기 좋은 품종으로 꼽힙니다' })
   assert.equal(pickLine([cell, prose])?.text, prose.text)   // 지난 주의 글 문장이 새 주의 표의 칸보다 먼저
   assert.equal(pickLine([cell])?.text, cell.text)
+  // 이름표로 시작하거나 비율을 적은 토막은 지난 주의 온전한 문장보다 뒤로
+  for (const text of ['알레르기: 가족 중 알레르기가 있다면 먼저 만나 보세요', '포메라니안 (12.8%) – 풍성한 털로 꾸준히 사랑받는 견종입니다']) assert.equal(pickLine([line({ text }), prose])?.text, prose.text)
+  assert.equal(pickLine([line({ text: '푸들 (12.8%) – 꾸준히 사랑받는 견종입니다 정말로' }), line({ text: '특징: 작고 동글동글한 체구에 풍성한 털을 가진 여우 상 외모의 소형견입니다.' })])?.text.slice(0, 3), '특징:')
+})
+
+test('운영 시각: 줄에 적고, 지금 전화를 받지 않을 수 있는지 한국 시각으로 가른다', () => {
+  assert.match(hoursLine(shelter({ closedDays: '토요일+일요일' })), />평일 운영 09:00~18:00 · 휴무 토요일, 일요일</)
+  assert.equal(hoursLine(shelter({ open: null, close: null })), '')
+  assert.equal(hoursLine(undefined), '')
+  assert.doesNotMatch(hoursLine(shelter({ open: '00:00', close: '00:00', closedDays: '일요일' })), /00:00/)   // 뜻을 알 수 없는 시각은 적지 않는다
+  const at = (t: string) => Date.parse(`${t}:00+09:00`)
+  const closed = (t: string, off = '', open = '09:00', close = '18:00') => maybeClosed(open, close, off, at(t))
+  assert.equal(closed('2026-12-29T09:00'), false)   // 화요일
+  assert.equal(closed('2026-12-29T08:59'), true)
+  assert.equal(closed('2026-12-29T18:00'), true)
+  assert.equal(closed('2026-12-28T10:00', '월요일'), true)
+  assert.equal(closed('2026-12-27T10:00'), true)   // 일요일: 자료의 시각은 평일의 것이다
+  assert.equal(closed('2026-12-27T10:00', '연중무휴'), false)
+  assert.equal(closed('2026-12-29T03:00', '', '', ''), false)   // 시각을 모르면 말하지 않는다
+  assert.equal(closed('2026-12-29T23:59', '', '00:00', '24:00'), false)
 })
 
 test('개 한 줄은 공고 쪽지 모양: 맨 위에 공고 줄과 상태 도장, 본문, 절취선 아래에 단추', () => {
@@ -348,7 +370,7 @@ test('가장 앞의 한 마리는 크게: 내 사진이 있으면 두 사진을 
 test('공유할 글: 지역과 품종, 공고 날짜. 단추는 펼침 안에 있고 그 품종의 결과 주소를 가리킨다', () => {
   assert.equal(shareText(dog(), '2026-12-24'), '경기도 양평군 보호소의 믹스견, 공고 1월 2일까지')
   assert.equal(shareText(dog({ state: 'protect', end: '2026-12-01' }), '2026-12-24'), '경기도 양평군 보호소의 믹스견, 공고 12월 1일 끝남')
-  assert.match(dogRow(dog(), shelter(), opts), /<button class="btn" type="button" data-share="경기도 양평군 보호소의 믹스견, 공고 1월 2일까지" data-b="mix">공유<\/button>/)
+  assert.match(dogRow(dog(), shelter(), opts), /<button class="btn" type="button" data-share="경기도 양평군 보호소의 믹스견, 공고 1월 2일까지" data-b="mix" data-d="441417202602204">공유<\/button>/)
 })
 
 test('품종 칩: 10편 이상 나온 품종을 답이 많은 순으로, 이름과 수. 품종 쪽은 답이 1편 이상이거나 오늘 기록된 개가 있는 품종 전부', () => {
@@ -371,7 +393,9 @@ test('품종 칩: 10편 이상 나온 품종을 답이 많은 순으로, 이름�
   assert.deepEqual(pageBreeds(more, new Set()).map(b => b.key), ['q1', 'q2', 'q3', 'mix'])
   // 나머지 품종은 대화 상자의 목록에(가나다순). 쪽이 있으면 그 쪽으로 가는 링크, 없으면 단추. 답이 없으면 수를 적지 않는다
   const rest = otherBreeds(more, '/base/', recorded)
-  assert.deepEqual([...rest.matchAll(/data-pick="([^"]+)"/g)].map(m => m[1]), ['q5', 'q4', 'q2'])
+  assert.deepEqual([...rest.matchAll(/data-pick="([^"]+)"/g)].map(m => m[1]), ['mix', 'q5', 'q3', 'q4', 'q1', 'q2'])
+  // 칩에 있는 품종은 처음에 숨어 있고, 이름으로 찾으면 나온다
+  assert.deepEqual([...rest.matchAll(/data-name="([^"|]+)[^"]*" data-top hidden/g)].map(m => m[1]), ['믹스견', '시추', '푸들'])
   assert.match(rest, /<li data-name="풍산개"><a class="btn pick-row" href="\/base\/breed\/q2\/" data-pick="q2">풍산개 <span class="small soft">4편<\/span><\/a><\/li>/)
   assert.match(rest, /<li data-name="시바견"><a class="btn pick-row" href="\/base\/breed\/q5\/" data-pick="q5">시바견<\/a><\/li>/)
   assert.match(rest, /<li data-name="아키타"><button class="btn pick-row" type="button" data-pick="q4">아키타<\/button><\/li>/)
@@ -384,7 +408,8 @@ test('빈 결과: 왜 비었는지와 바로 갈 곳(믹스견 보기, 다른 �
   assert.match(html, /품종이 풍산개로 적힌 개가 없습니다/)
   assert.match(html, /<button class="btn" type="button" data-pick="mix">믹스견 보기<\/button>/)
   assert.match(html, /<button class="btn" type="button" data-other>다른 품종 고르기<\/button>/)
-  assert.doesNotMatch(emptyGroup('없습니다', false), /data-pick="mix"/)   // 믹스견을 보는 중이면 믹스견으로 보내지 않는다
+  assert.match(emptyGroup('없습니다', true, true), /<div class="btn-row mt-8"><button class="btn" type="button" data-all-sizes>체중 모두 보기</)
+  assert.doesNotMatch(emptyGroup('없습니다', false), /data-all-sizes|data-pick="mix"/)   // 믹스견을 보는 중이면 믹스견으로 보내지 않는다
 })
 
 test('“다만”은 꼬리표로, 말한 답의 수에는 형광 표시(면)', () => {
@@ -411,8 +436,8 @@ test('기억해 둔 개 막대의 글', () => {
 
 test('개 한 마리에 바로 할 일: 보호소 전화와 기억해 두기. 견본과 개 한 줄이 같은 단추를 쓴다', () => {
   const acts = dogActs(dog(), shelter())
-  assert.match(acts, /<a class="btn" href="tel:0310000000">보호소 전화<\/a><button class="btn" type="button" data-keep="441417202602204"[^>]*aria-pressed="false">기억해 두기<\/button>/)
-  assert.match(dogActs(dog(), shelter({ tel: '' })), /전화는 공고 원문에서 확인/)
+  assert.match(acts, /<a class="btn" href="tel:0310000000" aria-label="보호소 전화: 믹스견, 양평군유기동물보호소">보호소 전화<\/a><button [^>]*data-copy=[^>]*>물을 말<\/button><button class="btn" type="button" data-keep="441417202602204"[^>]*aria-pressed="false" aria-label="기억해 두기: 믹스견, 경기도 양평군">기억해 두기<\/button>/)
+  assert.match(dogActs(dog(), shelter({ tel: '' })), /공고에서 전화 확인/)
   assert.ok(dogRow(dog(), shelter(), opts).includes(acts))
 })
 

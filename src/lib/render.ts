@@ -119,10 +119,33 @@ export type RowOpts = {
 /** 공유할 글: 어느 지역 보호소의 어떤 개이고 공고가 언제까지인지. 사진은 공유하지 않는다 */
 export const shareText = (dog: Pick<Dog, 'org' | 'kind' | 'state' | 'end'>, day: string) => `${dog.org} 보호소의 ${dog.kind}, ${statusTag(dog, day)[1].split(' · ')[0]}`
 
-/** 개 한 마리에 바로 할 수 있는 일: 보호소 전화(번호가 없으면 그 사실)와 기억해 두기. 개 한 줄과 첫 화면의 견본이 같이 쓴다 */
-export const dogActs = (dog: Pick<Dog, 'id' | 'kind' | 'org'>, shelter: Shelter | undefined, kept = false) =>
-  (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}">보호소 전화</a>` : `<span class="small soft">전화는 공고 원문에서 확인</span>`)
-  + `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${kept ? 'true' : 'false'}">${kept ? '기억해 둠' : '기억해 두기'}</button>`
+export const keepText = (kept: boolean) => (kept ? '기억해 둠' : '기억해 두기')
+/** 기억해 두기 단추. 읽는 이름에는 어느 개인지가 들어간다(같은 이름의 단추가 줄마다 있다) */
+export const keepButton = (dog: Pick<Dog, 'id' | 'kind' | 'org'>, kept: boolean) =>
+  `<button class="btn" type="button" data-keep="${esc(dog.id)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}" aria-pressed="${kept}" aria-label="${keepText(kept)}: ${esc(dog.kind)}, ${esc(dog.org)}">${keepText(kept)}</button>`
+
+/** 개 한 마리에 바로 할 수 있는 일: 보호소 전화(번호가 없으면 공고 원문으로), 물을 말, 기억해 두기. 개 한 줄과 첫 화면의 견본이 같이 쓴다 */
+export const dogActs = (dog: Dog, shelter: Shelter | undefined, kept = false) => {
+  const which = esc(`${dog.kind}, ${shelter?.name ?? dog.org}`)
+  return (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}" aria-label="보호소 전화: ${which}">보호소 전화</a>` : `${out(noticeUrl(dog.id), 'btn')} aria-label="공고에서 전화 확인: ${which}">공고에서 전화 확인</a>`)
+    + `<button class="btn" type="button" data-copy="${esc(askDog(dog, shelter))}" aria-label="물을 말: ${which}">물을 말</button>` + keepButton(dog, kept)
+}
+
+/** 보호소의 운영 시각과 쉬는 날. `토요일+일요일` → `휴무 토요일, 일요일`. `연중무휴`는 쉬는 날이 아니므로 그대로 적는다. 지금이 그 시간인지는 브라우저가 data-*로 보고 덧붙인다 */
+export function hoursLine(s: Shelter | undefined): string {
+  const off = s?.closedDays ?? '', open = s?.open && s.close && s.open < s.close
+  const text = [open && `평일 운영 ${s.open}~${s.close}`, off && (off.includes('무휴') ? off : `휴무 ${off.replaceAll('+', ', ')}`)].filter(Boolean).join(' · ')
+  return text && `<p class="small hours" data-open="${open ? esc(s.open) : ''}" data-close="${open ? esc(s.close) : ''}" data-off="${esc(off)}">${esc(text)}</p>`
+}
+/**
+ * 지금(한국 시각) 전화를 받지 않을 수 있는가. 자료의 운영 시각은 평일의 것이라, 연중무휴가 아니면 주말도 그렇다고 본다.
+ * ponytail: 공휴일은 가리지 못한다(달력 자료가 없다). 그래서 글은 "아닐 수 있습니다"로만 적는다
+ */
+export function maybeClosed(open: string, close: string, off: string, now = Date.now()): boolean {
+  const kst = new Date(now + 9 * 36e5), day = kst.getUTCDay(), time = kst.toISOString().slice(11, 16)
+  if (off.includes(`${'일월화수목금토'[day]}요일`) || (day % 6 === 0 && !off.includes('무휴'))) return true
+  return !!open && !!close && (time < open || time >= close)
+}
 
 /** 이 개에 대해 보호소에 물을 말. 유기번호와 보호소 이름을 적어 어느 개인지 바로 알 수 있게 한다 */
 export function askDog(dog: Dog, shelter: Shelter | undefined): string {
@@ -146,25 +169,22 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     dog.color, dog.neuter === 'Y' ? '중성화함' : dog.neuter === 'N' ? '중성화 안 함' : '',
     dog.mark && `특징: ${dog.mark}`, dog.found && `발견: ${dog.found}`,
   ].filter(Boolean).join(' · ')
-  const place = shelter && [
-    shelter.name, shelter.addr, shelter.open && shelter.close && `평일 ${shelter.open}~${shelter.close}`, // `토요일+일요일` → `휴무 토요일, 일요일`. `연중무휴`는 쉬는 날이 아니므로 그대로 적는다
-    shelter.closedDays && (shelter.closedDays.includes('무휴') ? shelter.closedDays : `휴무 ${shelter.closedDays.replaceAll('+', ', ')}`),
-  ].filter(Boolean).join(' · ')
+  const place = shelter && [shelter.name, shelter.addr].filter(Boolean).join(' · ')
   const calendar = dog.state === 'notice'
   // 공고 쪽지: 맨 위에 공고 줄과 상태 도장, 본문, 절취선(dog-cut) 아래에 단추
   return `<li class="dog${o.big ? ' dog-big' : ''}${o.mine ? ' dog-pair' : ''}" data-id="${esc(dog.id)}">`
     + `<p class="dog-top small"><span>${when}</span><span class="tag">${tag}</span></p>`
     + `<div class="dog-body"><div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
     + `<div class="dog-tx"><p class="dog-name">${out(notice)}>${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
-    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p></div></div>`
+    + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p>`
+    + `<p class="small soft">유기번호 ${esc(dog.id)}</p>${hoursLine(shelter)}</div></div>`
     + `<div class="dog-cut"><div class="dog-act btn-row">${dogActs(dog, shelter, o.kept)}</div>`
-    + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '물을 말', '공유', '특징'].filter(Boolean).join(' · ')}</summary>`
+    + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '공유', '특징'].filter(Boolean).join(' · ')}<span class="vh">: ${esc(dog.kind)}, ${esc(dog.org)}</span></summary>`
     + (more ? `<p class="small">${esc(more)}</p>` : '')
     + (place ? `<p class="small">${esc(place)}</p>` : '')
     + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')}>길찾기</a>` : ''}`
     + (calendar ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고가 끝나는 날 다시 확인을 달력에</button>` : '')
-    + `<button class="btn" type="button" data-copy="${esc(askDog(dog, shelter))}">이 개에 대해 물을 말 복사</button>`
-    + `<button class="btn" type="button" data-share="${esc(shareText(dog, o.day))}" data-b="${esc(dog.breed ?? '')}">공유</button>`
+    + `<button class="btn" type="button" data-share="${esc(shareText(dog, o.day))}" data-b="${esc(dog.breed ?? '')}" data-d="${esc(dog.id)}">공유</button>`
     + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></div></li>`
 }
 
@@ -174,10 +194,10 @@ export function keptLine(kept: { id: string; kind: string; org: string }, dog: D
   return dog ? `${name}: ${statusText(dog, day)}` : `${name}: 목록에서 내려갔습니다. 공고 원문에서 확인하세요`
 }
 
-/** 대표 문장: 글 문장을 먼저(표의 칸은 글 문장이 없을 때만), 그 안에서 가장 새 주의 것, 짧은 것. 20자가 안 되는 토막(이름만 적은 줄)은 뒤로 미룬다 */
+/** 대표 문장: 글 문장을 먼저(표의 칸은 글 문장이 없을 때만), `알레르기: …`처럼 이름표로 시작하는 줄은 뒤로, 토막(20자가 안 되는 줄, 비율을 적은 줄)은 맨 뒤로, 그 안에서 가장 새 주의 것, 짧은 것 */
 export function pickLine(lines: TalkLine[]): TalkLine | null {
-  const scrap = (l: TalkLine) => Number(l.text.length < 20)
-  return [...lines].sort((a, b) => Number(fromTable(a)) - Number(fromTable(b)) || b.week.localeCompare(a.week) || scrap(a) - scrap(b) || a.text.length - b.text.length)[0] ?? null
+  const scrap = (l: TalkLine) => (l.text.length < 20 || /\d\s*%/.test(l.text) ? 2 : /^[^.,:：]{1,15}[:：]/.test(l.text) ? 1 : 0)
+  return [...lines].sort((a, b) => Number(fromTable(a)) - Number(fromTable(b)) || scrap(a) - scrap(b) || b.week.localeCompare(a.week) || a.text.length - b.text.length)[0] ?? null
 }
 
 /** 질문 하나의 답 수와, 그 답이 꼽은 품종(많이 꼽힌 순, 같으면 가나다순) */
@@ -228,7 +248,7 @@ export const sourceLine = (week: string, breed?: { ko: string; page?: string }) 
 /** "다만"의 주제에 이어지는 GenRank의 돌봄 질문. 없으면 빈 글 */
 export const careLine = (care: SiteData['care'], topic: Topic): string => {
   const q = care?.[topic]
-  return q ? `<p class="small mt-8">이 걱정에 이어 볼 GenRank 질문: ${out(q.url, 'tap')}>${esc(q.text)}</a></p>` : ''
+  return q ? `<p class="small mt-24">이 걱정에 이어 볼 GenRank 질문: ${out(q.url, 'tap')}>${esc(q.text)}</a></p>` : ''
 }
 /** 보호소를 말한 문장: 새 주부터 서로 다른 AI의 것을 n개. q를 주면 그 질문의 것만. 너무 길거나 앞말이 없어 뜻이 안 서는 짧은 문장은 뺀다 */
 export function shelterLines(t: ShelterTalk, n: number, q?: string): TalkLine[] {
@@ -288,19 +308,20 @@ export function matchesBreed(name: string, query: string): boolean {
   const first = (n: string) => { const words = initials(n.normalize('NFC')).split(/\s+/); return words.some((_, i) => words.slice(i).join('').startsWith(q)) }
   return name.split('|').some(n => plain(n).includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && first(n)))
 }
-/** 칩에 없는 나머지 품종(가나다순). [다른 품종]의 목록에 싣는다. 품종 쪽이 있으면 그 쪽으로 가는 링크다(스크립트가 있으면 그 자리에서 결과를 연다) */
+/** [다른 품종]의 목록(가나다순). 칩에 있는 품종은 data-top을 붙여 처음에는 숨기고, 찾을 때만 나온다. 품종 쪽이 있으면 그 쪽으로 가는 링크다(스크립트가 있으면 그 자리에서 결과를 연다) */
 export function otherBreeds(site: SiteData, base: string, recorded: Set<string | null>): string {
   const top = new Set(chipBreeds(site)), pages = new Set(pageBreeds(site, recorded))
-  return site.breeds.filter(b => !top.has(b)).sort((a, b) => a.ko.localeCompare(b.ko, 'ko')).map(b => {
+  return [...site.breeds].sort((a, b) => a.ko.localeCompare(b.ko, 'ko')).map(b => {
     const rec = site.talk[b.key]?.recAnswers ?? 0
     const inner = `${esc(b.ko)}${rec ? ` <span class="small soft">${num(rec)}편</span>` : ''}`
-    return `<li data-name="${esc([...new Set([b.ko, b.en ?? '', ...b.names])].filter(Boolean).join('|'))}">` + (pages.has(b)
+    return `<li data-name="${esc([...new Set([b.ko, b.en ?? '', ...b.names])].filter(Boolean).join('|'))}"${top.has(b) ? ' data-top hidden' : ''}>` + (pages.has(b)
       ? `<a class="btn pick-row" href="${esc(href(base, `breed/${b.key}/`))}" data-pick="${esc(b.key)}">${inner}</a>`
       : `<button class="btn pick-row" type="button" data-pick="${esc(b.key)}">${inner}</button>`) + `</li>`
   }).join('')
 }
-/** 빈 결과: 왜 비었는지(why는 이스케이프한 글)와 바로 갈 곳 */
-export const emptyGroup = (why: string, mix: boolean) => `<p class="mt-8">${why}</p><div class="btn-row mt-8">`
+/** 빈 결과: 왜 비었는지(why는 이스케이프한 글)와 바로 갈 곳. sized: 체중으로 걸러서 비었다 */
+export const emptyGroup = (why: string, mix: boolean, sized = false) => `<p class="mt-8">${why}</p><div class="btn-row mt-8">`
+  + (sized ? `<button class="btn" type="button" data-all-sizes>체중 모두 보기</button>` : '')
   + (mix ? `<button class="btn" type="button" data-pick="mix">믹스견 보기</button>` : '') + `<button class="btn" type="button" data-other>다른 품종 고르기</button></div>`
 /** 화면 아래 막대의 글 */
 export const savedLabel = (n: number) => `기억해 둔 개 ${num(n)}마리`
@@ -331,7 +352,7 @@ export function breedHead(ko: string, talk: BreedTalk | undefined, o: HeadOpts):
     return line
   }
   const note = mixNote(talk)
-  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p>${note ? `<p class="small">${note}</p>` : ''}<p class="small soft">${sourceLine(o.week, { ko, page: talk.page })}</p>`
+  return `<div class="slip">${name}<p class="slip-count">${countLine(talk)}</p>${note ? `<p class="small">${note}</p>` : ''}<p class="small soft${note ? ' mt-24' : ''}">${sourceLine(o.week, { ko, page: talk.page })}</p>`
     + (praise ? `<p class="said">${quote(praise, o.questions)}</p>` : '')
     + (!praise && !buts.length && askedLine(talk) ? `<p class="small">${askedLine(talk)}</p>` : '')
     + (buts.length ? `<p class="but-h"><span class="tag">다만</span> <span class="small soft">돌볼 때 주의할 점</span></p>` : '')
