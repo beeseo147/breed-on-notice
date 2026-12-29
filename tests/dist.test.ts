@@ -36,6 +36,12 @@ test('꾸밈 규칙이 첫 HTML에 있다: 색 토큰과 휴대폰·넓은 화�
   for (const f of ['index.html', 'about/index.html']) for (const rule of ['--paper: #f4f5f0', '.chips {', '@media (min-width: 900px)']) assert.ok(read(f).includes(rule), `${f}: ${rule}`)
 })
 
+test('다시 온 사람의 맨 위 자리: 높이를 적는 쪽(스크립트)과 읽는 쪽(첫 HTML)이 같은 이름을 쓴다', { skip }, () => {
+  const key = 'gonggo:again-h'
+  assert.ok(read('index.html').includes(key), '첫 HTML')
+  assert.ok(files(/^_astro\/.*\.js$/).some(f => read(f).includes(key)), '스크립트')
+})
+
 test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 오늘의 짝의 글과 두 사진', { skip }, () => {
   const html = read('index.html')
   assert.match(attr(html, /<p class="fact-text"[^>]*>([\s\S]*?)<\/p>/), /답 \d+편 중 \d+편/)

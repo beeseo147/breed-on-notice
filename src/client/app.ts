@@ -512,7 +512,13 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     if (name) name.textContent = document.querySelector('h1')?.getAttribute('aria-label') ?? ''
   }
   if (saved.photo) $('size-note')?.remove()   // 이 기기에서 사진을 읽은 적이 있으면 모델이 이미 있다
-  void showAgain().then(() => { if (asked.b && !picked) { picked = asked.b; shared = asked.d; void show(false) } })
+  // 맨 위 묶음의 높이를 적어 둔다. 다음에 열 때 그만큼 자리를 먼저 비운다(Base.astro의 early가 읽는다)
+  const root = document.documentElement
+  new ResizeObserver(() => {
+    if (location.search || root.classList.contains('again-wait')) return
+    try { if (again.hidden) localStorage.removeItem('gonggo:again-h'); else localStorage.setItem('gonggo:again-h', `${innerWidth}:${again.offsetHeight}`) } catch { /* 저장이 막혀 있으면 다음에도 자리를 비우지 못할 뿐이다 */ }
+  }).observe(again)
+  void showAgain().finally(() => root.classList.remove('again-wait')).then(() => { if (asked.b && !picked) { picked = asked.b; shared = asked.d; void show(false) } })
   addEventListener('popstate', e => {
     const { b, d } = query(), back = (e.state as { photo?: boolean } | null)?.photo
     if (b === picked && d === shared && (back === undefined || back === !!mine)) return   // 결과 안의 자리(#)로 옮긴 것
