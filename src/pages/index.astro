@@ -42,7 +42,7 @@ const stLines = st ? shelterLines(st, 2) : []
   <div class="pick">
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
-    <p class="small soft mt-8">길에서 본 개도 됩니다. 사진은 폰 밖으로 나가지 않습니다.<span id="size-note"> 처음 한 번 약 55MB를 받습니다(와이파이 권장).</span></p>
+    <p class="small soft mt-8">길에서 본 개도 됩니다. 사진은 폰 밖으로 나가지 않습니다.<span id="size-note"><br>처음 한 번 약 55MB를 받습니다(와이파이 권장).</span></p>
     <img class="ph preview" id="preview" alt="내 사진" width="128" height="128" hidden>
     <p class="status" id="status" role="status" hidden></p>
     <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
@@ -135,10 +135,10 @@ const stLines = st ? shelterLines(st, 2) : []
   {site.questions.length > 0 && (
     <section class="sec">
       <h2 class="sec-h">질문마다 AI가 꼽은 품종</h2>
-      <ul class="rows mt-8">
+      <ul class="rows rows-two mt-8">
         {site.questions.map(q => {
           const t = st?.byQuestion.find(x => x.q === q.q)
-          return <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><br><span class="small soft">{t && `보호소를 말한 답 ${n(t.answers)}편 중 ${n(t.said)}편 · `}<a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>
+          return <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><span class="small soft">{t && `보호소를 말한 답 ${n(t.answers)}편 중 ${n(t.said)}편 · `}<a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>
         })}
       </ul>
     </section>

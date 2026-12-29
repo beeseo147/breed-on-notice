@@ -61,10 +61,10 @@ markHours(document)
 // ── 알림: 단추의 글을 잠깐 바꾸고, 같은 말을 화면 읽기 프로그램에도 알린다
 const announcer = $('announce')
 const names = new WeakMap<HTMLElement, string>()
-function flash(el: HTMLElement, text: string) {
+function flash(el: HTMLElement, text: string, spoken = text) {
   if (!names.has(el)) names.set(el, el.textContent ?? '')
   el.textContent = text
-  if (announcer) { announcer.textContent = ''; setTimeout(() => { announcer.textContent = text }, 50) }
+  if (announcer) { announcer.textContent = ''; setTimeout(() => { announcer.textContent = spoken }, 50) }
   setTimeout(() => { el.textContent = names.get(el)! }, 4000)
 }
 /** 화면 아래의 안내 띠. 어디를 보고 있든 보인다. text와 action은 이스케이프한 글이고, 빈 글이면 치운다. 할 일(action)이 있는 띠는 닫을 수 있다 */
@@ -128,8 +128,8 @@ function copy(el: HTMLElement, text: string, label: string) {
   shown.style.height = 'auto'
   shown.style.height = `${shown.scrollHeight + 2}px`   // 글이 다 보이게(안에서 굴리지 않는다)
   // 클립보드가 막힌 브라우저(웹뷰)에서는 글을 골라 두고 그렇게 알린다
-  const byHand = () => { shown.select(); flash(el, '아래 글을 길게 눌러 복사하세요') }
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => flash(el, '복사했습니다'), byHand)
+  const byHand = () => { shown.select(); flash(el, '아래 글 복사', '아래 글을 길게 눌러 복사하세요') }
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => flash(el, '복사함', '복사했습니다'), byHand)
   else byHand()
 }
 
@@ -256,9 +256,11 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const star = mine ? undefined : gift ?? callable ?? lists[lead]?.[0]
     const starAt = star ? lists.findIndex(l => l.includes(star)) : -1
     if (star && starAt >= 0) lists[starAt] = [star, ...lists[starAt].filter(d => d !== star)]
+    // 맨 위로 올린 한 마리를 빼고도 여섯 마리를 보인다(두 줄로 놓는 화면에서 빈칸이 남지 않게)
+    const first = (i: number) => PAGE + Number(i === starAt)
     // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
     const group = (i: number, title: string, note: string, empty: string) => `<section class="grp" id="grp-${i}" tabindex="-1"><h3 class="grp-h">${title}</h3>`
-      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}${i === starAt ? `<p class="small mt-8">${lists[i].length === 1 ? '그 한 마리는' : `${esc(star!.kind)}(${esc(star!.org)}) 한 마리는`} <a class="tap" href="#lead">맨 위에 크게</a> 보였습니다.</p>` : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(i === starAt ? 1 : 0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다.` : empty, picked !== 'mix', !!size)) + `</section>`
+      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}${i === starAt ? `<p class="small mt-8">${lists[i].length === 1 ? '그 한 마리는' : `${esc(star!.kind)}(${esc(star!.org)}) 한 마리는`} <a class="tap" href="#lead">맨 위에 크게</a> 보였습니다.</p>` : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(i === starAt ? 1 : 0, first(i)), i === featured)}</ul>${moreButton(i, first(i))}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다.` : empty, picked !== 'mix', !!size)) + `</section>`
     const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
     // 닮은 품종 셋: 첫째의 점수를 가득 찬 막대로 놓고 나머지를 견준다. 맞을 확률이 아니므로 수로 적지 않는다
     const guessRow = (key: string, p: number, first: number) => `<li><button class="guess-row" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}"><span class="guess-name">${esc(heads.heads[key].ko)}${key === picked ? ' · 고름' : ''}</span>`
@@ -345,8 +347,10 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       if (fresh !== null) html += `<p class="mt-8">새로 올라온 ${esc(head.ko)} ${num(fresh)}마리${when}</p>`
       if (heads.week > last.week && head.fresh.length) html += `<p class="mt-8">${esc(head.ko)}에 4주 안에서 이번 주에 처음 나온 “다만”: ${esc(head.fresh.join(', '))} · <a class="tap" href="${esc(base)}breed/${encodeURIComponent(last.breed)}/">${esc(head.ko)} 쪽에서 보기</a></p>`
       // 사진으로 찾았던 묶음이면 위의 단추가 같은 결과를 연다
-      if (!last.like) html += `<button class="btn" type="button" data-again>지난번에 본 ${esc(head.ko)} 결과 다시 보기</button>`
+      // 주소로 바로 연 결과가 그 품종이면 단추는 되풀이다
+      if (!last.like && last.breed !== asked.b) html += `<button class="btn" type="button" data-again>지난번에 본 ${esc(head.ko)} 결과 다시 보기</button>`
     }
+    if (!html) return
     again.innerHTML = `<div class="again">${html}</div>`
     again.hidden = false
   }
