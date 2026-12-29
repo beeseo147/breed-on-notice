@@ -91,7 +91,7 @@ const stLines = st ? shelterLines(st, 2) : []
   <dialog class="sheet" id="breed-dialog" aria-labelledby="breed-dialog-h">
     <div class="sheet-top"><h2 class="sheet-h" id="breed-dialog-h">다른 품종 {rest}개</h2><button class="btn" type="button" data-close>닫기</button></div>
     <input type="search" id="breed-search" placeholder="이름, 첫소리(ㅇㅌㄹㅇ), 영어" aria-label="품종 이름, 첫소리, 영어 이름으로 찾기" enterkeyhint="search" autocomplete="off">
-    <p class="small soft mt-8" id="breed-none" hidden>그 이름의 품종이 없습니다. 보호소가 품종을 모르면 적는 이름은 믹스견입니다.</p>
+    <p class="small soft mt-8" id="breed-none" role="status"></p>
     <ul id="breed-list" set:html={otherBreeds(site, base, recordedOf(file.dogs))} />
   </dialog>
 

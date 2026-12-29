@@ -17,18 +17,22 @@ function save(next: Saved) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(next)) } catch { /* 저장이 막힌 브라우저에서는 이번 화면에서만 기억한다 */ }
 }
 
-// ── 자료 받기(고른 뒤에만). 실패는 담아 두지 않아서 다시 누르면 다시 받는다
+// ── 자료 받기(고른 뒤에만). 실패는 담아 두지 않아서 다시 누르면 다시 받는다. 45초 안에 다 받지 못하면 실패로 친다(멈춘 연결에서 "받는 중"으로 남지 않게)
 const fetched = new Map<string, Promise<unknown>>()
 function get<T>(path: string): Promise<T> {
   let p = fetched.get(path) as Promise<T> | undefined
   if (!p) {
-    p = fetch(base + path).then(r => { if (!r.ok) throw new Error(`${path} ${r.status}`); return r.json() as Promise<T> })
+    p = fetch(base + path, { signal: AbortSignal.timeout(45_000) }).then(r => { if (!r.ok) throw new Error(`${path} ${r.status}`); return r.json() as Promise<T> })
     p.catch(() => fetched.delete(path))
     fetched.set(path, p)
   }
   return p
 }
-const getData = () => Promise.all([get<DogsFile>('data/dogs.json'), get<HeadsFile>('data/heads.json')])
+// 꼴이 다른 자료(와이파이 로그인 쪽이 대신 온 것 따위)는 받지 못한 것으로 친다
+const getData = () => Promise.all([get<DogsFile>('data/dogs.json'), get<HeadsFile>('data/heads.json')]).then(d => {
+  if (!Array.isArray(d[0]?.dogs) || !d[0].shelters || !d[1]?.heads) { fetched.clear(); throw new Error('자료의 꼴이 다릅니다') }
+  return d
+})
 
 // ── 자료가 낡음: 받은 지 36시간이 넘었으면 받은 시각과 함께 알린다
 const stale = $('stale')
@@ -61,10 +65,12 @@ markHours(document)
 // ── 알림: 단추의 글을 잠깐 바꾸고, 같은 말을 화면 읽기 프로그램에도 알린다
 const announcer = $('announce')
 const names = new WeakMap<HTMLElement, string>()
+/** 화면 읽기 프로그램에만 알린다. 같은 말도 다시 읽게 비웠다가 쓴다 */
+const tell = (text: string) => { if (announcer) { announcer.textContent = ''; setTimeout(() => { announcer.textContent = text }, 50) } }
 function flash(el: HTMLElement, text: string, spoken = text) {
   if (!names.has(el)) names.set(el, el.textContent ?? '')
   el.textContent = text
-  if (announcer) { announcer.textContent = ''; setTimeout(() => { announcer.textContent = spoken }, 50) }
+  tell(spoken)
   setTimeout(() => { el.textContent = names.get(el)! }, 4000)
 }
 /** 화면 아래의 안내 띠. 어디를 보고 있든 보인다. text와 action은 이스케이프한 글이고, 빈 글이면 치운다. 할 일(action)이 있는 띠는 닫을 수 있다 */
@@ -146,12 +152,14 @@ document.addEventListener('click', e => {
   } else if ('saved' in d) void openSaved()
   else if ('close' in d) el.closest('dialog')?.close()
   else if ('hush' in d) note('')
-  else if ('forget' in d) { save(forgetPhoto(saved)); el.textContent = '지웠습니다'; if (announcer) announcer.textContent = '지웠습니다' }
+  else if ('forget' in d) { save(forgetPhoto(saved)); el.textContent = '지웠습니다'; tell('지웠습니다') }
   else if (d.share) {
     // 공유하는 것은 그 개가 맨 위에 나오는 이 사이트의 주소와 글 한 줄이다(사진 파일은 보내지 않는다). 품종을 모르는 개는 공고 원문의 주소. 기기 공유 창이 없으면 글과 주소를 복사한다
     const url = d.b ? new URL(`${base}?b=${encodeURIComponent(d.b)}&d=${d.d}`, location.href).href : noticeUrl(d.d ?? '')
-    if (navigator.share) navigator.share({ title: document.title, text: d.share, url }).catch(() => { /* 공유 창을 닫은 것 */ })
-    else copy(el, `${d.share}\n${url}`, '공유할 글')
+    const byCopy = () => copy(el, `${d.share}\n${url}`, '공유할 글')
+    // 공유 창을 닫은 것(AbortError)이 아니면 공유가 막힌 것이므로 복사로 돌린다
+    if (navigator.share) navigator.share({ title: document.title, text: d.share, url }).catch((e: Error) => { if (e.name !== 'AbortError') byCopy() })
+    else byCopy()
   } else if (d.ics) {
     download(`gonggo-${d.ics}.ics`, recheckIcs({ id: d.ics, kind: d.kind ?? '', org: d.org ?? '', end: d.end ?? day }, day))
     flash(el, '달력 파일을 내려받았습니다')
@@ -376,7 +384,10 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     void show()
   }
 
+  let job = 0
   async function onPhoto(file: File) {
+    const me = ++job   // 읽는 사이 다른 사진을 고르면 앞의 사진의 결과는 버린다
+    reading = false
     preview()
     ready = null
     const before = picks   // 사진을 읽기 시작할 때까지 사용자가 고른 횟수
@@ -392,8 +403,10 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     try {
       const [{ recognize }, model] = await Promise.all([import('./recognize.ts'), get<ModelFile>('data/model.json')])
       const like = await recognize(image, model, say)
+      if (me !== job) return
       if (!like) return fail('강아지를 알아보지 못했습니다. 강아지가 잘 보이는 사진으로 다시 고르거나 아래에서 품종을 골라 주세요.')
       const auto = await getData().then(([file, heads]) => firstPick(like, heads.heads, new Set(file.dogs.map(d => d.breed))), () => like[0][0])
+      if (me !== job) return
       const done = { like, url: URL.createObjectURL(file) }
       reading = false
       // 기다리는 사이 품종을 골랐거나 다른 곳을 보고 있으면 화면을 옮기지 않는다
@@ -403,6 +416,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       status.insertAdjacentHTML('beforeend', ` ${RESULT_BUTTON}`)
       note('사진을 다 읽었습니다.', RESULT_BUTTON)
     } catch (e) {
+      if (me !== job) return
       if ((e as Error).name === 'RetryOtherWay') {
         fail('사진 읽기에 실패했습니다. [다시 시도]를 누르면 다른 방식으로 읽습니다. 아래에서 품종을 골라도 됩니다.')
         status.insertAdjacentHTML('beforeend', ' <button class="btn" type="button" data-reload>다시 시도</button>')
@@ -410,7 +424,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
       }
       fail('사진 읽기에 실패했습니다(모델을 받지 못했거나 이 기기에서 돌리지 못했습니다). 아래에서 품종을 골라 주세요.')
       if (seen(status)) chips.querySelector<HTMLElement>('[data-pick]')?.focus()
-    } finally { image.close(); reading = false }
+    } finally { image.close(); if (me === job) reading = false }
   }
 
   pickPhoto.addEventListener('click', () => fileInput.click())
@@ -426,8 +440,10 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
   const search = $<HTMLInputElement>('breed-search'), none = $('breed-none')
   search?.addEventListener('input', () => {
     let found = 0
-    for (const li of dialog.querySelectorAll<HTMLElement>('#breed-list li')) { li.hidden = search.value.trim() ? !matchesBreed(li.dataset.name ?? '', search.value) : 'top' in li.dataset; found += Number(!li.hidden) }
-    if (none) none.hidden = found > 0
+    const asked = search.value.trim()
+    for (const li of dialog.querySelectorAll<HTMLElement>('#breed-list li')) { li.hidden = asked ? !matchesBreed(li.dataset.name ?? '', search.value) : 'top' in li.dataset; found += Number(!li.hidden) }
+    // 찾은 수와 없음을 대화 상자 안의 알림 자리에 적는다(열린 대화 상자의 바깥은 읽히지 않는다)
+    if (none) none.textContent = !asked ? '' : found ? `${found}개` : '그 이름의 품종이 없습니다. 보호소가 품종을 모르면 적는 이름은 믹스견입니다.'
   })
   result.addEventListener('change', e => {
     const el = e.target as HTMLSelectElement
@@ -436,7 +452,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     else return
     // 위에서 바뀐 개의 높이만큼 화면이 밀리지 않게, 고른 자리를 그대로 둔다
     const at = el.getBoundingClientRect().top
-    void show(false).then(() => { const now = $(el.id); now?.focus({ preventScroll: true }); if (now) scrollBy(0, now.getBoundingClientRect().top - at) })
+    void show(false).then(() => { const now = $(el.id); now?.focus({ preventScroll: true }); if (now) scrollBy(0, now.getBoundingClientRect().top - at); tell([...result.querySelectorAll('.grp > .grp-h')].map(h => h.textContent).join(', ')) })
   })
   document.addEventListener('click', e => {
     const el = (e.target as Element).closest<HTMLElement>('[data-pick],[data-more],[data-other],[data-again],[data-reload],[data-retry],[data-photo-result],[data-back-photo],[data-all-sizes]')
