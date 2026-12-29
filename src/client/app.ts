@@ -44,7 +44,7 @@ if (stale && Date.now() - Date.parse(at) > 36 * 36e5) {
 // ── 불러오지 못한 보호소 사진: 사진 자리에 글(공고 원문 링크 안에 있다)
 // 내 사진(결과와, 읽는 동안의 미리보기)은 보호소 사진이 아니므로 건드리지 않는다. 미리보기는 고르기 전에 비어 있다
 function noPhoto(img: HTMLImageElement) {
-  if (!img.classList.contains('ph') || img.alt === '내 사진') return
+  if (!img.classList.contains('ph') || img.alt === '내 사진' || img.dataset.src) return   // data-src: 아직 받지 않기로 한 사진
   const text = document.createElement('span')
   text.className = 'ph ph-none'
   text.textContent = '사진을 불러오지 못했습니다. 공고 원문 보기'
@@ -204,13 +204,15 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     result.hidden = true
     result.innerHTML = result.style.minHeight = ''
     for (const el of document.querySelectorAll<HTMLElement>('[data-sample], #fact')) el.hidden = false
+    // 주소로 결과를 바로 열 때 받지 않고 둔 오늘의 짝 사진을 이제 받는다
+    for (const img of document.querySelectorAll<HTMLImageElement>('img[data-src]')) { img.src = img.dataset.src!; delete img.dataset.src }
     picked = shared = shown = ''
     mine = null
     markPicked()
   }
   const located = (d: Dog) => { const s = shelters[d.shelter]; return !!s && s.lat !== null && s.lng !== null }
   /** big: 맨 앞의 한 마리를 크게 보인다. 내 사진은 그 한 마리와만 나란히 둔다(줄마다 되풀이하지 않는다) */
-  const rows = (dogs: Dog[], big = false) => dogs.map((d, i) => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: big && i === 0 ? mine?.url ?? undefined : undefined, lost: !!region && !located(d), big: big && i === 0 })).join('')
+  const rows = (dogs: Dog[], big = false) => dogs.map((d, i) => dogRow(d, shelters[d.shelter], { day, photos, kept: saved.kept.some(k => k.id === d.id), mine: big && i === 0 ? mine?.url ?? undefined : undefined, lost: !!region && !located(d), big: big && i === 0, first: big && i === 0 })).join('')
   /** 고른 품종의 칩에 형광 면과 "고름"을 보인다. 칩에 없는 품종이면 [다른 품종]에 보인다(이름은 결과의 제목에 있다) */
   function markPicked() {
     let onChip = false

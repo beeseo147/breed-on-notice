@@ -8,8 +8,9 @@
   --mark: #ffd43b;       /* 형광 표시: 고른 것과 강조할 수. 면으로만 쓴다(그 위의 먹색 글자 12.30:1). 종이 위에서 글자색으로 쓰지 않는다(1.30:1). 먹색 면 위의 가장 큰 수 하나만 형광 글자 */
 
   /* 글꼴: 바탕체는 AI가 한 말에만 쓴다. 제목·값·단추는 돋움체이고, 제목과 큰 수는 가장 굵은 900이다 */
-  --font-said: "Gowun Batang", "Nanum Myeongjo", serif;
-  --font-body: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-said: "Gowun Batang Core", "Gowun Batang", "Nanum Myeongjo", serif;
+  /* Core: 이 사이트가 쓰는 글자만 담은 한 벌(빌드가 만든다, scripts/subset-font.ts). 거기 없는 글자는 조각으로 나뉜 원래 글꼴이 받는다 */
+  --font-body: "Pretendard Core", "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
   /* 글자 크기 14·16·20·28·44, 전단 제목만 폭을 따라 58~96 */
   --fs-14: 0.875rem;

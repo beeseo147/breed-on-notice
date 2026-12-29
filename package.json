@@ -11,13 +11,14 @@
     "profile": "node scripts/profile-photos.ts",
     "data": "node scripts/build-data.ts",
     "dev": "npm run data && astro dev",
-    "build": "npm run data && astro build && node scripts/check-secrets.ts dist",
+    "build": "npm run data && astro build && node scripts/subset-font.ts dist && node scripts/check-secrets.ts dist",
     "test": "node --test \"tests/*.test.ts\" && node scripts/check-secrets.ts",
     "test:dist": "node --test tests/dist.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "subset-font": "^2.10.0",
     "typescript": "^7.1.2"
   },
   "dependencies": {

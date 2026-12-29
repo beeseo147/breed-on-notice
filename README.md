@@ -241,7 +241,7 @@ curl -s http://localhost:4321/breed/q38904/ | grep -o '답 [0-9]*편 중 [0-9]*�
 | 첫 화면 순서 | 제목, 하는 일 한 줄, [강아지 사진 고르기], 오늘의 짝의 두 사진, 보호소 전화. 폭 390에 높이 844면 밀지 않고 여기까지 보인다 |
 | 사진을 고른 뒤 순서 | 내 사진과 오늘 가장 닮은 개, 운영 시각과 보호소 전화, 닮은 품종 셋, 내 지역과 체중 고르기, AI가 붙인 “다만”, 닮은 개의 목록 |
 | 색 | 갱지 `#f4f5f0`에 먹색 `#171a18`. 형광 `#ffd43b`은 고른 것과 강조할 수에만 쓴다. 먹색 면은 다음에 할 일(사진 고르기, 보호소 전화)과 자료에서 찾은 사실 하나에만 쓴다. 링크는 색이 아니라 밑줄이다 |
-| 글꼴 | 바탕체(고운바탕)는 AI가 한 말에만. 제목, 값, 단추는 Pretendard이고 제목과 큰 수는 가장 굵은 900 |
+| 글꼴 | 바탕체(고운바탕)는 AI가 한 말에만. 제목, 값, 단추는 Pretendard이고 제목과 큰 수는 가장 굵은 900. 빌드가 이 사이트에 쓰인 글자만 담은 두 벌을 만들어 먼저 쓰고(`scripts/subset-font.ts`), 거기 없는 글자는 조각으로 나뉜 원래 글꼴이 받음 |
 | 크기 | 전단 제목은 폭의 19%(58~96), 쪽 제목 44, 묶음 제목 28, 이름 20, 본문 16, 출처 14 |
 | 여백 | 옆 16, 큰 묶음 사이 56. 묶음은 상자로 두르지 않고 3px 선 하나로 가른다 |
 | 사진 | 나란한 두 사진은 화면 끝에서 끝까지. 사이는 4px |
@@ -270,7 +270,7 @@ curl -s http://localhost:4321/breed/q38904/ | grep -o '답 [0-9]*편 중 [0-9]*�
 
 - 누르는 자리는 가로세로 44px 이상([tokens.css:36](src/styles/tokens.css#L36)의 `--touch`). 글 속의 짧은 링크는 줄 높이를 그대로 두고 누르는 자리만 넓힙니다([base.css:36](src/styles/base.css#L36)의 `.tap`).
 - 자판 초점은 3px 먹색 윤곽이고 먹색 면 위에서는 갱지색입니다([base.css:22](src/styles/base.css#L22)). 고른 뒤에는 초점이 결과의 제목으로 갑니다.
-- 움직임은 결과로 옮겨 가는 스크롤, 올라오는 대화 상자, 떼어지는 쪽지뿐이고, 움직임 줄이기 설정이면 모두 바로 바뀝니다([app.ts:323](src/client/app.ts#L323)).
+- 움직임은 결과로 옮겨 가는 스크롤, 올라오는 대화 상자, 떼어지는 쪽지뿐이고, 움직임 줄이기 설정이면 모두 바로 바뀝니다([app.ts:325](src/client/app.ts#L325)).
 - 고른 상태는 색과 함께 글자(“고름”, “기억해 둠”)로도 알리고, 진행과 실패는 `role="status"`인 줄에 냅니다. 품종을 고른 뒤의 안내는 화면 아래의 띠에 나와서 어디를 보고 있든 보입니다.
 - 줄마다 되풀이되는 단추(보호소 전화, 물을 말, 기억해 두기)의 읽는 이름에는 품종과 보호소 이름이 들어갑니다.
 
@@ -293,6 +293,7 @@ curl -s http://localhost:4321/breed/q38904/ | grep -o '답 [0-9]*편 중 [0-9]*�
 | [onnxruntime-web, onnxruntime-node](https://github.com/microsoft/onnxruntime) | 위 도구의 실행기(폰, 빌드) | MIT |
 | 글꼴 [고운바탕](https://github.com/yangheeryu/Gowun-Batang)(`@fontsource/gowun-batang`), [Pretendard](https://github.com/orioncactus/pretendard) | 화면과 공유 그림의 글자 | SIL OFL 1.1 |
 | [satori](https://github.com/vercel/satori), [resvg-js](https://github.com/yisibl/resvg-js) | 공유 그림 만들기(빌드에서만) | MPL-2.0 |
+| [subset-font](https://github.com/papandreou/subset-font) | 쓰인 글자만 담은 글꼴 만들기(빌드에서만) | BSD-3-Clause |
 | [Astro](https://github.com/withastro/astro), `@astrojs/sitemap` | 사이트 빌드 | MIT |
 
 라이선스는 2026-12-23에 설치된 꾸러미의 `package.json`·라이선스 파일과 모델 카드에서 확인했습니다. 시험 사진의 출처는 「화면」에 있습니다.

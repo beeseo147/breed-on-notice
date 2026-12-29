@@ -114,6 +114,8 @@ export type RowOpts = {
   lost?: boolean
   /** 목록의 맨 앞 한 마리: 사진을 크게 보인다 */
   big?: boolean
+  /** 화면 맨 위에 오는 사진: 미루지 않고 먼저 받는다(결과의 큰 한 마리) */
+  first?: boolean
 }
 
 /** 공유할 글: 어느 지역 보호소의 어떤 개이고 공고가 언제까지인지. 사진은 공유하지 않는다 */
@@ -161,7 +163,7 @@ export function askDog(dog: Dog, shelter: Shelter | undefined): string {
 export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): string {
   const notice = noticeUrl(dog.id)
   const photo = !o.photos ? `${out(notice, 'ph ph-none')}>공고 원문에서 사진 보기</a>`
-    : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}" width="96" height="96" loading="lazy" decoding="async"></a>`
+    : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}" width="96" height="96"${o.first ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></a>`
     : `${out(notice, 'ph ph-none')}>사진이 없습니다. 공고 원문 보기</a>`
   const facts = dogFacts(dog)
   const [tag, when] = statusTag(dog, o.day)
