@@ -72,6 +72,9 @@ const strip = $('strip')
 const note = (text: string, action = '') => {
   if (strip) strip.innerHTML = text && `<span>${text}</span>${action && `${action}<button class="btn" type="button" data-hush>닫기</button>`}`
 }
+// 막대의 실제 높이만큼 스크롤의 아래 끝을 띄운다(글자 크기와 안내에 따라 높이가 바뀐다)
+const dock = strip?.parentElement
+if (dock) new ResizeObserver(() => document.documentElement.style.setProperty('--dock', `${dock.offsetHeight}px`)).observe(dock, { box: 'border-box' })
 
 // ── 기억해 두기, 달력, 복사
 function syncKept(id: string) {
@@ -90,7 +93,6 @@ function syncBar() {
   if (!savedBar || !savedCount) return
   const n = saved.kept.length
   savedBar.hidden = !n
-  document.body.classList.toggle('has-bar', n > 0)
   if (n) savedCount.textContent = savedLabel(n)
 }
 syncBar()

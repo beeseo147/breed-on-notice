@@ -1,7 +1,7 @@
 /* 폭 320부터 한 칸, 900부터 두 칸. 바탕, 글, 단추, 품종의 머리, 개 한 줄. 색과 크기는 tokens.css의 것만 쓴다. */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }   /* display를 준 클래스에 hidden이 지지 않게 */
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--dock, 0px) + var(--sp-8)); }   /* 자판으로 옮긴 초점이 아래 막대에 가리지 않게. --dock은 막대의 실제 높이(app.ts) */
 body {
   margin: 0;
   overflow-x: clip;   /* 끝에서 끝까지 놓은 면이 스크롤 막대 폭만큼 넘치지 않게 */
@@ -23,7 +23,7 @@ mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); 
 .band :focus-visible { outline-color: var(--paper); }
 .pair figure > a:first-child:focus-visible, .dog-big .dog-ph a:focus-visible { outline-offset: calc(-1 * var(--rule-strong)); }   /* 화면 끝까지 놓인 사진: 윤곽을 안쪽에 */
 
-.page { max-width: var(--measure); margin: 0 auto; padding: 0 var(--sp-16) var(--sp-40); }
+.page { max-width: var(--measure); margin: 0 auto; padding: 0 max(var(--sp-16), env(safe-area-inset-right)) calc(var(--sp-40) + var(--dock, 0px)) max(var(--sp-16), env(safe-area-inset-left)); }   /* 가로로 든 폰의 카메라 자리와 아래 막대를 비킨다 */
 .small { font-size: var(--fs-14); line-height: var(--lh-small); }
 .soft { color: var(--ink-soft); }
 .mt-8 { margin-top: var(--sp-8); }
@@ -64,7 +64,7 @@ mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); 
 .fact { margin-top: var(--sp-24); }
 .fact-text { max-width: 36em; }
 .pick { margin-top: var(--sp-16); }
-.fact a:not(.tap), .wrap-link a { padding: 14px 0; }   /* 줄바꿈되는 긴 링크: 줄 높이는 그대로, 누르는 자리만 위아래로 */
+.fact a:not(.tap), .wrap-link a { position: relative; padding: 14px 0; }   /* 줄바꿈되는 긴 링크: 줄 높이는 그대로, 누르는 자리만 위아래로 */
 
 /* 단추 */
 .btn {
@@ -209,7 +209,6 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .strip :focus-visible { outline-color: var(--mark); }
 .savedbar { padding: var(--sp-8) var(--sp-16) calc(var(--sp-8) + env(safe-area-inset-bottom)); border-top: var(--rule-strong) solid var(--ink); background: var(--paper); }
 .savedbar .btn { display: flex; width: 100%; max-width: calc(var(--measure) - 2 * var(--sp-16)); margin: 0 auto; background: var(--mark); }
-.has-bar .page { padding-bottom: calc(var(--sp-40) + var(--touch) + var(--sp-24) + env(safe-area-inset-bottom)); }
 
 /* 개 한 줄 = 공고 한 장: 맨 위에 공고 줄과 상태 도장, 본문, 절취선 아래에 단추. 상자가 아니라 괘선과 여백으로 가른다 */
 .grp { margin-top: var(--sp-40); }
@@ -292,13 +291,22 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .foot p + p { margin-top: var(--sp-24); }   /* 위아래 링크의 누르는 자리가 겹치지 않게 */
 
 
+/* 가로로 든 폰과 태블릿부터, 큰 한 마리: 왼쪽에 사진, 오른쪽에 이름과 단추. 사진이 화면보다 길어져 전화 단추를 밀어내지 않게 */
+@media (min-width: 640px) {
+  .dog-big { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; gap: var(--sp-8) var(--sp-24); }
+  .dog-big :is(.dog-body, .dog-cut) { display: contents; }
+  .dog-big .dog-top { grid-column: 1 / -1; }
+  .dog-big .dog-ph { grid-row: 2 / span 4; align-self: start; margin-left: 0; margin-right: 0; }
+  .dog-big :is(.dog-tx, .dog-act, .dog-more, .copybox) { grid-column: 2; align-self: start; }
+}
+
 /* 넓은 화면: 왼쪽에 제목과 단추, 오른쪽에 두 사진. 개 목록은 두 줄로 */
 @media (min-width: 900px) {
   .home .page, .home .savedbar .btn { max-width: 1040px; }
   .poster { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-40); align-items: start; }
   .today { margin-top: var(--sp-24); }
   .pair { gap: var(--sp-16); }
-  .pair, .dog-big .dog-ph { margin-left: 0; margin-right: 0; }
+  .pair { margin-left: 0; margin-right: 0; }
   .pair figcaption, .pair .btn-row, .pair figure + figure figcaption, .pair figure + figure .btn-row { margin-left: 0; margin-right: 0; }
   .pair figure .hours, .pair figure + figure .hours { margin-left: 0; margin-right: 0; }
   .home .status { max-width: var(--measure); }
@@ -308,10 +316,5 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
   .home .dogs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-24) var(--sp-40); }
   .home .dog + .dog { margin-top: 0; }
   .home .dog-big { grid-column: 1 / -1; }
-  /* 큰 한 마리: 왼쪽에 사진, 오른쪽에 이름과 단추 */
-  .home .dog-big { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; gap: var(--sp-8) var(--sp-24); }
-  .home .dog-big :is(.dog-body, .dog-cut) { display: contents; }
-  .home .dog-big .dog-top { grid-column: 1 / -1; }
-  .home .dog-big .dog-ph { grid-row: 2 / span 4; align-self: start; }
-  .home .dog-big :is(.dog-tx, .dog-act, .dog-more, .copybox) { grid-column: 2; align-self: start; }
+  .home .dog-big { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 }
