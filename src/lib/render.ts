@@ -129,7 +129,7 @@ export const keepButton = (dog: Pick<Dog, 'id' | 'kind' | 'org'>, kept: boolean)
 /** 개 한 마리에 바로 할 수 있는 일: 보호소 전화(번호가 없으면 공고 원문으로), 물을 말, 기억해 두기. 개 한 줄과 첫 화면의 견본이 같이 쓴다 */
 export const dogActs = (dog: Dog, shelter: Shelter | undefined, kept = false) => {
   const which = esc(`${dog.kind}, ${shelter?.name ?? dog.org}`)
-  return (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}" aria-label="보호소 전화: ${which}">보호소 전화</a>` : `${out(noticeUrl(dog.id), 'btn')} aria-label="공고에서 전화 확인: ${which}">공고에서 전화 확인</a>`)
+  return (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}" aria-label="보호소 전화: ${which}">보호소 전화</a>` : `${out(noticeUrl(dog.id), 'btn')} aria-label="공고에서 전화 확인: ${which} (새 창)">공고에서 전화 확인</a>`)
     + `<button class="btn" type="button" data-copy="${esc(askDog(dog, shelter))}" aria-label="물을 말: ${which}">물을 말</button>` + keepButton(dog, kept)
 }
 
@@ -177,15 +177,15 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
   return `<li class="dog${o.big ? ' dog-big' : ''}${o.mine ? ' dog-pair' : ''}" data-id="${esc(dog.id)}">`
     + `<p class="dog-top small"><span>${when}</span><span class="tag">${tag}</span></p>`
     + `<div class="dog-body"><div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
-    + `<div class="dog-tx"><p class="dog-name">${out(notice)}>${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
+    + `<div class="dog-tx"><p class="dog-name">${out(notice)} aria-label="${esc(dog.kind)} 공고 원문: ${esc(dog.org)}, 유기번호 ${esc(dog.id)} (새 창)">${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
     + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p>`
     + `<p class="small soft">유기번호 ${esc(dog.id)}</p>${hoursLine(shelter)}</div></div>`
     + `<div class="dog-cut"><div class="dog-act btn-row">${dogActs(dog, shelter, o.kept)}</div>`
     + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '공유', '특징'].filter(Boolean).join(' · ')}<span class="vh">: ${esc(dog.kind)}, ${esc(dog.org)}</span></summary>`
     + (more ? `<p class="small">${esc(more)}</p>` : '')
     + (place ? `<p class="small">${esc(place)}</p>` : '')
-    + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')}>길찾기</a>` : ''}`
-    + (calendar ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고가 끝나는 날 다시 확인을 달력에</button>` : '')
+    + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')} aria-label="길찾기: ${esc(shelter.name)} (새 창)">길찾기</a>` : ''}`
+    + (calendar ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고 끝나는 날 달력에 넣기</button>` : '')
     + `<button class="btn" type="button" data-share="${esc(shareText(dog, o.day))}" data-b="${esc(dog.breed ?? '')}" data-d="${esc(dog.id)}">공유</button>`
     + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></div></li>`
 }
@@ -223,7 +223,7 @@ const fromTable = (line: TalkLine) => (line as TalkLine & { table?: boolean }).t
 export function quote(line: TalkLine, questions: Questions): string {
   const q = questions.find(x => x.q === line.q)
   return (fromTable(line) ? `<span class="cell">표의 칸: ${esc(line.text)}</span>` : `<q>${esc(line.text)}</q>`) + `<cite class="small soft">${esc(line.model)} · ${md(line.week)} 측정`
-    + (q ? ` · ${out(q.url, 'tap')}>GenRank 질문 원본</a>` : '') + `</cite>`
+    + (q ? ` · ${out(q.url, 'tap')} aria-label="GenRank 질문 원본: ${esc(q.text)} (새 창)">GenRank 질문 원본</a>` : '') + `</cite>`
 }
 
 /** 그 품종을 꼽은 답의 수. 질문 가운데 권하는 질문이 아닌 것(많이 키우는 품종의 순위)이 있어 "권함"이 아니라 "꼽음"으로 적는다. "AI N곳이", "답 N편 중 M편"으로 적는다 */

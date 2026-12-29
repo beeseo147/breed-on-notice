@@ -85,7 +85,7 @@ const actual = [
     <h2 class="sec-h" id="q-h">질문별 꼽은 답 수</h2>
     <ul class="rows rows-two mt-8">
       {talk.byQuestion.map(q => (
-        <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><span class="small soft">답 {q.answers}편 중 {q.rec}편 · <a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 질문 원본</a></span></li>
+        <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><span class="small soft">답 {q.answers}편 중 {q.rec}편 · <a class="tap" href={q.url} target="_blank" rel="noopener" aria-label={`GenRank 질문 원본: ${q.text} (새 창)`}>GenRank 질문 원본</a></span></li>
       ))}
     </ul>
   </section>}

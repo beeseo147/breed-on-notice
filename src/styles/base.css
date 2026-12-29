@@ -17,6 +17,8 @@ p, li { text-wrap: pretty; }   /* 마지막 줄에 낱말 하나만 남지 않�
 ::selection { background: var(--mark); color: var(--ink); }
 ul, ol { list-style: none; }
 img { display: block; max-width: 100%; }
+/* 새 창으로 여는 링크: 화면 읽기 프로그램에 그렇게 알린다(보이는 글은 그대로) */
+a[target="_blank"]:not([aria-label])::after { content: "" / " (새 창)"; }
 a { color: inherit; text-decoration-thickness: 1px; text-decoration-color: var(--rule); text-underline-offset: 4px; }   /* 링크는 색이 아니라 밑줄로 안다 */
 mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); }   /* 형광 표시: 면으로만 */
 :focus-visible { outline: var(--rule-strong) solid var(--ink); outline-offset: 2px; }

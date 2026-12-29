@@ -138,7 +138,7 @@ const stLines = st ? shelterLines(st, 2) : []
       <ul class="rows rows-two mt-8">
         {site.questions.map(q => {
           const t = st?.byQuestion.find(x => x.q === q.q)
-          return <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><span class="small soft">{t && `보호소를 말한 답 ${n(t.answers)}편 중 ${n(t.said)}편 · `}<a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>
+          return <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><span class="small soft">{t && `보호소를 말한 답 ${n(t.answers)}편 중 ${n(t.said)}편 · `}<a class="tap" href={q.url} target="_blank" rel="noopener" aria-label={`GenRank 원본: ${q.text} (새 창)`}>GenRank 원본</a></span></li>
         })}
       </ul>
     </section>
@@ -156,7 +156,7 @@ const stLines = st ? shelterLines(st, 2) : []
             <tr>
               <th scope="row"><a href={href(base, `breed/${b.key}/`)}>{b.ko}</a></th>
               <td>{site.talk[b.key].page
-                ? <a href={site.talk[b.key].page} target="_blank" rel="noopener" aria-label={`${n(site.talk[b.key].recAnswers)}편. GenRank의 ${b.ko} 쪽`}>{n(site.talk[b.key].recAnswers)}편</a>
+                ? <a href={site.talk[b.key].page} target="_blank" rel="noopener" aria-label={`${n(site.talk[b.key].recAnswers)}편. GenRank의 ${b.ko} 쪽 (새 창)`}>{n(site.talk[b.key].recAnswers)}편</a>
                 : `${n(site.talk[b.key].recAnswers)}편`}</td>
               <td>{n(recorded(b.key))}마리</td>
             </tr>

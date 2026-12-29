@@ -39,7 +39,7 @@ const shelterSaid = shelter?.said ? shelterLines(site.shelterTalk!, 3, question.
       <thead><tr><th scope="col">품종</th><th scope="col">꼽은 답<br>({num(answers)}편 중)</th><th scope="col">오늘<br>기록된 개</th></tr></thead>
       <tbody>
         {rows.map(({ breed, rec }) => (
-          <tr><th scope="row"><a href={href(base, `breed/${breed.key}/`)}>{breed.ko}</a></th><td>{site.talk[breed.key].page ? <a href={site.talk[breed.key].page} target="_blank" rel="noopener" aria-label={`${num(rec)}편. GenRank의 ${breed.ko} 쪽`}>{num(rec)}편</a> : `${num(rec)}편`}</td><td>{num(recorded(breed.key))}마리</td></tr>
+          <tr><th scope="row"><a href={href(base, `breed/${breed.key}/`)}>{breed.ko}</a></th><td>{site.talk[breed.key].page ? <a href={site.talk[breed.key].page} target="_blank" rel="noopener" aria-label={`${num(rec)}편. GenRank의 ${breed.ko} 쪽 (새 창)`}>{num(rec)}편</a> : `${num(rec)}편`}</td><td>{num(recorded(breed.key))}마리</td></tr>
         ))}
       </tbody>
     </table>

@@ -240,7 +240,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     let file: DogsFile, heads: HeadsFile
     try { [file, heads] = await getData() } catch {
       if (!shown) result.hidden = true   // 주소로 바로 열던 자리를 비워 두지 않는다
-      return note('자료를 불러오지 못했습니다. 연결을 확인해 주세요.', '<button class="btn" type="button" data-retry>다시 시도</button>')
+      return note('보호소 자료를 받지 못했습니다. 연결을 확인하고 다시 시도해 주세요.', '<button class="btn" type="button" data-retry>다시 시도</button>')
     }
     const head = headOf(heads, picked)
     if (!head) { closeResult(); return note('이 품종의 자료가 없습니다. 다른 품종을 골라 주세요.', ' ') }
@@ -401,7 +401,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     }
     preview(URL.createObjectURL(file))
     reading = true
-    say('사진 읽는 도구를 준비하는 중입니다. 그동안 아래에서 품종을 골라 볼 수 있습니다.')
+    say('사진 읽는 모델을 준비하는 중입니다. 그동안 아래에서 품종을 골라 볼 수 있습니다.')
     try {
       const [{ recognize }, model] = await Promise.all([import('./recognize.ts'), get<ModelFile>('data/model.json')])
       const like = await recognize(image, model, say)
@@ -420,11 +420,11 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     } catch (e) {
       if (me !== job) return
       if ((e as Error).name === 'RetryOtherWay') {
-        fail('사진 읽기에 실패했습니다. [다시 시도]를 누르면 다른 방식으로 읽습니다. 아래에서 품종을 골라도 됩니다.')
+        fail('사진 읽기에 실패했습니다. [다시 시도]를 누르면 화면을 새로 열어 다른 방식으로 읽습니다(사진은 다시 골라야 합니다). 아래에서 품종을 골라도 됩니다.')
         status.insertAdjacentHTML('beforeend', ' <button class="btn" type="button" data-reload>다시 시도</button>')
         return
       }
-      fail('사진 읽기에 실패했습니다(모델을 받지 못했거나 이 기기에서 돌리지 못했습니다). 아래에서 품종을 골라 주세요.')
+      fail('사진 읽기에 실패했습니다(사진 읽는 모델을 받지 못했거나 이 기기에서 쓸 수 없습니다). 아래에서 품종을 골라 주세요.')
       if (seen(status)) chips.querySelector<HTMLElement>('[data-pick]')?.focus()
     } finally { image.close(); if (me === job) reading = false }
   }
@@ -445,7 +445,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const asked = search.value.trim()
     for (const li of dialog.querySelectorAll<HTMLElement>('#breed-list li')) { li.hidden = asked ? !matchesBreed(li.dataset.name ?? '', search.value) : 'top' in li.dataset; found += Number(!li.hidden) }
     // 찾은 수와 없음을 대화 상자 안의 알림 자리에 적는다(열린 대화 상자의 바깥은 읽히지 않는다)
-    if (none) none.textContent = !asked ? '' : found ? `${found}개` : '그 이름의 품종이 없습니다. 보호소가 품종을 모르면 적는 이름은 믹스견입니다.'
+    if (none) none.textContent = !asked ? '' : found ? `찾은 품종 ${found}개` : '그 이름의 품종이 없습니다. 보호소가 품종을 모르면 적는 이름은 믹스견입니다.'
   })
   result.addEventListener('change', e => {
     const el = e.target as HTMLSelectElement
