@@ -189,12 +189,16 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const only = size ? ` · 지금 체중 ${SIZES[size][0]}만` : ''
 
     const near = region && `${esc(region)} 보호소들의 가운데에서 가까운 순`
-    // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 오늘 공고 전체에서 가장 닮은 개를 결과의 맨 위에(고른 품종, 거르기, 지역에 따라 바뀌지 않는다), 품종만 골랐으면 기록된 첫 개를 목록에서
+    // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 오늘 공고 전체에서 가장 닮은 개를 결과의 맨 위에(고른 품종, 거르기, 지역에 따라 바뀌지 않는다), 품종만 골랐으면 목록의 첫 개를 맨 위로 올리고 목록에서는 되풀이하지 않는다
     const top = mine && rankDogs(mine.like, file.dogs)[0], best = top ? top.dog : undefined
-    const featured = mine ? (best ? -1 : 0) : (lists[0].length ? 0 : 1)
+    const lead = mine ? -1 : lists[0].length ? 0 : lists[1].length ? 1 : -1
+    const featured = mine && !best ? 0 : -1
+    // 맨 위의 한 마리는 바로 전화할 수 있는 개. 그런 개가 없으면 목록의 첫 개
+    const callable = lead < 0 ? undefined : lists[lead].find(d => shelters[d.shelter]?.tel)
+    if (callable) lists[lead] = [callable, ...lists[lead].filter(d => d !== callable)]
     // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
     const group = (i: number, title: string, note: string, empty: string) => `<section class="grp" id="grp-${i}" tabindex="-1"><h3 class="grp-h">${title}</h3>`
-      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다. 위에서 크기를 바꿔 보세요.` : empty, picked !== 'mix')) + `</section>`
+      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}${i === lead && lists[i].length === 1 ? '<p class="mt-8">맨 위에 보인 한 마리입니다.</p>' : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(i === lead ? 1 : 0, PAGE), i === featured)}</ul>${moreButton(i, PAGE)}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다. 위에서 크기를 바꿔 보세요.` : empty, picked !== 'mix')) + `</section>`
     const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
     // 닮은 품종 셋: 첫째의 점수를 가득 찬 막대로 놓고 나머지를 견준다. 맞을 확률이 아니므로 수로 적지 않는다
     const guessRow = (key: string, p: number, first: number) => `<li><button class="guess-row" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}"><span class="guess-name">${esc(heads.heads[key].ko)}${key === picked ? ' · 고름' : ''}</span>`
@@ -215,7 +219,9 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     result.innerHTML = (mine ? `<div class="guess">${best ? `<h2 class="grp-h">${top!.score >= heads.likeMin ? '오늘 가장 닮은 개' : '그래도 가장 가까운 개'}</h2><p class="small soft">사진이 닮았다는 자동 판정이며 혈통이 아닙니다</p><ul class="dogs">${rows([best], true)}</ul>` : ''}`
       + `<h2 class="grp-h">폰이 보기에 가까운 품종</h2><ul>${three.map(([key, p]) => guessRow(key, p, three[0][1])).join('')}</ul>`
       + `<p class="small soft mt-8">막대는 셋끼리 견준 점수이며 맞을 확률이 아닙니다. 아니면 바꿔 주세요.</p>`
-      + `<div class="btn-row">${pickButton('mix', '믹스견이에요')}<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>` : '')
+      + `<div class="btn-row">${pickButton('mix', '믹스견이에요')}<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>`
+      : lead < 0 ? '' : `<div class="guess"><h2 class="grp-h">${ko}${lead ? `${josa(head.ko, '을', '를')} 닮은 개` : `${josa(head.ko, '으로', '로')} 기록된 개`}</h2>`
+        + `<p class="small soft">${lead ? '사진이 닮았다는 자동 판정이며 혈통이 아닙니다' : `${callable ? '전화할 수 있는 개 가운데 ' : ''}${near ? '가장 가까운' : '공고 종료일이 가장 이른'} 개`}</p><ul class="dogs">${rows([lists[lead][0]], true)}</ul></div>`)
       + (jumps ? `<nav class="btn-row jumps mt-16" aria-label="보호소의 개로 바로 가기">${jumps}</nav>` : '')
       + head.html
       + `<div class="field mt-16"><p><label class="small" for="region">내 지역</label><select id="region"><option value="">고르지 않음</option>`
@@ -236,7 +242,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     if (move) {
       // 움직임은 이것 하나다. 움직임 줄이기 설정이면 바로 옮긴다
       result.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-      const title = result.querySelector<HTMLElement>(mine ? '.guess .grp-h' : '.slip-name')
+      const title = result.querySelector<HTMLElement>('.guess .grp-h, .slip-name')
       if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
     }
     history.replaceState(null, '', `?b=${encodeURIComponent(picked)}`)

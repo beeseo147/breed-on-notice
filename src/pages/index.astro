@@ -66,12 +66,11 @@ const stLines = st ? shelterLines(st, 2) : []
             )
           })}
         </div>
-        <p class="small mt-8">{s.fixture ? '견본 자료로 만든 짝입니다.' : `${stamp(s.fetchedAt)}에 받은 실제 공고 두 건입니다.`} 닮음 점수 {sample.score}(1이 가장 닮음). 사진을 고르면 내 사진으로 이렇게 찾습니다.</p>
+        <p class="small mt-8">{s.fixture ? '견본 자료로 만든 짝입니다.' : `${stamp(s.fetchedAt)}에 받은 실제 공고 두 건입니다.`} 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
         <details class="fold small soft">
           <summary>이 짝을 고른 법</summary>
-          <p>AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다. 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다.</p>
+          <p>닮음 점수는 {sample.score}입니다(1이 가장 닮음). AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다. 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다.</p>
         </details>
-        <p class="small soft">사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
       </section>
     )}
 
@@ -112,9 +111,6 @@ const stLines = st ? shelterLines(st, 2) : []
       <h2 class="sec-h" id="shelter-h">품종을 물었는데, AI가 보호소를 말했습니다</h2>
       <p class="mt-8"><mark class="hl">답 {n(st.answers)}편 중 {n(st.said)}편</mark> <span class="small soft">보호소나 유기견, 임시보호를 말한 답 · {span}</span></p>
       {stLines.map(l => <p class="said" set:html={quote(l, site.questions)} />)}
-      <ul class="rows mt-16">
-        {st.byQuestion.filter(q => q.said > 0).map(q => <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small soft">답 {n(q.answers)}편 중 {n(q.said)}편 · <a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>)}
-      </ul>
     </section>
   )}
   {site.fact.text && (
@@ -125,7 +121,6 @@ const stLines = st ? shelterLines(st, 2) : []
           <li>
             <p class="small">{b.label}</p>
             <p class="bar-row"><b class="bar-pct">{Math.round(b.n / b.of * 100)}%</b><span class="bar-track" aria-hidden="true"><span class="bar-fill" style={`width:${b.n / b.of * 100}%`}></span></span></p>
-            <p class="small soft">{n(b.of)}{b.unit} 중 {n(b.n)}{b.unit}</p>
           </li>
         ))}
       </ul>
@@ -139,8 +134,11 @@ const stLines = st ? shelterLines(st, 2) : []
   {site.questions.length > 0 && (
     <section class="sec">
       <h2 class="sec-h">질문마다 AI가 꼽은 품종</h2>
-      <ul class="rows">
-        {site.questions.map(q => <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a> <span class="small"><a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>)}
+      <ul class="rows mt-8">
+        {site.questions.map(q => {
+          const t = st?.byQuestion.find(x => x.q === q.q)
+          return <li><a href={href(base, `question/${q.q}/`)}>{q.text}</a><br><span class="small soft">{t && `보호소를 말한 답 ${n(t.answers)}편 중 ${n(t.said)}편 · `}<a class="tap" href={q.url} target="_blank" rel="noopener">GenRank 원본</a></span></li>
+        })}
       </ul>
     </section>
   )}

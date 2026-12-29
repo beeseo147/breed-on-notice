@@ -12,6 +12,9 @@ body {
   overflow-wrap: anywhere;
 }
 h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }   /* 마지막 줄에 낱말 하나만 남지 않게 */
+::selection { background: var(--mark); color: var(--ink); }
 ul, ol { list-style: none; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration-thickness: 1px; text-decoration-color: var(--rule); text-underline-offset: 4px; }   /* 링크는 색이 아니라 밑줄로 안다 */
@@ -116,7 +119,7 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 /* 사실의 막대: 먹색 테두리 안을 형광 면으로 채운다 */
 .bars li { margin-top: var(--sp-16); }
 .bar-row { display: flex; align-items: center; gap: var(--sp-12); }
-.bar-pct { min-width: 96px; font: 900 var(--fs-44)/1.1 var(--font-body); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.bar-pct { min-width: 96px; font: 900 var(--fs-44)/1.1 var(--font-body); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .bars li:first-child .bar-pct { color: var(--mark); font-size: var(--fs-poster); }   /* 가장 큰 수 하나. 먹색 면 위에서만 형광을 글자에 쓴다 */
 .bars li:first-child .bar-row { display: block; }
 .bars li:first-child .bar-track { display: block; }
@@ -158,7 +161,7 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .jumps .btn { flex: 1 1 0; }
 
 /* 품종 쪽지: 전단 아래의 떼어 가는 세로 쪽지. 이름은 세로로, 위에 AI가 꼽은 답의 수. 고르면 형광으로 바뀌고 살짝 떼어진다 */
-.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--touch), 1fr)); gap: var(--sp-12) 0; margin-top: var(--sp-12); }
+.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--touch), 1fr)); gap: var(--sp-12) 0; margin-top: var(--sp-12); }
 .chip { display: flex; min-width: var(--touch); padding: 0; border: 0; border-top: var(--rule-strong) solid var(--ink); border-right: var(--rule-w) dashed var(--rule); background: none; color: var(--ink); font: var(--fs-16)/1.2 var(--font-body); text-decoration: none; cursor: pointer; }
 .chip:first-child { border-left: var(--rule-w) dashed var(--rule); }
 .chip-box { display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--sp-8); padding: var(--sp-8) 0 var(--sp-12); transform-origin: 50% 0; }
@@ -221,6 +224,14 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 .dog-name a { display: inline-block; min-width: var(--touch); padding: 12px 12px 12px 0; margin: -12px -12px -12px 0; }
 .dog-facts { font-size: var(--fs-16); font-weight: 400; }
 .dog-cut { padding-top: var(--sp-8); border-top: var(--rule-w) dashed var(--ink); }   /* 절취선 */
+/* 목록의 개: 사진 오른쪽에 이름, 보호소, 단추를 모은다. 접은 글은 아래에서 폭을 다 쓴다 */
+.dog:not(.dog-big, .dog-pair) { display: grid; grid-template-columns: var(--photo) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: var(--sp-8) var(--sp-12); }
+.dog:not(.dog-big, .dog-pair) :is(.dog-body, .dog-cut) { display: contents; }
+.dog:not(.dog-big, .dog-pair) .dog-ph { grid-row: 2 / span 2; align-self: start; }
+.dog:not(.dog-big, .dog-pair) :is(.dog-tx, .dog-act) { grid-column: 2; align-self: start; }
+.dog:not(.dog-big, .dog-pair) :is(.dog-top, .dog-more) { grid-column: 1 / -1; }
+.dog:not(.dog-big, .dog-pair) .dog-more { border-top: var(--rule-w) dashed var(--ink); }
+@media (max-width: 359px) { .dog:not(.dog-big, .dog-pair) .dog-act { gap: var(--sp-4); } .dog:not(.dog-big, .dog-pair) .dog-act .btn { flex: 1 1 auto; padding: var(--sp-8) 0; } }   /* 좁은 폰에서도 두 단추를 한 줄에 */
 .dog-more summary { display: flex; align-items: center; gap: var(--sp-8); min-height: var(--touch); font-size: var(--fs-14); cursor: pointer; }
 .dog-more summary::before { content: "+"; font-weight: 700; }
 .dog-more[open] summary::before { content: "−"; }
@@ -268,9 +279,17 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
   .pair { gap: var(--sp-16); }
   .pair, .dog-big .dog-ph { margin-left: 0; margin-right: 0; }
   .pair figcaption, .pair .btn-row, .pair figure + figure figcaption, .pair figure + figure .btn-row { margin-left: 0; margin-right: 0; }
-  .home .slip, .home .status { max-width: var(--measure); }
+  .home .status { max-width: var(--measure); }
+  .home .slip { columns: 2; column-gap: var(--sp-40); }   /* 왼쪽에 AI가 꼽은 말, 오른쪽에 "다만" */
+  .home .slip .but-h { break-before: column; margin-top: 0; }
+  .home .slip :is(.said, .but) { break-inside: avoid; }
   .home .dogs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-24) var(--sp-40); }
   .home .dog + .dog { margin-top: 0; }
   .home .dog-big { grid-column: 1 / -1; }
-  .home .dog-big .dog-ph { max-width: 640px; }
+  /* 큰 한 마리: 왼쪽에 사진, 오른쪽에 이름과 단추 */
+  .home .dog-big { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: var(--sp-8) var(--sp-24); }
+  .home .dog-big :is(.dog-body, .dog-cut) { display: contents; }
+  .home .dog-big .dog-top { grid-column: 1 / -1; }
+  .home .dog-big .dog-ph { grid-row: 2 / span 3; align-self: start; }
+  .home .dog-big :is(.dog-tx, .dog-act, .dog-more) { grid-column: 2; align-self: start; }
 }
