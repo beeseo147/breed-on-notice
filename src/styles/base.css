@@ -50,6 +50,9 @@ mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); 
 /* 전단의 제목: 두 줄, 둘째 줄에 형광펜. 화면에서 가장 큰 글씨 */
 .title-poster { margin-top: var(--sp-8); font-size: var(--fs-poster); line-height: 1.12; letter-spacing: -0.015em; }
 .title-poster span { display: block; }
+/* 두 줄의 자리를 먼저 잡는다. 글꼴 파일이 오기 전(.font-wait)에는 넓은 대체 글꼴로도 첫 줄이 들어가는 크기로 그린다 */
+.title-poster { min-height: 2.24em; }
+.font-wait .title-poster > * { font-size: 0.84em; }
 .title-poster mark { display: inline-block; margin-left: calc(-1 * var(--sp-4)); padding: 0 var(--sp-8) 0 var(--sp-4); }
 .sub { margin-top: var(--sp-4); }
 .lead { margin-top: var(--sp-12); line-height: 1.45; }   /* 첫 화면: 하는 일 한 줄 */
@@ -190,7 +193,7 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 
 /* 아래에서 올라오는 짧은 대화 상자(다른 품종, 기억해 둔 개). 닫기 단추가 늘 있다 */
 .sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: var(--measure); max-height: 80vh; margin: 0 auto; padding: var(--sp-12) var(--sp-16) calc(var(--sp-16) + env(safe-area-inset-bottom)); border: 0; border-top: var(--rule-strong) solid var(--ink); background: var(--paper); color: var(--ink); }
-.sheet::backdrop { background: rgb(23 26 24 / 0.5); }
+.sheet::backdrop { background: rgb(23 26 24 / 0.5); }   /* 먹색(--ink)의 절반. 2024년 이전 브라우저의 ::backdrop은 :root의 토큰을 물려받지 않아 값을 그대로 적는다 */
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheet-up 0.18s ease-out; }
   @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }

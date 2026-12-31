@@ -457,7 +457,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     else return
     // 위에서 바뀐 개의 높이만큼 화면이 밀리지 않게, 고른 자리를 그대로 둔다
     const at = el.getBoundingClientRect().top
-    void show(false).then(() => { const now = $(el.id); now?.focus({ preventScroll: true }); if (now) scrollBy(0, now.getBoundingClientRect().top - at); tell([...result.querySelectorAll('.grp > .grp-h')].map(h => h.textContent).join(', ')) })
+    void show(false).then(() => { const now = $(el.id); now?.focus({ preventScroll: true }); if (now) scrollBy(0, now.getBoundingClientRect().top - at); tell((el.id === 'sort' && sort ? `${SORTS[sort]}으로 놓았습니다. ` : '') + [...result.querySelectorAll('.grp > .grp-h')].map(h => h.textContent).join(', ')) })
   })
   document.addEventListener('click', e => {
     const el = (e.target as Element).closest<HTMLElement>('[data-pick],[data-more],[data-other],[data-again],[data-reload],[data-retry],[data-photo-result],[data-back-photo],[data-all-sizes]')

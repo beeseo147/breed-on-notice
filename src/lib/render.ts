@@ -128,7 +128,7 @@ export const keepButton = (dog: Pick<Dog, 'id' | 'kind' | 'org'>, kept: boolean)
 
 /** 개 한 마리에 바로 할 수 있는 일: 보호소 전화(번호가 없으면 공고 원문으로), 물을 말, 기억해 두기. 개 한 줄과 첫 화면의 견본이 같이 쓴다 */
 export const dogActs = (dog: Dog, shelter: Shelter | undefined, kept = false) => {
-  const which = esc(`${dog.kind}, ${shelter?.name ?? dog.org}`)
+  const which = esc(`${dog.kind}, ${shelter?.name ?? dog.org}, 확인 번호 끝 ${dog.id.slice(-4)}`)   // 같은 품종, 같은 곳의 두 마리를 가른다
   return (shelter?.tel ? `<a class="btn" href="tel:${esc(shelter.tel.replace(/[^\d+]/g, ''))}" aria-label="보호소 전화: ${which}">보호소 전화</a>` : `${out(noticeUrl(dog.id), 'btn')} aria-label="공고에서 전화 확인: ${which} (새 창)">공고에서 전화 확인</a>`)
     + `<button class="btn" type="button" data-copy="${esc(askDog(dog, shelter))}" aria-label="물을 말: ${which}">물을 말</button>` + keepButton(dog, kept)
 }
@@ -163,7 +163,7 @@ export function askDog(dog: Dog, shelter: Shelter | undefined): string {
 export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): string {
   const notice = noticeUrl(dog.id)
   const photo = !o.photos ? `${out(notice, 'ph ph-none')}>공고 원문에서 사진 보기</a>`
-    : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}" width="96" height="96"${o.first ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></a>`
+    : dog.photo ? `${out(notice)}><img class="ph" src="${esc(dog.photo)}" alt="보호소 사진: ${esc(dog.kind)}, ${esc(dog.org)}, 확인 번호 끝 ${esc(dog.id.slice(-4))}" width="96" height="96"${o.first ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></a>`
     : `${out(notice, 'ph ph-none')}>사진이 없습니다. 공고 원문 보기</a>`
   const facts = dogFacts(dog)
   const [tag, when] = statusTag(dog, o.day)

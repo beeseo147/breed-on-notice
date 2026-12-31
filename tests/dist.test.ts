@@ -42,6 +42,13 @@ test('다시 온 사람의 맨 위 자리: 높이를 적는 쪽(스크립트)과
   assert.ok(files(/^_astro\/.*\.js$/).some(f => read(f).includes(key)), '스크립트')
 })
 
+test('큰 제목의 자리: 글꼴을 기다리는 표시를 붙이는 쪽과 그때의 크기를 정한 쪽이 첫 HTML에 함께 있다', { skip }, () => {
+  const html = read('index.html')
+  assert.match(html, /classList\.add\('font-wait'\)/)
+  assert.match(html, /\.font-wait \.title-poster/)
+  assert.ok(html.indexOf('@font-face') < html.indexOf("classList.add('font-wait')"), '글꼴 선언이 먼저 있어야 기다릴 글꼴을 안다')
+})
+
 test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 오늘의 짝의 글과 두 사진', { skip }, () => {
   const html = read('index.html')
   assert.match(attr(html, /<p class="fact-text"[^>]*>([\s\S]*?)<\/p>/), /답 \d+편 중 \d+편/)

@@ -58,7 +58,7 @@ const stLines = st ? shelterLines(st, 2) : []
             return (
               <figure>
                 {photos && d.photo
-                  ? <a href={noticeUrl(d.id)} target="_blank" rel="noopener"><img class="ph" src={d.photo} alt={`보호소 사진: ${d.kind}, ${d.org}`} width="176" height="176" fetchpriority="high"></a>
+                  ? <a href={noticeUrl(d.id)} target="_blank" rel="noopener"><img class="ph" src={d.photo} alt={`보호소 사진: ${d.kind}, ${d.org}, 확인 번호 끝 ${d.id.slice(-4)}`} width="176" height="176" fetchpriority="high"></a>
                   : <a class="ph ph-none" href={noticeUrl(d.id)} target="_blank" rel="noopener">공고 원문에서 사진 보기</a>}
                 <figcaption class="small"><a class="tap" href={noticeUrl(d.id)} target="_blank" rel="noopener"><b class="pair-name">{d.kind}</b>{label}</a><br>{d.org}<br><span class="tag">{tag}</span></figcaption>
                 <div class="btn-row mt-8" set:html={dogActs(d, file.shelters[d.shelter])} />

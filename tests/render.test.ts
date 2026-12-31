@@ -449,7 +449,7 @@ test('기억해 둔 개 막대의 글', () => {
 
 test('개 한 마리에 바로 할 일: 보호소 전화와 기억해 두기. 견본과 개 한 줄이 같은 단추를 쓴다', () => {
   const acts = dogActs(dog(), shelter())
-  assert.match(acts, /<a class="btn" href="tel:0310000000" aria-label="보호소 전화: 믹스견, 양평군유기동물보호소">보호소 전화<\/a><button [^>]*data-copy=[^>]*>물을 말<\/button><button class="btn" type="button" data-keep="441417202602204"[^>]*aria-pressed="false" aria-label="기억해 두기: 믹스견, 경기도 양평군">기억해 두기<\/button>/)
+  assert.match(acts, /<a class="btn" href="tel:0310000000" aria-label="보호소 전화: 믹스견, 양평군유기동물보호소, 확인 번호 끝 2204">보호소 전화<\/a><button [^>]*data-copy=[^>]*>물을 말<\/button><button class="btn" type="button" data-keep="441417202602204"[^>]*aria-pressed="false" aria-label="기억해 두기: 믹스견, 경기도 양평군">기억해 두기<\/button>/)
   assert.match(dogActs(dog(), shelter({ tel: '' })), /공고에서 전화 확인/)
   assert.ok(dogRow(dog(), shelter(), opts).includes(acts))
 })
