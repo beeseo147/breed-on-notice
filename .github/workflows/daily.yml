@@ -32,7 +32,7 @@ jobs:
     concurrency: { group: pages, cancel-in-progress: false }
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       # 기다리는 사이에 올라온 커밋을 옛것으로 덮지 않게, 깨어난 때의 main을 받는다.
       - uses: actions/checkout@v7
@@ -44,7 +44,7 @@ jobs:
           node-version: 24
 
       - id: kst
-        run: TZ=KST-9 date '+date=%F%nday=%u' >> "$GITHUB_OUTPUT"
+        run: TZ=KST-9 date '+date=%F' >> "$GITHUB_OUTPUT"
 
       # 지난 실행의 보호소 자료, 사진 벡터, 모델. 자료를 받지 못한 날은 이것으로 배포한다.
       # model.json(품종 이름의 글 벡터)은 .cache 밖에 있지만, 없으면 사진 벡터가 있어도 닮음을 셈할 수 없어 함께 둔다.
@@ -58,16 +58,14 @@ jobs:
           restore-keys: data-
 
       # 받는 스크립트 셋은 Node 내장 모듈과 src/lib만 쓴다. 비밀값은 받는 단계에만 주고, 남의 코드가 들어오는 npm ci보다 앞에 둔다.
-      # GenRank는 일요일(KST)에 새로 측정한다. 월요일에 받고, 월요일에 실패했을 때를 위해 화요일에 한 번 더 본다.
-      - name: GenRank 새 주 받기(월·화)
-        if: contains('12', steps.kst.outputs.day)
+      # GenRank는 일요일(KST)에 새로 측정한다. 보호소 공고와 함께 매일 새 주가 났는지 보고, 났으면 그 주만 받는다(없는 날은 목록 넷만 부른다).
+      - name: GenRank 새 주 받기
         continue-on-error: true
         run: npm run genrank
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
 
-      - name: 위키데이터 품종 이름 받기(월·화)
-        if: contains('12', steps.kst.outputs.day)
+      - name: 위키데이터 품종 이름 받기
         continue-on-error: true
         run: npm run names
 
@@ -130,5 +128,14 @@ jobs:
         with:
           path: dist
 
+      # Pages가 "Deployment failed, try again later"로 받지 않는 날이 있다(2026-12-30). 2분 뒤 한 번 더 올린다
+      - id: first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - if: steps.first.outcome == 'failure'
+        run: sleep 120
+
       - id: deployment
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v5
