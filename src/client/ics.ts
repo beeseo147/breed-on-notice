@@ -16,7 +16,7 @@ export function recheckIcs(dog: { id: string; kind: string; org: string; end: st
     `DTSTART;VALUE=DATE:${compact(dog.end)}`,
     `DTEND;VALUE=DATE:${compact(plus(dog.end, 1))}`,
     `SUMMARY:${text(`${dog.kind}(${dog.org}) 공고가 끝나는 날: 다시 확인`)}`,
-    `DESCRIPTION:${text(`공고가 끝나면 입양을 문의할 수 있습니다. 가기 전에 보호소에 전화로 확인하세요. 공고 원문: ${noticeUrl(dog.id)}`)}`,
+    `DESCRIPTION:${text(`공고가 끝나면 입양을 문의할 수 있습니다. 가시기 전에 보호소에 전화로 먼저 확인해 주세요. 공고 원문: ${noticeUrl(dog.id)}`)}`,
     'TRANSP:TRANSPARENT',
     'END:VEVENT', 'END:VCALENDAR', '',
   ].join('\r\n')

@@ -56,7 +56,7 @@ const actual = [
   <p class="slip-count">{said ? countLine(talk) : absentLine(talk.answers)}</p>
   {note && <p class="small" set:html={note} />}
   <p class:list={["small soft", note && "mt-24"]} set:html={sourceLine(site.fact.week, { ko, page: talk.page })} />
-  {said && dogs.length > 0 && <p class="mt-16"><a class="btn" href="#dogs">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 개 {num(dogs.length)}마리 보기</a></p>}
+  {said && dogs.length > 0 && <p class="mt-16"><a class="btn" href="#dogs">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 강아지 {num(dogs.length)}마리 보기</a></p>}
 
   {said && <section class="sec" aria-labelledby="but-h">
     <h2 class="sec-h" id="but-h">AI가 {ko}{josa(ko, '을', '를')} 꼽으며 붙인 “다만” {buts.length}가지</h2>
@@ -91,12 +91,12 @@ const actual = [
   </section>}
 
   <section class="sec" id="dogs" aria-labelledby="dogs-h">
-    <h2 class="sec-h" id="dogs-h">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 개 {num(dogs.length)}마리</h2>
+    <h2 class="sec-h" id="dogs-h">오늘 보호소에 {ko}{josa(ko, '으로', '로')} 기록된 강아지 {num(dogs.length)}마리</h2>
     {dogs.length > 0 && <p class="small mt-8">공고 중 {num(count('notice'))}마리, 공고가 끝나 보호 중 {num(count('protect'))}마리{actual && ` · ${actual}`}</p>}
     <p class="small soft">{dogs.length > 0 && `공고 종료일이 이른 순. ${statusNote} `}사진·공고: <a class="tap" href={SHELTER_HOME} target="_blank" rel="noopener">{SHELTER_SOURCE}</a> · 받은 시각 {stamp(file.fetchedAt)}</p>
     {dogs.length === 0 && (
       <Fragment>
-        <p class="mt-8">오늘 받은 공고 {num(file.dogs.length)}마리 가운데 품종이 {ko}{josa(ko, '으로', '로')} 적힌 개가 없습니다.</p>
+        <p class="mt-8">오늘 받은 공고 {num(file.dogs.length)}마리 가운데 품종이 {ko}{josa(ko, '으로', '로')} 적힌 강아지가 없습니다.</p>
         <p class="btn-row mt-8">{breed.key !== 'mix' && <a class="btn" href={`${base}?b=mix`}>믹스견 보기</a>}<a class="btn" href={base}>첫 화면에서 다른 품종 고르기</a></p>
       </Fragment>
     )}
@@ -108,6 +108,6 @@ const actual = [
       </details>
     )}
     {dogs.length > SHOWN && <p class="small mt-8">공고 종료일이 이른 {SHOWN}마리까지 실었습니다. 나머지 {num(dogs.length - SHOWN)}마리는 첫 화면에서 볼 수 있습니다(처음부터 여섯 마리씩 나옵니다).</p>}
-    <p class="mt-16"><a class="btn" href={`${base}?b=${encodeURIComponent(breed.key)}`}>{breed.key === 'mix' ? '첫 화면에서 처음부터 보기' : `${ko}${josa(ko, '을', '를')} 닮은 개까지 보기`}</a></p>
+    <p class="mt-16"><a class="btn" href={`${base}?b=${encodeURIComponent(breed.key)}`}>{breed.key === 'mix' ? '첫 화면에서 처음부터 보기' : `${ko}${josa(ko, '을', '를')} 닮은 강아지까지 보기`}</a></p>
   </section>
 </Base>

@@ -74,7 +74,7 @@ function days(from: string, to: string) { return Math.round((Date.parse(to) - Da
 export function statusText(dog: Pick<Dog, 'state' | 'end'>, day: string): string {
   if (dog.state === 'protect') return '공고 끝남 · 입양은 보호소에 문의'
   const left = days(day, dog.end)
-  return left > 0 ? `공고 ${left}일 남음` : left === 0 ? '공고 오늘까지' : '공고 종료일이 지났습니다. 보호소에 확인하세요'
+  return left > 0 ? `공고 ${left}일 남음` : left === 0 ? '공고 오늘까지' : '공고 종료일이 지났습니다. 보호소에 확인해 주세요'
 }
 
 /** 개 한 줄(공고 쪽지)의 맨 위: 상태 도장의 글과 공고 줄. 뜻풀이(statusNote)는 목록 위에 한 번만 적는다 */
@@ -82,10 +82,10 @@ export function statusTag(dog: Pick<Dog, 'state' | 'end'>, day: string): [string
   if (dog.state === 'protect') return ['보호 중', `공고 ${md(dog.end)} 끝남`]
   const left = days(day, dog.end)
   const until = `공고 ${md(dog.end)}까지`
-  return left > 0 ? [`공고 ${left}일 남음`, until] : left === 0 ? ['공고 오늘까지', until] : ['공고 종료일 지남', `${until} · 보호소에 확인하세요`]
+  return left > 0 ? [`공고 ${left}일 남음`, until] : left === 0 ? ['공고 오늘까지', until] : ['공고 종료일 지남', `${until} · 보호소에 확인해 주세요`]
 }
 /** 꼬리표 "보호 중"의 뜻. 보호 중이어도 입양이 정해졌을 수 있어 "가능"이라고 하지 않는다 */
-export const statusNote = '“보호 중”은 공고가 끝난 개입니다. 입양은 보호소에 문의하세요.'
+export const statusNote = '“보호 중”은 공고 기간이 끝나 보호소에서 지내는 강아지입니다. 입양은 보호소에 문의해 주세요.'
 
 export function dogFacts(dog: Pick<Dog, 'born' | 'puppy' | 'kg' | 'sex'>): string {
   return [
@@ -177,9 +177,9 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
   return `<li class="dog${o.big ? ' dog-big' : ''}${o.mine ? ' dog-pair' : ''}" data-id="${esc(dog.id)}">`
     + `<p class="dog-top small"><span>${when}</span><span class="tag">${tag}</span></p>`
     + `<div class="dog-body"><div class="dog-ph">${o.mine ? `<img class="ph" src="${esc(o.mine)}" alt="내 사진" width="96" height="96">` : ''}${photo}</div>`
-    + `<div class="dog-tx"><p class="dog-name">${out(notice)} aria-label="${esc(dog.kind)} 공고 원문: ${esc(dog.org)}, 유기번호 ${esc(dog.id)} (새 창)">${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
+    + `<div class="dog-tx"><p class="dog-name">${out(notice)} aria-label="${esc(dog.kind)} 공고 원문: ${esc(dog.org)}, 확인 번호 ${esc(dog.id)} (새 창)">${esc(dog.kind)}</a>${facts ? ` <span class="dog-facts">${esc(facts)}</span>` : ''}</p>`
     + `<p class="small">${esc(dog.org)}${shelter ? ` · ${esc(shelter.name)}` : ''}${o.lost ? ' · 거리 모름' : ''}</p>`
-    + `<p class="small soft">유기번호 ${esc(dog.id)}</p>${hoursLine(shelter)}</div></div>`
+    + `<p class="small soft">확인 번호 ${esc(dog.id)}</p>${hoursLine(shelter)}</div></div>`
     + `<div class="dog-cut"><div class="dog-act btn-row">${dogActs(dog, shelter, o.kept)}</div>`
     + `<details class="dog-more"><summary>${[shelter && '길찾기', calendar && '달력', '공유', '특징'].filter(Boolean).join(' · ')}<span class="vh">: ${esc(dog.kind)}, ${esc(dog.org)}</span></summary>`
     + (more ? `<p class="small">${esc(more)}</p>` : '')
@@ -187,13 +187,13 @@ export function dogRow(dog: Dog, shelter: Shelter | undefined, o: RowOpts): stri
     + `<div class="btn-row">${shelter ? `${out(mapUrl(shelter), 'btn')} aria-label="길찾기: ${esc(shelter.name)} (새 창)">길찾기</a>` : ''}`
     + (calendar ? `<button class="btn" type="button" data-ics="${esc(dog.id)}" data-end="${esc(dog.end)}" data-kind="${esc(dog.kind)}" data-org="${esc(dog.org)}">공고 끝나는 날 달력에 넣기</button>` : '')
     + `<button class="btn" type="button" data-share="${esc(shareText(dog, o.day))}" data-b="${esc(dog.breed ?? '')}" data-d="${esc(dog.id)}">공유</button>`
-    + `</div><p class="small soft">가기 전에 전화로 확인하세요.</p></details></div></li>`
+    + `</div><p class="small soft">가시기 전에 전화로 먼저 확인해 주세요.</p></details></div></li>`
 }
 
 /** 다시 왔을 때 맨 위의 한 줄: 기억해 둔 개의 지금 상태 */
 export function keptLine(kept: { id: string; kind: string; org: string }, dog: Dog | undefined, day: string): string {
   const name = `${out(noticeUrl(kept.id), 'tap')}>${esc(kept.kind)}(${esc(kept.org)})</a>`
-  return dog ? `${name}: ${statusText(dog, day)}` : `${name}: 목록에서 내려갔습니다. 공고 원문에서 확인하세요`
+  return dog ? `${name}: ${statusText(dog, day)}` : `${name}: 오늘 목록에는 보이지 않습니다. 공고 원문에서 확인해 주세요`
 }
 
 /** 대표 문장: 글 문장을 먼저(표의 칸은 글 문장이 없을 때만), `알레르기: …`처럼 이름표로 시작하는 줄은 뒤로, 토막(20자가 안 되는 줄, 비율을 적은 줄)은 맨 뒤로, 그 안에서 가장 새 주의 것, 짧은 것 */
@@ -326,7 +326,7 @@ export const emptyGroup = (why: string, mix: boolean, sized = false) => `<p clas
   + (sized ? `<button class="btn" type="button" data-all-sizes>체중 모두 보기</button>` : '')
   + (mix ? `<button class="btn" type="button" data-pick="mix">믹스견 보기</button>` : '') + `<button class="btn" type="button" data-other>다른 품종 고르기</button></div>`
 /** 화면 아래 막대의 글 */
-export const savedLabel = (n: number) => `기억해 둔 개 ${num(n)}마리`
+export const savedLabel = (n: number) => `기억해 둔 강아지 ${num(n)}마리`
 
 export type HeadOpts = {
   questions: Questions
@@ -406,7 +406,7 @@ export const fitsSize = (dog: Pick<Dog, 'kg'>, size: string) => !SIZES[size] || 
 
 /** 다시 왔을 때: 지난번 사진의 점수로 지금 닮은 개의 수와, 그 뒤 새로 들어온 수(fresh는 newSince가 센 것. 셀 수 없으면 null이고 적지 않는다) */
 export const photoAgain = (alike: number, fresh: number | null) =>
-  `지난번 사진과 닮은 개 ${num(alike)}마리` + (fresh === null ? '' : ` · 그 뒤 새로 들어온 ${num(fresh)}마리`)
+  `지난번 사진과 닮은 강아지 ${num(alike)}마리` + (fresh === null ? '' : ` · 그 뒤 새로 들어온 ${num(fresh)}마리`)
 
 /**
  * 개 묶음 둘: 그 품종으로 기록된 개, 닮은 개(기준 이상만. 기록된 개는 뺀다).
@@ -453,6 +453,17 @@ function km(a: Point, b: Point): number {
  * region이 없으면 공고 종료일이 이른 순, 있으면 그 시도 보호소들의 가운데에서 가까운 순(좌표가 없는 보호소는 거리를 모르므로 맨 뒤).
  * center는 전체 개로 낸 그 시도의 가운데(묶음이 작으면 묶음만으로는 못 낸다)
  */
+/** 고를 수 있는 순서의 이름. 고르지 않으면 놓인 순서 그대로다 */
+export const SORTS: Record<string, string> = { end: '공고가 곧 끝나는 순', old: '나이 많은 순', wait: '공고가 먼저 난 순' }
+/** 고른 순서로 다시 놓는다. 값이 같은 개 사이에는 앞서 놓인 순서(닮은 순, 가까운 순)가 남는다. day는 오늘(YYYY-MM-DD) */
+export function sortDogs(dogs: Dog[], how: string, day: string): Dog[] {
+  const key = ({
+    end: d => (d.end >= day ? d.end : `~${d.end}`),   // 공고 중인 개를 남은 날이 적은 순으로, 공고가 끝난 개는 그 뒤에
+    old: d => d.born ?? Infinity,                      // 태어난 해를 모르는 개는 맨 뒤
+    wait: d => d.start,
+  } as Record<string, (d: Dog) => string | number>)[how]
+  return key ? [...dogs].sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0 }) : dogs
+}
 export function orderDogs(dogs: Dog[], shelters: Record<string, Shelter>, region: string | null, center = region ? centers(dogs, shelters)[region] : undefined): Dog[] {
   const byEnd = (a: Dog, b: Dog) => a.end.localeCompare(b.end)
   if (!region) return [...dogs].sort(byEnd)

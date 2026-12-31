@@ -21,9 +21,9 @@ test('보호소의 믹스견, 믹스견을 가장 많이 꼽은 질문과 나머
   const old = { ...rows[0], q: 'old', week: '2026-11-22' }   // 4주 창 밖
   const shelter = [...dogs(1234, 'mix'), ...dogs(200, poodle), ...dogs(100, maltese), ...dogs(66, null)]
   const fact = pickFact([...rows, old], breeds, shelter)
-  assert.equal(fact.text, '오늘 보호소의 개 1,600마리 가운데 믹스견은 1,234마리(77%)입니다.'
+  assert.equal(fact.text, '오늘 보호소의 강아지 1,600마리 가운데 믹스견은 1,234마리(77%)입니다.'
     + ' AI는 ‘B’의 답 12편 중 3편에서 믹스견을 꼽았고, 나머지 질문 2개의 답 23편 중에서는 2편에서 꼽았습니다.'
-    + ' AI가 10편 이상 꼽은 다른 품종 1개로 기록된 개는 모두 합해 200마리(13%)입니다.')
+    + ' AI가 10편 이상 꼽은 다른 품종 1개로 기록된 강아지는 모두 합해 200마리(13%)입니다.')
   assert.equal(fact.week, fixture[0].week)
   assert.doesNotMatch(fact.text, /그래서|때문|탓|따라서|결과/)
   assert.deepEqual(fact.bars.map(b => [b.n, b.of, b.unit]), [[1234, 1600, '마리'], [3, 12, '편'], [2, 23, '편']])
@@ -51,7 +51,7 @@ test('고정 자료: 측정 주와 원본, 수는 품종 머리와 같은 셈', 
   const fact = pickFact(fixture, breeds, [...dogs(9, 'mix'), poodle])
   const mix = buildTalk(fixture, breeds).get('mix')!
   assert.equal(fact.week, '2026-12-20')
-  assert.match(fact.text, /오늘 보호소의 개 10마리 가운데 믹스견은 9마리\(90%\)/)
+  assert.match(fact.text, /오늘 보호소의 강아지 10마리 가운데 믹스견은 9마리\(90%\)/)
   const answered = fact.bars.slice(1)
   assert.deepEqual([answered.reduce((n, b) => n + b.n, 0), answered.reduce((n, b) => n + b.of, 0)], [mix.recAnswers, mix.answers])
   for (const l of fact.links) assert.ok(fixture.some(a => a.qText === l.label && a.qUrl === l.url))

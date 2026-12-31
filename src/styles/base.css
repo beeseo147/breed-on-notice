@@ -88,6 +88,7 @@ mark, .hl { padding: 0 var(--sp-4); background: var(--mark); color: var(--ink); 
 .field { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
 .field label { display: block; }
 .field select { width: 100%; }
+.field > :nth-child(3) { grid-column: 1 / -1; }   /* 순서: 이름이 길어 좁은 화면에서는 한 줄을 다 쓴다 */
 select {
   min-height: var(--touch); max-width: 100%; padding: 0 var(--sp-8);
   border: var(--rule-w) solid var(--ink);
@@ -298,6 +299,8 @@ cite { display: block; margin-top: var(--sp-4); font-family: var(--font-body); f
 
 /* 가로로 든 폰과 태블릿부터, 큰 한 마리: 왼쪽에 사진, 오른쪽에 이름과 단추. 사진이 화면보다 길어져 전화 단추를 밀어내지 않게 */
 @media (min-width: 640px) {
+  .field { grid-template-columns: repeat(3, 1fr); }
+  .field > :nth-child(3) { grid-column: auto; }
   .dog-big { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; gap: var(--sp-8) var(--sp-24); }
   .dog-big :is(.dog-body, .dog-cut) { display: contents; }
   .dog-big .dog-top { grid-column: 1 / -1; }

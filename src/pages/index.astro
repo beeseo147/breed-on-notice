@@ -17,7 +17,7 @@ const s = site.stats
 const sample = site.sample
 const sampleBreed = sample && site.breeds.find(b => b.key === sample.dog.breed)
 const pair: [Dog, string][] = sample && sampleBreed
-  ? [[sample.dog, '이 품종으로 기록된 개'], [sample.twin, '사진이 닮은 개']] : []
+  ? [[sample.dog, '이 품종으로 기록된 강아지'], [sample.twin, '사진이 닮은 강아지']] : []
 // 품종 쪽의 표: 답에 많이 나온 순(같으면 가나다순)
 const pages = topBreeds(site)
 // 칩에 없는 품종의 수([다른 품종]의 목록. 품종마다 쪽이 있다)
@@ -36,13 +36,13 @@ const stLines = st ? shelterLines(st, 2) : []
 
   <div class="poster">
   <div>
-  <h1 class="title title-poster" aria-label={NAME}><span>그 품종은</span> <mark>공고 중</mark></h1>
+  <h1 class="title title-poster" aria-label={NAME}><span>새로운 가족을</span> <mark>찾습니다</mark></h1>
   <p class="lead">{ONE_LINE}</p>
 
   <div class="pick">
     <button class="btn btn-main" type="button" id="pick-photo" disabled>강아지 사진 고르기</button>
     <input type="file" id="photo-file" accept="image/*" hidden>
-    <p class="small soft mt-8">길에서 본 개도 됩니다. 사진은 폰 밖으로 나가지 않습니다.<span id="size-note"><br>처음 한 번 약 55MB를 받습니다(와이파이 권장).</span></p>
+    <p class="small soft mt-8">산책길에 만난 강아지나 친구네 강아지 사진도 좋습니다. 사진은 폰 밖으로 나가지 않습니다.<span id="size-note"><br>처음 한 번 약 55MB를 받습니다(와이파이 권장).</span></p>
     <img class="ph preview" id="preview" alt="내 사진" width="128" height="128" hidden>
     <p class="status" id="status" role="status" hidden></p>
     <progress class="bar" id="load-bar" max="100" value="0" aria-label="사진 읽는 모델 받기" hidden></progress>
@@ -67,10 +67,10 @@ const stLines = st ? shelterLines(st, 2) : []
             )
           })}
         </div>
-        <p class="small mt-8">{s.fixture ? '견본 자료로 만든 짝입니다.' : `${stamp(s.fetchedAt)}에 받은 실제 공고 두 건입니다.`} 사진이 닮았다는 자동 판정이며 혈통이 아닙니다.</p>
+        <p class="small mt-8">{s.fixture ? '견본 자료로 만든 짝입니다.' : `${stamp(s.fetchedAt)}에 받은 실제 공고 두 건입니다.`} 사진이 닮았다는 자동 판정이며 혈통을 뜻하지는 않습니다.</p>
         <details class="fold small soft">
           <summary>이 짝을 고른 법</summary>
-          <p>닮음 점수는 {sample.score}입니다(1이 가장 닮음). AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 개와, 그 개와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다. 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다.</p>
+          <p>닮음 점수는 {sample.score}입니다(1이 가장 닮음). AI가 10편 이상 꼽았고 그 답 {BUT_MIN}편 이상이 같은 주의점을 말한 품종의 다 자란 강아지와, 그 강아지와 품종 점수의 모양이 가장 가까운 믹스견 가운데 사진이 가장 닮은 짝입니다. 점수가 같은 짝이 여럿일 때 그 가운데 하나를 실은 것입니다.</p>
         </details>
       </section>
     )}
@@ -84,7 +84,7 @@ const stLines = st ? shelterLines(st, 2) : []
       <Fragment set:html={breedChips(site, base)} />
       <button class="chip" type="button" data-other disabled><span class="chip-box"><b>다른 품종</b> <span class="small">{rest}개</span><span class="chip-on small" id="other-on"></span></span></button>
     </nav>
-    <p class="small mt-8">기억해 둔 개는 다음에 열 때 맨 위에 지금 상태로 나옵니다.</p>
+    <p class="small mt-8">기억해 둔 강아지는 다음에 열 때 맨 위에 지금 상태로 나옵니다.</p>
     <noscript><p class="note">사진 읽기는 자바스크립트를 켜야 쓸 수 있습니다. 품종을 누르면 그 품종의 쪽으로 갑니다. 아래 오늘의 짝과 품종 표는 그대로 볼 수 있습니다.</p></noscript>
   </section>
 
@@ -103,14 +103,14 @@ const stLines = st ? shelterLines(st, 2) : []
     </section>
   )}
 
-  <p class="small soft wrap-link mt-24">오늘 보호소의 개 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
+  <p class="small soft wrap-link mt-24">오늘 보호소의 강아지 {n(s.notice + s.protect)}마리(믹스견 {n(s.mix)}): 공고 중 {n(s.notice)}, 공고가 끝나 보호 중 {n(s.protect)}.{' '}
     사진·공고: <a href={SHELTER_HOME} target="_blank" rel="noopener">국가동물보호정보시스템<wbr>(농림축산검역본부)</a> · 받은 시각 {stamp(s.fetchedAt)}. 보호소 자료는 매일 아침 9시에 새로 받습니다.</p>
 
   <div id="fact">
   {st && st.said > 0 && (
     <section class="sec" aria-labelledby="shelter-h">
       <h2 class="sec-h" id="shelter-h">품종을 물었는데, AI가 보호소를 말했습니다</h2>
-      <p class="mt-8"><mark class="hl">답 {n(st.answers)}편 중 {n(st.said)}편</mark> <span class="small soft">보호소나 유기견, 임시보호를 말한 답 · {span}</span></p>
+      <p class="mt-8"><mark class="hl">답 {n(st.answers)}편 중 {n(st.said)}편</mark> <span class="small soft">보호소나 보호 중인 강아지, 임시보호를 말한 답 · {span}</span></p>
       {stLines.map(l => <p class="said" set:html={quote(l, site.questions)} />)}
     </section>
   )}
@@ -149,8 +149,8 @@ const stLines = st ? shelterLines(st, 2) : []
       <h2 class="sec-h" id="breeds-h">AI 답 {n(answersOf(site))}편에 10편 이상 나온 품종 {pages.length}개</h2>
       <p class="small soft mt-8">4주({span} 측정 주) · 출처: <a class="tap" href={GENRANK} target="_blank" rel="noopener">GenRank.com</a> · 보호소 자료 받은 시각 {stamp(s.fetchedAt)}. 답의 수이며 품종의 순위가 아닙니다.</p>
       <table class="tbl">
-        <caption class="vh">품종마다 AI가 꼽은 답의 수와 오늘 보호소에 그 품종으로 기록된 개의 수</caption>
-        <thead><tr><th scope="col">품종</th><th scope="col">AI가 꼽은 답<br>({n(answersOf(site))}편 중)</th><th scope="col">오늘<br>기록된 개</th></tr></thead>
+        <caption class="vh">품종마다 AI가 꼽은 답의 수와 오늘 보호소에 그 품종으로 기록된 강아지의 수</caption>
+        <thead><tr><th scope="col">품종</th><th scope="col">AI가 꼽은 답<br>({n(answersOf(site))}편 중)</th><th scope="col">오늘<br>기록된 강아지</th></tr></thead>
         <tbody>
           {pages.map(b => (
             <tr>
@@ -163,7 +163,7 @@ const stLines = st ? shelterLines(st, 2) : []
           ))}
         </tbody>
       </table>
-      <p class="small soft mt-8">품종 이름을 누르면 AI가 붙인 주의점 주제 전부와 그 품종으로 기록된 개를 볼 수 있습니다. 답의 수를 누르면 GenRank의 그 품종 쪽이 열립니다.</p>
+      <p class="small soft mt-8">품종 이름을 누르면 AI가 붙인 주의점 주제 전부와 그 품종으로 기록된 강아지를 볼 수 있습니다. 답의 수를 누르면 GenRank의 그 품종 쪽이 열립니다.</p>
     </section>
   )}
 </Base>

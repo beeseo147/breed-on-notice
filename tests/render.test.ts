@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BreedTalk, Dog, Shelter, TalkLine } from '../src/lib/types.ts'
 import {
-  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, mixLine, josa, keptLine, noticeUrl, orderDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, hoursLine, maybeClosed, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
+  askDog, askText, breedHead, buildHeads, countLine, foundLine, moreLabel, num, quote, BUT_MIN, headCaveats, centers, dogFacts, dogRow, esc, factHtml, firstPick, fitsSize, initials, matchesBreed, photoAgain, groupDogs, mixLine, josa, keptLine, noticeUrl, orderDogs, SORTS, sortDogs, pickLine, saidCaveats, shownName, siteOf, stamp, statusNote, statusTag, statusText, breedChips, emptyGroup, otherBreeds, savedLabel, shareText, dogActs, hoursLine, maybeClosed, topQuestion, pageBreeds, chipBreeds, recordedOf, lateWeek, absentLine, askedLine, inOrder,
 } from '../src/lib/render.ts'
 
 const dog = (over: Partial<Dog> = {}): Dog => ({
@@ -196,11 +196,24 @@ test('순서: 처음에는 공고 종료일이 이른 순, 지역을 고르면 �
   assert.deepEqual(orderDogs(all, shelters, '제주특별자치도').map(d => d.id), ['far', 'near', 'nc'])
 })
 
+test('고른 순서: 공고가 곧 끝나는 순은 공고 중인 개부터, 나이 많은 순은 모르는 개를 맨 뒤에, 같으면 놓인 순서 그대로', () => {
+  const a = dog({ id: 'a', start: '2026-12-20', end: '2027-01-05', born: 2020 })
+  const b = dog({ id: 'b', start: '2026-12-01', end: '2026-12-11', born: null })   // 공고가 끝남
+  const c = dog({ id: 'c', start: '2026-12-22', end: '2027-01-02', born: 2015 })
+  const d = dog({ id: 'd', start: '2026-12-21', end: '2027-01-05', born: 2020 })
+  const ids = (how: string) => sortDogs([a, b, c, d], how, '2026-12-30').map(x => x.id).join('')
+  assert.equal(ids(''), 'abcd')
+  assert.equal(ids('end'), 'cadb')
+  assert.equal(ids('old'), 'cadb')
+  assert.equal(ids('wait'), 'badc')
+  assert.deepEqual(Object.keys(SORTS), ['end', 'old', 'wait'])
+})
+
 test('기억해 둔 개: 지금 상태, 목록에서 내려갔으면 공고 원문으로', () => {
   const kept = { id: '441417202602204', kind: '믹스견', org: '경기도 양평군' }
   assert.match(keptLine(kept, dog(), '2026-12-24'), /믹스견\(경기도 양평군\)<\/a>: 공고 9일 남음/)
   const gone = keptLine(kept, undefined, '2026-12-24')
-  assert.match(gone, /목록에서 내려갔습니다\. 공고 원문에서 확인하세요/)
+  assert.match(gone, /오늘 목록에는 보이지 않습니다\. 공고 원문에서 확인해 주세요/)
   assert.match(gone, /publicDtl\.do\?desertionNo=441417202602204/)
 })
 
@@ -247,9 +260,9 @@ test('화면에 내는 품종 이름: 끝의 괄호 설명을 뺀다. 이름을 
 })
 
 test('다시 왔을 때의 지난번 사진 줄: 지금 닮은 개의 수와 그 뒤 새로 들어온 수. 자료가 그때와 같아 셀 수 없으면 뒤의 수를 적지 않는다', () => {
-  assert.equal(photoAgain(1080, 5), '지난번 사진과 닮은 개 1,080마리 · 그 뒤 새로 들어온 5마리')
-  assert.equal(photoAgain(80, 0), '지난번 사진과 닮은 개 80마리 · 그 뒤 새로 들어온 0마리')
-  assert.equal(photoAgain(80, null), '지난번 사진과 닮은 개 80마리')
+  assert.equal(photoAgain(1080, 5), '지난번 사진과 닮은 강아지 1,080마리 · 그 뒤 새로 들어온 5마리')
+  assert.equal(photoAgain(80, 0), '지난번 사진과 닮은 강아지 80마리 · 그 뒤 새로 들어온 0마리')
+  assert.equal(photoAgain(80, null), '지난번 사진과 닮은 강아지 80마리')
 })
 
 test('낱말은 하나: 어느 품종이든 "꼽음"으로 적는다. 믹스견에는 어느 질문의 답이 많은지 한 줄을 더한다', () => {
@@ -287,7 +300,7 @@ test('이 개에 대해 물을 말: 유기번호와 보호소 이름이 들어 �
   assert.doesNotMatch(askDog(dog({ state: 'protect' }), shelter()), /공고가 끝나는/)
   assert.match(dogRow(dog(), shelter(), opts), /data-copy="[^"]*유기번호 441417202602204[^"]*"[^>]*>물을 말</)
   const row = dogRow(dog(), shelter(), opts)
-  assert.ok(row.indexOf('>물을 말<') < row.indexOf('<details') && row.includes('유기번호 441417202602204</p>'))
+  assert.ok(row.indexOf('>물을 말<') < row.indexOf('<details') && row.includes('확인 번호 441417202602204</p>'))
 })
 
 test('더 보기 단추: 한 번에 몇 마리를 더 보이고 몇 마리가 남았는지 적는다', () => {
@@ -318,11 +331,11 @@ test('개 한 줄의 상태는 짧은 꼬리표로: 보호 중 / 공고 N일 남
   assert.deepEqual(statusTag(dog({ state: 'protect', end: '2026-12-01' }), '2026-12-24'), ['보호 중', '공고 12월 1일 끝남'])
   assert.deepEqual(statusTag(dog(), '2026-12-24'), ['공고 9일 남음', '공고 1월 2일까지'])
   assert.deepEqual(statusTag(dog({ end: '2026-12-24' }), '2026-12-24'), ['공고 오늘까지', '공고 12월 24일까지'])
-  assert.deepEqual(statusTag(dog({ end: '2026-12-20' }), '2026-12-24'), ['공고 종료일 지남', '공고 12월 20일까지 · 보호소에 확인하세요'])
+  assert.deepEqual(statusTag(dog({ end: '2026-12-20' }), '2026-12-24'), ['공고 종료일 지남', '공고 12월 20일까지 · 보호소에 확인해 주세요'])
   const row = dogRow(dog({ state: 'protect', end: '2026-12-01' }), shelter(), opts)
   assert.match(row, /<p class="dog-top small"><span>공고 12월 1일 끝남<\/span><span class="tag">보호 중<\/span><\/p>/)
   assert.doesNotMatch(row, /입양은 보호소에 문의/)   // 줄마다 되풀이하지 않는다
-  assert.match(statusNote, /“보호 중”은 공고가 끝난 개입니다. 입양은 보호소에 문의하세요/)
+  assert.match(statusNote, /“보호 중”은 공고 기간이 끝나 보호소에서 지내는 강아지입니다. 입양은 보호소에 문의해 주세요/)
 })
 
 test('대표 문장은 글 문장을 먼저 고르고, 표의 칸은 글 문장이 없을 때만', () => {
@@ -404,8 +417,8 @@ test('품종 칩: 10편 이상 나온 품종을 답이 많은 순으로, 이름�
 })
 
 test('빈 결과: 왜 비었는지와 바로 갈 곳(믹스견 보기, 다른 품종 고르기)', () => {
-  const html = emptyGroup('오늘 받은 공고 3,446마리 가운데 품종이 풍산개로 적힌 개가 없습니다.', true)
-  assert.match(html, /품종이 풍산개로 적힌 개가 없습니다/)
+  const html = emptyGroup('오늘 받은 공고 3,446마리 가운데 품종이 풍산개로 적힌 강아지가 없습니다.', true)
+  assert.match(html, /품종이 풍산개로 적힌 강아지가 없습니다/)
   assert.match(html, /<button class="btn" type="button" data-pick="mix">믹스견 보기<\/button>/)
   assert.match(html, /<button class="btn" type="button" data-other>다른 품종 고르기<\/button>/)
   assert.match(emptyGroup('없습니다', true, true), /<div class="btn-row mt-8"><button class="btn" type="button" data-all-sizes>체중 모두 보기</)
@@ -431,7 +444,7 @@ test('GenRank 주간 자료가 늦을 때: 가장 새 측정 주가 오늘보다
 })
 
 test('기억해 둔 개 막대의 글', () => {
-  assert.equal(savedLabel(2), '기억해 둔 개 2마리')
+  assert.equal(savedLabel(2), '기억해 둔 강아지 2마리')
 })
 
 test('개 한 마리에 바로 할 일: 보호소 전화와 기억해 두기. 견본과 개 한 줄이 같은 단추를 쓴다', () => {

@@ -1,7 +1,7 @@
 // 화면의 스크립트. 모든 쪽: 기억해 두기와 아래 막대, 달력, 물을 말 복사, 공유, 깨진 사진, 낡은 자료 알림. 첫 화면: 사진·품종 고르기와 결과.
 import { rankDogs } from '../lib/likeness.ts'
 import type { Dog, DogsFile, ModelFile } from '../lib/types.ts'
-import { centers, dogRow, emptyGroup, esc, firstPick, fitsSize, groupDogs, inOrder, josa, keepButton, keepText, keptLine, matchesBreed, maybeClosed, mixLine, moreLabel, noticeUrl, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, SIZES, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
+import { centers, dogRow, emptyGroup, esc, firstPick, fitsSize, groupDogs, inOrder, josa, keepButton, keepText, keptLine, matchesBreed, maybeClosed, mixLine, moreLabel, noticeUrl, num, orderDogs, photoAgain, savedLabel, SHELTER_HOME, SHELTER_SOURCE, sidoOf, SIZES, SORTS, sortDogs, stamp, statusNote, today, type HeadsFile } from '../lib/render.ts'
 import { recheckIcs } from './ics.ts'
 import { forgetPhoto, newSince, readSaved, STORE_KEY, toggleKept, type Saved } from './state.ts'
 
@@ -37,7 +37,7 @@ const getData = () => Promise.all([get<DogsFile>('data/dogs.json'), get<HeadsFil
 // ── 자료가 낡음: 받은 지 36시간이 넘었으면 받은 시각과 함께 알린다
 const stale = $('stale')
 if (stale && Date.now() - Date.parse(at) > 36 * 36e5) {
-  stale.textContent = `자료가 낡았습니다. 보호소 자료를 받은 시각은 ${stamp(at)}입니다. 가기 전에 공고 원문과 전화로 확인하세요.`
+  stale.textContent = `자료가 낡았습니다. 보호소 자료를 받은 시각은 ${stamp(at)}입니다. 가시기 전에 공고 원문과 전화로 먼저 확인해 주세요.`
   stale.hidden = false
 }
 
@@ -136,7 +136,7 @@ function copy(el: HTMLElement, text: string, label: string) {
   shown.style.height = 'auto'
   shown.style.height = `${shown.scrollHeight + 2}px`   // 글이 다 보이게(안에서 굴리지 않는다)
   // 클립보드가 막힌 브라우저(웹뷰)에서는 글을 골라 두고 그렇게 알린다
-  const byHand = () => { shown.select(); flash(el, '아래 글 복사', '아래 글을 길게 눌러 복사하세요') }
+  const byHand = () => { shown.select(); flash(el, '아래 글 복사', '아래 글을 길게 눌러 복사해 주세요') }
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => flash(el, '복사함', '복사했습니다'), byHand)
   else byHand()
 }
@@ -183,7 +183,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
   let shown = ''
   /** 사용자가 직접 품종을 고른 횟수(사진 판정이 늦게 끝나도 그사이의 선택을 덮지 않으려고 센다) */
   let picks = 0
-  let region = saved.region, size = ''
+  let region = saved.region, size = '', sort = ''
   let lists: Dog[][] = [[], []]
   let shelters: DogsFile['shelters'] = {}
 
@@ -253,10 +253,11 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     // 기준을 넘는 개가 없으면 그래도 가까운 몇 마리를 그렇게 밝히고 낸다
     const closest = !g.alike.length && g.close.length > 0
     const alikeDogs = (closest ? g.close : g.alike).filter(d => fitsSize(d, size))
-    lists = [orderDogs(g.recorded.filter(d => fitsSize(d, size)), shelters, region || null, center), region ? orderDogs(alikeDogs, shelters, region, center) : alikeDogs]
+    lists = [orderDogs(g.recorded.filter(d => fitsSize(d, size)), shelters, region || null, center), region ? orderDogs(alikeDogs, shelters, region, center) : alikeDogs].map(l => sortDogs(l, sort, day))
     const only = size ? ` · 지금 체중 ${SIZES[size][0]}만` : ''
 
     const near = region && `${esc(region)}에서 가까운 순`
+    const inSort = (base: string) => (sort ? `${SORTS[sort]} · 같으면 ${base}` : base)
     // 하나를 크게, 나머지는 목록: 사진으로 찾았으면 오늘 공고 전체에서 가장 닮은 개를 결과의 맨 위에(고른 품종, 거르기, 지역에 따라 바뀌지 않는다), 품종만 골랐으면 목록의 첫 개를 맨 위로 올리고 목록에서는 되풀이하지 않는다
     const top = mine && rankDogs(mine.like, file.dogs)[0], best = top ? top.dog : undefined
     const lead = mine ? -1 : lists[0].length ? 0 : lists[1].length ? 1 : -1
@@ -272,43 +273,44 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const first = (i: number) => PAGE + Number(i === starAt)
     // 개가 없는 묶음에는 순서를 말하는 줄 대신 왜 비었는지와 바로 갈 곳을 낸다
     const group = (i: number, title: string, note: string, empty: string) => `<section class="grp" id="grp-${i}" tabindex="-1"><h3 class="grp-h">${title}</h3>`
-      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}${i === starAt ? `<p class="small mt-8">${lists[i].length === 1 ? '그 한 마리는' : `${esc(star!.kind)}(${esc(star!.org)}) 한 마리는`} <a class="tap" href="#lead">맨 위에 크게</a> 보였습니다.</p>` : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(i === starAt ? 1 : 0, first(i)), i === featured)}</ul>${moreButton(i, first(i))}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 개가 없습니다.` : empty, picked !== 'mix', !!size)) + `</section>`
+      + (lists[i].length ? `<p class="small soft">${note}${only}</p>${i === 1 && picked !== 'mix' ? mixLine(lists[1]) : ''}${i === starAt ? `<p class="small mt-8">${lists[i].length === 1 ? '그 한 마리는' : `${esc(star!.kind)}(${esc(star!.org)}) 한 마리는`} <a class="tap" href="#lead">맨 위에 크게</a> 보였습니다.</p>` : ''}<ul class="dogs" data-list="${i}">${rows(lists[i].slice(i === starAt ? 1 : 0, first(i)), i === featured)}</ul>${moreButton(i, first(i))}` : emptyGroup(size ? `지금 체중이 ${SIZES[size][0]}인 강아지가 없습니다.` : empty, picked !== 'mix', !!size)) + `</section>`
     const pickButton = (key: string, label: string) => `<button class="btn" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}">${esc(label)}${key === picked ? ' · 고름' : ''}</button>`
     // 닮은 품종 셋: 첫째의 점수를 가득 찬 막대로 놓고 나머지를 견준다. 맞을 확률이 아니므로 수로 적지 않는다
     const guessRow = (key: string, p: number, first: number) => `<li><button class="guess-row" type="button" data-pick="${esc(key)}" aria-pressed="${key === picked}"><span class="guess-name">${esc(heads.heads[key].ko)}${key === picked ? ' · 고름' : ''}</span>`
       + `<span class="guess-track" aria-hidden="true"><span style="width:${Math.max(3, Math.round(p / first * 100))}%"></span></span></button></li>`
 
-    const recordedGroup = picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 개 ${num(lists[0].length)}마리`,
-      near ? `${near} · 위치를 모르는 보호소는 맨 뒤` : '공고 종료일이 이른 순', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 개가 없습니다.`)
-    const alikeGroup = picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 개를 따로 보여 줍니다.</p>`
+    const recordedGroup = picked === 'mix' && mine ? '' : group(0, `${ko}${josa(head.ko, '으로', '로')} 기록된 강아지 ${num(lists[0].length)}마리`,
+      sort ? SORTS[sort] + (near ? ` · 같으면 ${near}` : '') : near ? `${near} · 위치를 모르는 보호소는 맨 뒤` : '공고 종료일이 이른 순', `오늘 받은 공고 ${num(file.dogs.length)}마리 가운데 품종이 ${ko}${josa(head.ko, '으로', '로')} 적힌 강아지가 없습니다.`)
+    const alikeGroup = picked === 'mix' && !mine ? `<p class="small soft mt-16">사진을 고르면 그 사진을 닮은 강아지를 따로 보여 줍니다.</p>`
       // 사진 점수의 후보가 아닌 품종은 견줄 점수가 없다. "닮은 개가 없다"고 하지 않는다
       : !mine && !head.cand ? `<p class="small soft mt-16">이 품종은 사진으로 견주는 후보가 아닙니다(위키데이터에서 영어 이름을 자동으로 찾지 못한 품종입니다).</p>`
-      : closest ? group(1, `그래도 가장 가까운 개 ${num(lists[1].length)}마리`, `많이 닮은 개가 오늘은 없습니다. 아래의 개는 꽤 다를 수 있습니다 · ${near || '가까운 순'}`, '')
-      : group(1, `${mine ? (mine.url ? '내 사진을' : '지난번 사진을') : `${ko}${josa(head.ko, '을', '를')}`} 닮은 개 ${num(lists[1].length)}마리`,
-        `사진이 닮았다는 자동 판정이며 혈통이 아닙니다 · ${near || '닮은 순'} · 많이 닮은 개만`, '오늘 받은 공고 가운데 많이 닮은 개가 없습니다.')
+      : closest ? group(1, `그래도 가장 가까운 강아지 ${num(lists[1].length)}마리`, `많이 닮은 강아지가 오늘은 없습니다. 아래의 강아지는 꽤 다를 수 있습니다 · ${inSort(near || '가까운 순')}`, '')
+      : group(1, `${mine ? (mine.url ? '내 사진을' : '지난번 사진을') : `${ko}${josa(head.ko, '을', '를')}`} 닮은 강아지 ${num(lists[1].length)}마리`,
+        `사진이 닮았다는 자동 판정이며 혈통을 뜻하지는 않습니다 · ${inSort(near || '닮은 순')} · 많이 닮은 강아지만`, '오늘 받은 공고 가운데 많이 닮은 강아지가 없습니다.')
 
     const three = (mine?.like ?? []).slice(0, 3).filter(([key]) => headOf(heads, key))
     const jump = (i: number, label: string) => (lists[i].length ? `<a class="btn" href="#grp-${i}" data-jump>${label} ${num(lists[i].length)}마리</a>` : '')
-    const jumps = inOrder(!!mine, jump(0, '기록된 개'), jump(1, closest ? '가까운 개' : '닮은 개'))
-    const title = gift ? '공유받은 개' : `${ko}${starAt === 1 ? `${josa(head.ko, '을', '를')} 닮은 개` : `${josa(head.ko, '으로', '로')} 기록된 개`}`
-    const why = gift ? `${ko}${josa(head.ko, '으로', '로')} 기록된 개입니다` : starAt === 1 ? '사진이 닮았다는 자동 판정이며 혈통이 아닙니다' : `${callable ? '전화할 수 있는 개 가운데 ' : ''}${near ? '가장 가까운' : '공고 종료일이 가장 이른'} 개`
+    const jumps = inOrder(!!mine, jump(0, '기록된 강아지'), jump(1, closest ? '가까운 강아지' : '닮은 강아지'))
+    const title = gift ? '공유받은 강아지' : `${ko}${starAt === 1 ? `${josa(head.ko, '을', '를')} 닮은 강아지` : `${josa(head.ko, '으로', '로')} 기록된 강아지`}`
+    const why = gift ? `${ko}${josa(head.ko, '으로', '로')} 기록된 강아지입니다` : starAt === 1 ? '사진이 닮았다는 자동 판정이며 혈통을 뜻하지는 않습니다' : `${callable ? '전화할 수 있는 강아지 가운데 ' : ''}${sort ? `고른 순서(${SORTS[sort]})의 첫` : near ? '가장 가까운' : '공고 종료일이 가장 이른'} 강아지`
     result.style.minHeight = ''
     result.innerHTML = (!mine && photo ? `<button class="btn mt-16" type="button" data-back-photo>${photo.url ? '내' : '지난번'} 사진 결과로 돌아가기</button>` : '')
-      + (shared && !gift ? `<p class="note">공유받은 개는 오늘 목록에 없습니다. <a class="tap" href="${esc(noticeUrl(shared))}" target="_blank" rel="noopener">공고 원문에서 확인</a></p>` : '')
-      + (mine ? `<div class="guess" id="lead">${best ? `<h2 class="grp-h">${top!.score >= heads.likeMin ? '오늘 전국에서 가장 닮은 개' : '그래도 전국에서 가장 가까운 개'}</h2><p class="small soft">사진이 닮았다는 자동 판정이며 혈통이 아닙니다</p><ul class="dogs">${rows([best], true)}</ul>` : ''}`
+      + (shared && !gift ? `<p class="note">공유받은 강아지는 오늘 목록에 없습니다. <a class="tap" href="${esc(noticeUrl(shared))}" target="_blank" rel="noopener">공고 원문에서 확인</a></p>` : '')
+      + (mine ? `<div class="guess" id="lead">${best ? `<h2 class="grp-h">${top!.score >= heads.likeMin ? '오늘 전국에서 가장 닮은 강아지' : '그래도 전국에서 가장 가까운 강아지'}</h2><p class="small soft">사진이 닮았다는 자동 판정이며 혈통을 뜻하지는 않습니다</p><ul class="dogs">${rows([best], true)}</ul>` : ''}`
       + `<h2 class="grp-h">사진과 닮은 품종</h2><ul>${three.map(([key, p]) => guessRow(key, p, three[0][1])).join('')}</ul>`
       + `<p class="small soft mt-8">막대는 셋끼리 견준 점수이며 맞을 확률이 아닙니다. 아니면 바꿔 주세요.</p>`
       + `<div class="btn-row">${pickButton('mix', '믹스견이에요')}<button class="btn" type="button" data-other>다른 품종 고르기</button></div></div>`
       : !star ? '' : `<div class="guess" id="lead"><h2 class="grp-h">${title}</h2><p class="small soft">${why}</p><ul class="dogs">${rows([star], true)}</ul></div>`)
       + `<div class="field mt-16"><p><label class="small" for="region">내 지역</label><select id="region"><option value="">고르지 않음</option>`
       + sidos.map(s => `<option${s === region ? ' selected' : ''}>${esc(s)}</option>`).join('') + `</select></p>`
-      + `<p><label class="small" for="size">지금 체중</label><select id="size"><option value="">모두</option>${Object.entries(SIZES).map(([k, [name]]) => `<option value="${k}"${k === size ? ' selected' : ''}>${name}</option>`).join('')}</select></p></div>`
-      + `<p class="small soft mt-8">${mine ? '아래 목록이 바뀝니다. ' : ''}지역을 고르면 가까운 순 · 위치 권한은 묻지 않습니다</p>`
-      + (jumps ? `<nav class="btn-row jumps mt-16" aria-label="보호소의 개로 바로 가기">${jumps}</nav>` : '')
+      + `<p><label class="small" for="size">지금 체중</label><select id="size"><option value="">모두</option>${Object.entries(SIZES).map(([k, [name]]) => `<option value="${k}"${k === size ? ' selected' : ''}>${name}</option>`).join('')}</select></p>`
+      + `<p><label class="small" for="sort">순서</label><select id="sort"><option value="">고르지 않음</option>${Object.entries(SORTS).map(([k, name]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${name}</option>`).join('')}</select></p></div>`
+      + `<p class="small soft mt-8">${mine ? '아래 목록이 바뀝니다. ' : ''}지역을 고르면 가까운 순 · 순서를 고르면 그 순서가 먼저 · 위치 권한은 묻지 않습니다</p>`
+      + (jumps ? `<nav class="btn-row jumps mt-16" aria-label="보호소의 강아지로 바로 가기">${jumps}</nav>` : '')
       + head.html
       + `<p class="small soft mt-16">${statusNote}</p>`
       + inOrder(!!mine, recordedGroup, alikeGroup)
-      + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가기 전에 전화로 확인하세요.</p>`
+      + `<p class="small soft mt-16">사진·공고: <a class="tap" href="${SHELTER_HOME}" target="_blank" rel="noopener">${SHELTER_SOURCE}</a> · 받은 시각 ${stamp(file.fetchedAt)} · 가시기 전에 전화로 먼저 확인해 주세요.</p>`
     result.hidden = false
     for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) el.hidden = true
     // 믹스견의 사실은 고르기 전과 믹스견을 골랐을 때만. 다른 품종의 결과에서는 닮은 개 묶음의 한 줄(mixLine)이 대신한다
@@ -342,13 +344,13 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     let file: DogsFile, heads: HeadsFile
     try { [file, heads] = await getData() } catch { return }
     const byId = new Map(file.dogs.map(d => [d.id, d]))
-    let html = saved.kept.length ? `<p class="grp-h">기억해 둔 개 ${saved.kept.length}마리</p><ul>`
+    let html = saved.kept.length ? `<p class="grp-h">기억해 둔 강아지 ${saved.kept.length}마리</p><ul>`
       + saved.kept.map(k => `<li><span>${keptLine(k, byId.get(k.id), day)}</span>${keepButton(k, true)}</li>`).join('') + `</ul>` : ''
     // 지난번 사진: 그 점수로 지금 닮은 개를 다시 세고, 누르면 사진을 다시 고르지 않아도 그 목록이 나온다
     if (photo?.like && headOf(heads, photo.breed)) {
       const alike = groups(photo.breed, photo.like, file, heads.likeMin).alike
       html += `<p class="mt-8">${photoAgain(alike.length, newSince(photo, alike, file.fetchedAt))} <span class="small soft">지난번 자료 ${stamp(photo.at)}</span></p>`
-        + `<button class="btn" type="button" data-again="photo">지난번 사진과 닮은 개 보기</button>`
+        + `<button class="btn" type="button" data-again="photo">지난번 사진과 닮은 강아지 보기</button>`
     }
     const head = last && headOf(heads, last.breed)
     if (last && head) {
@@ -451,6 +453,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
     const el = e.target as HTMLSelectElement
     if (el.id === 'region') region = el.value
     else if (el.id === 'size') size = el.value
+    else if (el.id === 'sort') sort = el.value
     else return
     // 위에서 바뀐 개의 높이만큼 화면이 밀리지 않게, 고른 자리를 그대로 둔다
     const at = el.getBoundingClientRect().top
@@ -503,7 +506,7 @@ function home(pickPhoto: HTMLButtonElement, fileInput: HTMLInputElement, chips: 
   const asked = query()
   if (asked.b) {
     again.after(result)
-    result.innerHTML = '<p class="grp-h mt-16">보호소의 개를 찾는 중입니다</p>'
+    result.innerHTML = '<p class="grp-h mt-16">보호소의 강아지를 찾는 중입니다</p>'
     result.style.minHeight = '100vh'
     result.hidden = false
     for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) el.hidden = true

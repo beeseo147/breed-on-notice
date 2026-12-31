@@ -61,7 +61,7 @@ test('첫 화면의 첫 HTML: 사실 한 줄, 출처 둘, 오늘의 짝의 글�
     assert.ok(part.includes(noticeUrl(dog.id).replaceAll('&', '&amp;')) || part.includes(noticeUrl(dog.id).replaceAll('&', '&#38;')), dog.id)
     if (html.includes('data-photos="1"')) assert.ok(part.includes(`src="${dog.photo}"`), dog.id)
   }
-  assert.ok(part.includes('혈통이 아닙니다') && part.includes('class="slip"'))
+  assert.ok(part.includes('혈통을 뜻하지는 않습니다') && part.includes('class="slip"'))
 })
 
 test('품종 쪽: 답에 1편 이상 나왔거나 오늘 기록된 개가 있는 품종마다 한 장, 꼽은 답 수와 기록된 마릿수가 첫 HTML에 있고 첫 화면에서 이어진다', { skip }, () => {
@@ -80,8 +80,8 @@ test('품종 쪽: 답에 1편 이상 나왔거나 오늘 기록된 개가 있는
     assert.deepEqual([...new Set(html.match(/편 중 [\d,]+편에서 [가-힣]+/g))], rec ? [`편 중 ${num(rec)}편에서 꼽음`] : [], key)
     assert.equal(html.split(absentLine(answers)).length - 1 >= 2, rec === 0, `답에 나오지 않은 품종의 글: ${key}`)
     const count = `${num(recorded(key))}마리`
-    assert.ok(html.includes(`기록된 개 ${count}`), key)
-    assert.equal(html.includes('적힌 개가 없습니다'), recorded(key) === 0, `빈 결과의 글: ${key}`)
+    assert.ok(html.includes(`기록된 강아지 ${count}`), key)
+    assert.equal(html.includes('적힌 강아지가 없습니다'), recorded(key) === 0, `빈 결과의 글: ${key}`)
     assert.ok(home.includes(`breed/${key}/"`) || home.includes(`breed/${encodeURIComponent(key)}/"`), `첫 화면에서 이어지지 않는다: ${key}`)
     // 첫 화면의 표에는 10편 이상 나온 품종만 있다
     const row = rows.find(r => r.includes(`breed/${key}/"`))

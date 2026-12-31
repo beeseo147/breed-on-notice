@@ -33,10 +33,10 @@ const shelterSaid = shelter?.said ? shelterLines(site.shelterTalk!, 3, question.
   <p class="small soft"><a class="tap" href={question.url} target="_blank" rel="noopener">GenRank.com 질문 원본</a> · {md(site.fact.week)} 측정 주까지 4주</p>
 
   <section class="sec" aria-labelledby="asked-h">
-    <h2 class="sec-h" id="asked-h">AI가 꼽은 품종과 오늘 보호소에 기록된 개</h2>
+    <h2 class="sec-h" id="asked-h">AI가 꼽은 품종과 오늘 보호소에 기록된 강아지</h2>
     <table class="tbl">
-      <caption class="vh">이 질문의 답이 꼽은 품종마다 답의 수와 오늘 보호소에 그 품종으로 기록된 개의 수</caption>
-      <thead><tr><th scope="col">품종</th><th scope="col">꼽은 답<br>({num(answers)}편 중)</th><th scope="col">오늘<br>기록된 개</th></tr></thead>
+      <caption class="vh">이 질문의 답이 꼽은 품종마다 답의 수와 오늘 보호소에 그 품종으로 기록된 강아지의 수</caption>
+      <thead><tr><th scope="col">품종</th><th scope="col">꼽은 답<br>({num(answers)}편 중)</th><th scope="col">오늘<br>기록된 강아지</th></tr></thead>
       <tbody>
         {rows.map(({ breed, rec }) => (
           <tr><th scope="row"><a href={href(base, `breed/${breed.key}/`)}>{breed.ko}</a></th><td>{site.talk[breed.key].page ? <a href={site.talk[breed.key].page} target="_blank" rel="noopener" aria-label={`${num(rec)}편. GenRank의 ${breed.ko} 쪽 (새 창)`}>{num(rec)}편</a> : `${num(rec)}편`}</td><td>{num(recorded(breed.key))}마리</td></tr>
@@ -66,7 +66,7 @@ const shelterSaid = shelter?.said ? shelterLines(site.shelterTalk!, 3, question.
     </section>
   )}
 
-  <p class="mt-16"><a class="btn btn-main" href={base}>강아지 사진으로 닮은 개 찾기</a></p>
+  <p class="mt-16"><a class="btn btn-main" href={base}>강아지 사진으로 닮은 강아지 찾기</a></p>
 
   <section class="sec" aria-labelledby="more-h">
     <h2 class="sec-h" id="more-h">다른 질문</h2>

@@ -30,15 +30,15 @@ export function pickFact(answers: Answer[], breeds: Breed[], dogBreeds: (string 
   const restRec = rest.reduce((n, q) => n + q.rec, 0), restAnswers = rest.reduce((n, q) => n + q.answers, 0)
 
   return {
-    text: `오늘 보호소의 개 ${num(dogBreeds.length)}마리 가운데 믹스견은 ${share(mixDogs)}입니다.`
+    text: `오늘 보호소의 강아지 ${num(dogBreeds.length)}마리 가운데 믹스견은 ${share(mixDogs)}입니다.`
       + (most ? ` AI는 ‘${most.text}’의 답 ${most.answers}편 중 ${most.rec}편에서 믹스견을 꼽았고,`
         + (rest.length ? ` 나머지 질문 ${rest.length}개의 답 ${restAnswers}편 중에서는 ${restRec}편에서 꼽았습니다.` : ' 다른 질문은 없습니다.')
         : ` AI 답 ${recent.length}편 중 0편이 믹스견을 꼽았습니다.`)
-      + ` AI가 ${TOP_MIN}편 이상 꼽은 다른 품종 ${top.size}개로 기록된 개는 모두 합해 ${share(count(key => key !== null && top.has(key)))}입니다.`,
+      + ` AI가 ${TOP_MIN}편 이상 꼽은 다른 품종 ${top.size}개로 기록된 강아지는 모두 합해 ${share(count(key => key !== null && top.has(key)))}입니다.`,
     links: most ? [{ label: most.text, url: most.url }] : [],
     week,
     bars: [
-      { label: '오늘 보호소의 개 가운데 믹스견', n: mixDogs, of: dogBreeds.length, unit: '마리' },
+      { label: '오늘 보호소의 강아지 가운데 믹스견', n: mixDogs, of: dogBreeds.length, unit: '마리' },
       ...(most ? [{ label: `‘${most.text}’의 답 가운데 믹스견을 꼽은 답`, n: most.rec, of: most.answers, unit: '편' }] : []),
       ...(most && rest.length ? [{ label: `나머지 질문 ${rest.length}개의 답 가운데 믹스견을 꼽은 답`, n: restRec, of: restAnswers, unit: '편' }] : []),
     ],

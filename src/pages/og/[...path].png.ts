@@ -15,13 +15,13 @@ export function getStaticPaths() {
   const day = md(today(Date.parse(s.fetchedAt)))
   const page = (path: string, og: OgInput) => ({ params: { path }, props: { og } })
   return [
-    page('home', { over: SUB.replace('오늘', day), title: NAME, lines: [`AI 답 ${num(answersOf(site))}편 · ${day} 보호소의 개 ${num(s.notice + s.protect)}마리`, `그 가운데 믹스견 ${num(s.mix)}마리`] }),
+    page('home', { over: SUB.replace('오늘', day), title: NAME, lines: [`AI 답 ${num(answersOf(site))}편 · ${day} 보호소의 강아지 ${num(s.notice + s.protect)}마리`, `그 가운데 믹스견 ${num(s.mix)}마리`] }),
     page('about', { over: NAME, title: '자료와 재는 법', lines: ['GenRank의 AI 답은 매주, 보호소 공고는 매일 받습니다'] }),
     ...site.questions.map(q => page(`question/${q.q}`, { over: NAME, title: q.text, lines: questionLine(site, q.q).split(': ') })),
     ...pageBreeds(site, recordedOf(dogs)).map(b => {
       const talk = site.talk[b.key]
       const buts = saidCaveats(talk).slice(0, 3).map(c => `${c.topic} ${num(c.said)}편`).join(' · ')
-      const recorded = `${day} 보호소에 기록된 개 ${num(dogs.filter(d => d.breed === b.key).length)}마리`
+      const recorded = `${day} 보호소에 기록된 강아지 ${num(dogs.filter(d => d.breed === b.key).length)}마리`
       return page(`breed/${b.key}`, { over: NAME, title: b.ko, lines: talk.recAnswers ? [countLine(talk), ...(buts ? [`다만: ${buts}`] : [])] : [absentLine(talk.answers), recorded] })
     }),
   ]
